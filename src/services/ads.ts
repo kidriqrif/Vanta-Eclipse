@@ -18,7 +18,7 @@ const BANNER_RETRY_MIN_MS = 30_000;
 const BANNER_RETRY_MAX_MS = 5 * 60_000;
 /** Used until AdMob reports the real adaptive-banner height. */
 const BANNER_FALLBACK_HEIGHT = 50;
-/** How long a rewarded ad may take to load and appear before the offer gives up. */
+/** How long a rewarded ad may take to load, and then to appear, before the offer gives up. */
 const REWARDED_START_TIMEOUT_MS = 60_000;
 /** The game is back in front this long and AdMob still has not said the ad closed: it is over. */
 const REWARDED_RETURN_GRACE_MS = 3000;
@@ -109,14 +109,13 @@ class AdsService {
           this.scheduleBannerRetry();
         });
       }
-      const info = await AdMob.requestConsentInfo();
-      let canRequest = info.canRequestAds;
-      if (!canRequest && info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
-        canRequest = (await AdMob.showConsentForm()).canRequestAds;
+      let info = await AdMob.requestConsentInfo();
+      if (!info.canRequestAds && info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
+        info = { ...info, ...(await AdMob.showConsentForm()) };
       }
       // The enum is not re-exported from the package root; its value is the string 'REQUIRED'.
       this.privacyOptionsRequired = String(info.privacyOptionsRequirementStatus) === 'REQUIRED';
-      await this.applyConsent(canRequest);
+      await this.applyConsent(info.canRequestAds);
       this.ready = true;
     } catch (err) {
       console.warn('AdMob start-up failed; it will be retried', err);
@@ -240,7 +239,8 @@ class AdsService {
         };
         // Guards only against an ad that never starts. Once it is on screen the player may leave to
         // the store and come back minutes later; the listeners below end it then.
-        const watchdog = setTimeout(() => settle('failed'), REWARDED_START_TIMEOUT_MS);
+        const giveUpLater = () => setTimeout(() => settle('failed'), REWARDED_START_TIMEOUT_MS);
+        let watchdog = giveUpLater();
         handles.push(
           AdMob.addListener(RewardAdPluginEvents.Showed, () => {
             shown = true;
@@ -261,6 +261,8 @@ class AdsService {
         AdMob.prepareRewardVideoAd({ adId: ADMOB.rewardedAdUnitId, isTesting: ADMOB.isTesting })
           .then(async () => {
             if (settled) return; // loaded after the offer gave up: never show it
+            clearTimeout(watchdog); // a slow load must not end the offer just as the ad appears
+            watchdog = giveUpLater();
             await AdMob.showRewardVideoAd(); // resolves with the reward
             rewarded = true;
           })
