@@ -176,7 +176,7 @@ test.describe('small screen', () => {
     // The tallest item dialog: a Mythic with its five stats, compared against another one.
     await patchState(
       page,
-      `${SKIP_GUIDE} const affixes = { tap_flat: 90, tap_pct: 0.2, crit_chance: 0.04, crit_damage: 0.3, essence: 0.2 };
+      `${SKIP_GUIDE} const affixes = { tap_flat: 6, tap_pct: 0.2, crit_chance: 0.04, crit_damage: 0.3, essence: 0.2 };
        const item = (id) => ({ id, slot: 'weapon', rarity: 4, itemLevel: 60, affixes, seen: true });
        s.equipped.weapon = item(901); s.inventory = [item(902)];`,
     );

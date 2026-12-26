@@ -15,8 +15,8 @@ describe('reward rate', () => {
   });
 
   it('charges a full second hit for the last sliver of health', () => {
-    // Level 11 has about 324 HP; a 200 damage tap averages 210 with crits.
-    const s = selectStats(armed(199));
+    // Level 11 has about 464 HP; a 230 damage tap averages about 236 with crits.
+    const s = selectStats(armed(229));
     expect(s.rewardRate).toBe(essencePerKill(11, s.essenceMultiplier) / (2 * s.autoAttackInterval));
   });
 

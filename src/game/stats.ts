@@ -14,10 +14,13 @@ export function worldForLevel(level: number): WorldDefinition {
   return level >= WORLD_TWO_FIRST_LEVEL ? WORLDS[1] : WORLDS[0];
 }
 
+/** Health of an ordinary enemy. It has to outgrow tap damage, or a run never needs an Eclipse. */
+const baseHp = (level: number) => 10 * Math.pow(level, 1.6);
+
 export function enemyHpFor(level: number, defId: string, isBoss: boolean): number {
   const def = ENEMIES[defId];
   const mult = def?.hpMultiplier ?? 1;
-  return Math.max(1, Math.round(10 * Math.pow(level, 1.45) * (isBoss ? BOSS_HP_MULT : 1) * mult));
+  return Math.max(1, Math.round(baseHp(level) * (isBoss ? BOSS_HP_MULT : 1) * mult));
 }
 
 export function essencePerKill(level: number, essenceMult: number): number {
@@ -178,7 +181,7 @@ function compute(state: GameState): Stats {
   const expectedHit = tapDamage * (1 + critChance * (critDamage - 1));
   const level = state.combat.level;
   // A hit kills one enemy at most and overkill is lost, so a kill takes a whole number of hits.
-  const hitsPerKill = Math.max(1, Math.ceil((10 * Math.pow(level, 1.45)) / expectedHit));
+  const hitsPerKill = Math.max(1, Math.ceil(baseHp(level) / expectedHit));
   const rewardRate = Math.max(1, essencePerKill(level, essenceMultiplier) / (hitsPerKill * autoAttackInterval));
 
   return {

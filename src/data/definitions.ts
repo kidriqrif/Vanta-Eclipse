@@ -223,7 +223,7 @@ export const SLOTS: SlotDefinition[] = [
 ];
 
 export const AFFIXES: AffixDefinition[] = [
-  { id: 'tap_flat', stat: 'tap_flat', displayName: 'Tap Damage (Flat)', displayTemplate: 'Tap Damage +{value}', isPercent: false, minValue: 1.0, maxValue: 3.0 },
+  { id: 'tap_flat', stat: 'tap_flat', displayName: 'Tap Damage (Flat)', displayTemplate: 'Tap Damage +{value}', isPercent: false, minValue: 0.02, maxValue: 0.06 },
   { id: 'tap_pct', stat: 'tap_pct', displayName: 'Tap Damage (%)', displayTemplate: 'Tap Damage +{value}', isPercent: true, minValue: 0.05, maxValue: 0.15 },
   { id: 'crit_chance', stat: 'crit_chance', displayName: 'Critical Chance', displayTemplate: 'Critical Chance +{value}', isPercent: true, minValue: 0.01, maxValue: 0.03 },
   { id: 'crit_damage', stat: 'crit_damage', displayName: 'Critical Damage', displayTemplate: 'Critical Damage +{value}', isPercent: true, minValue: 0.1, maxValue: 0.25 },

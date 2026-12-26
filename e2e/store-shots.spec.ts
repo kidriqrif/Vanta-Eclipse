@@ -35,35 +35,35 @@ function midGame(now: number) {
     currencies: { essence: 4_860, void_crystals: 38, astral_shards: 120, void_scraps: 345 },
     upgrades: { void_claws: 34, eclipse_fangs: 6, dark_focus: 14, blood_moon: 6, essence_siphon: 15 },
     equipped: {
-      weapon: item(101, 'weapon', 3, 62, { tap_flat: 96, crit_chance: 0.039, crit_damage: 0.31, boss: 0.18 }),
+      weapon: item(101, 'weapon', 3, 62, { tap_flat: 3, crit_chance: 0.039, crit_damage: 0.31, boss: 0.18 }),
       helmet: item(102, 'helmet', 2, 58, { crit_damage: 0.29, essence: 0.16, crit_chance: 0.022 }),
       armor: item(103, 'armor', 1, 55, { essence: 0.12, boss: 0.14 }),
       boots: item(104, 'boots', 4, 66, { tap_pct: 0.21, crit_chance: 0.044, crit_damage: 0.38, essence: 0.19, boss: 0.2 }),
-      gloves: item(105, 'gloves', 2, 64, { tap_pct: 0.16, crit_chance: 0.031, tap_flat: 88 }),
+      gloves: item(105, 'gloves', 2, 64, { tap_pct: 0.16, crit_chance: 0.031, tap_flat: 2 }),
       ring: item(106, 'ring', 1, 60, { essence: 0.15, crit_chance: 0.028 }),
     },
     inventory: [
-      item(120, 'weapon', 4, 70, { tap_flat: 182, tap_pct: 0.19, crit_chance: 0.047, crit_damage: 0.36, boss: 0.31 }, false),
+      item(120, 'weapon', 4, 70, { tap_flat: 4, tap_pct: 0.19, crit_chance: 0.047, crit_damage: 0.36, boss: 0.31 }, false),
       item(119, 'ring', 2, 68, { essence: 0.17, crit_damage: 0.24, tap_pct: 0.11 }, false),
-      item(118, 'helmet', 3, 67, { tap_flat: 140, crit_chance: 0.04, essence: 0.2, boss: 0.33 }),
+      item(118, 'helmet', 3, 67, { tap_flat: 3, crit_chance: 0.04, essence: 0.2, boss: 0.33 }),
       item(117, 'gloves', 1, 66, { crit_damage: 0.22, essence: 0.09 }),
-      item(116, 'boots', 0, 65, { tap_flat: 104 }),
+      item(116, 'boots', 0, 65, { tap_flat: 2 }),
       item(115, 'armor', 2, 63, { boss: 0.3, tap_pct: 0.14, crit_chance: 0.025 }),
       item(114, 'ring', 0, 61, { crit_chance: 0.021 }),
       // Older, mostly modest drops: what two Eclipses of play leave in the bag after salvaging.
       item(80, 'boots', 2, 61, { tap_pct: 0.12, essence: 0.1, crit_chance: 0.018 }),
-      item(81, 'helmet', 0, 60, { tap_flat: 71 }),
-      item(82, 'weapon', 1, 59, { tap_flat: 88, crit_damage: 0.14 }),
+      item(81, 'helmet', 0, 60, { tap_flat: 2 }),
+      item(82, 'weapon', 1, 59, { tap_flat: 2, crit_damage: 0.14 }),
       item(83, 'ring', 3, 58, { essence: 0.18, crit_chance: 0.033, tap_pct: 0.12, boss: 0.2 }),
       item(84, 'gloves', 0, 57, { crit_chance: 0.015 }),
       item(85, 'armor', 1, 56, { boss: 0.12, essence: 0.08 }),
-      item(86, 'weapon', 2, 55, { tap_flat: 92, tap_pct: 0.1, boss: 0.15 }),
-      item(87, 'boots', 0, 54, { tap_flat: 60 }),
+      item(86, 'weapon', 2, 55, { tap_flat: 2, tap_pct: 0.1, boss: 0.15 }),
+      item(87, 'boots', 0, 54, { tap_flat: 2 }),
       item(88, 'helmet', 1, 53, { crit_damage: 0.18, essence: 0.07 }),
       item(89, 'ring', 0, 52, { essence: 0.06 }),
-      item(90, 'gloves', 2, 51, { tap_pct: 0.11, crit_chance: 0.02, tap_flat: 64 }),
+      item(90, 'gloves', 2, 51, { tap_pct: 0.11, crit_chance: 0.02, tap_flat: 2 }),
       item(91, 'armor', 0, 50, { boss: 0.09 }),
-      item(92, 'weapon', 1, 49, { tap_flat: 70, crit_chance: 0.014 }),
+      item(92, 'weapon', 1, 49, { tap_flat: 2, crit_chance: 0.014 }),
     ],
     cards: [
       card(210, 'elder_frost_shade', 'Elder Comet Drifter', 'epic', 60, 1088, 23, 60_000),
@@ -196,7 +196,7 @@ async function fightShot(
       }
     }
   });
-  await expect(page.getByTestId('combat-arena').getByText(/^CRIT [\d.]+K$/)).toHaveCount(2);
+  await expect(page.getByTestId('combat-arena').getByText(/^CRIT [\d.]+K?$/)).toHaveCount(2);
   expect(await page.evaluate(covered, ENEMIES[fight.enemy].displayName)).toEqual([]);
   await shot(page, name);
 }
