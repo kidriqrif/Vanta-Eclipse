@@ -147,3 +147,32 @@ test.describe('web build', () => {
     expect((await getState(second)).currencies.essence).toBeGreaterThanOrEqual(999999);
   });
 });
+
+test.describe('small screen', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test('the gear dialog and every MORE row fit inside a 360x640 screen', async ({ page }) => {
+    await freshGame(page);
+    // The tallest item dialog: a Mythic with its five stats, compared against another one.
+    await patchState(
+      page,
+      `${SKIP_GUIDE} const affixes = { tap_flat: 90, tap_pct: 0.2, crit_chance: 0.04, crit_damage: 0.3, essence: 0.2 };
+       const item = (id) => ({ id, slot: 'weapon', rarity: 4, itemLevel: 60, affixes, seen: true });
+       s.equipped.weapon = item(901); s.inventory = [item(902)];`,
+    );
+
+    // ratio 1: all of it on screen without scrolling. Nothing here may click these first.
+    await openTab(page, /armor/i);
+    await page.getByRole('button', { name: /^mythic weapon, item level/i }).click();
+    const dialog = page.getByRole('dialog');
+    for (const name of [/equip/i, /salvage/i]) {
+      await expect.soft(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+
+    await page.getByRole('navigation').getByRole('button', { name: /more tabs/i }).click();
+    const rows = page.getByRole('group', { name: /more tabs/i }).getByRole('button');
+    await expect(rows).toHaveCount(5);
+    for (const row of await rows.all()) await expect.soft(row).toBeInViewport({ ratio: 1 });
+  });
+});
