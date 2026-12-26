@@ -1,9 +1,8 @@
 import { produce, type Draft } from 'immer';
 import type { Action } from '../actions';
-import { reduce } from '../reducer';
+import { reduce, withFreshEnemy } from '../reducer';
 import { seededRng, type Rng } from '../rng';
 import { createInitialState, localDateKey, type GameState } from '../state';
-import { withFreshEnemy } from '../reducer';
 
 export const T0 = new Date(2026, 9, 5, 12, 0, 0).getTime();
 

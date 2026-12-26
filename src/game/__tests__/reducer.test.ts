@@ -358,6 +358,95 @@ describe('journal', () => {
   });
 });
 
+describe('dailies a player can finish', () => {
+  const DAY = 24 * 3600 * 1000;
+  const tick = { type: 'TICK', dtMs: 100 } as const;
+  const maxedPet = { xp: 60 * 30, seen: true, absorbed: 0.5 };
+  /** A player holding a given daily set, with some of it claimed. */
+  const holding = (ids: string[], claimed: string[], edit?: Parameters<typeof newGame>[0]) =>
+    harness(newGame((d) => {
+      d.quests.daily.ids = ids;
+      d.quests.daily.claimed = claimed;
+      edit?.(d);
+    }));
+
+  it('a new player never gets an arcade or absorb daily; a player with both unlocked does', () => {
+    const seen = (edit?: Parameters<typeof newGame>[0]) => {
+      const h = harness(newGame(edit));
+      const ids = new Set<string>();
+      for (let i = 0; i < 90; i++) {
+        h.setNow(T0 + i * DAY);
+        h.dispatch(tick);
+        expect(h.state.quests.daily.ids).toHaveLength(4);
+        h.state.quests.daily.ids.forEach((id) => ids.add(id));
+      }
+      return ids;
+    };
+    const gated = ['d_arcade', 'd_winner', 'd_absorb'];
+    const fresh = seen();
+    for (const id of gated) expect(fresh).not.toContain(id);
+    const veteran = seen((d) => { d.lifetimePeakLevel = 60; d.pets.ember = { xp: 0, seen: true, absorbed: 0 }; });
+    for (const id of gated) expect(veteran).toContain(id);
+  });
+
+  it('an old save blocked by an impossible daily can finish the all-clear, and an unlock changes nothing', () => {
+    const h = holding(['d_slayer', 'd_winner'], ['d_slayer']);
+    h.dispatch(tick);
+    const ids = h.state.quests.daily.ids;
+    expect(ids).toEqual(['d_slayer', 'd_shopper']);
+    h.state = { ...h.state, lifetimePeakLevel: 60, currencies: { ...h.state.currencies, essence: 1e6 } };
+    h.dispatch(tick);
+    expect(h.state.quests.daily.ids).toBe(ids);
+    h.dispatch({ type: 'BUY_UPGRADE', id: 'void_claws', count: 10 });
+    expect(h.dispatch({ type: 'CLAIM_QUEST', id: 'd_shopper' }).ok).toBe(true);
+    expect(h.dispatch({ type: 'CLAIM_ALL_CLEAR' }).ok).toBe(true);
+  });
+
+  it('the absorb daily goes only when no pet can gain from a card, and stays once it is done', () => {
+    const idsFor = (edit: Parameters<typeof newGame>[0]) => {
+      const h = holding(['d_absorb'], [], edit);
+      h.dispatch(tick);
+      return h.state.quests.daily.ids;
+    };
+    expect(idsFor((d) => { d.pets.ember = maxedPet; })).toEqual(['d_shopper']);
+    expect(idsFor((d) => { d.pets.ember = { ...maxedPet, absorbed: 0.4 }; })).toEqual(['d_absorb']);
+    expect(idsFor((d) => { d.pets = { ember: maxedPet, frostling: { xp: 0, seen: true, absorbed: 0 } }; })).toEqual(['d_absorb']);
+    expect(idsFor((d) => { d.pets.ember = maxedPet; d.quests.daily.counters.daily_cards_absorbed = 1; })).toEqual(['d_absorb']);
+    expect(idsFor((d) => { d.pets.ember = maxedPet; d.quests.daily.claimed = ['d_absorb']; })).toEqual(['d_absorb']);
+  });
+
+  it("a claim as the first action after midnight never pays yesterday's quest", () => {
+    for (const claimed of [[], ['d_slayer']]) {
+      const h = holding(['d_slayer'], claimed, (d) => { d.quests.daily.counters.daily_kills = 50; });
+      const { currencies, arcade } = h.state;
+      h.advance(DAY);
+      const r = h.dispatch(claimed.length ? { type: 'CLAIM_ALL_CLEAR' } : { type: 'CLAIM_QUEST', id: 'd_slayer' });
+      expect(r).toMatchObject({ ok: false, reason: 'not_ready' });
+      expect(h.state.currencies).toEqual(currencies);
+      expect(h.state.arcade.tokens).toBe(arcade.tokens);
+      expect(h.state.quests.daily).toMatchObject({ claimed: [], allClearClaimed: false });
+    }
+  });
+
+  it('a clock that was days ahead does not lock dailies and ads once it is corrected', () => {
+    for (const [daysAhead, locked] of [[1, true], [2, false], [400, false]] as const) {
+      const h = harness(newGame());
+      h.setNow(T0 + daysAhead * DAY);
+      for (let i = 0; i < 3; i++) h.dispatch({ type: 'AD_REWARD', placementId: 'arcade_token' });
+      const ahead = h.state.quests.daily.date;
+      h.setNow(T0);
+      h.dispatch(tick);
+      expect(h.state.quests.daily.date === ahead).toBe(locked);
+      expect(h.dispatch({ type: 'AD_REWARD', placementId: 'arcade_token' }).ok).toBe(!locked);
+    }
+  });
+
+  it('a clock set back after an Eclipse does not block the next one', () => {
+    const h = harness(newGame((d) => { d.peakRunLevel = 60; d.ui.eclipseAt = T0 + DAY; }));
+    expect(h.dispatch({ type: 'PERFORM_ECLIPSE' }).ok).toBe(true);
+  });
+});
+
 describe('ads, purchases and offline', () => {
   it('ad offers keep their daily cap even with Remove Ads', () => {
     const h = harness(newGame((d) => { d.shop.entitlements = ['remove_ads']; }));

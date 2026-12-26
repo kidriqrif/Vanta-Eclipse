@@ -4,7 +4,7 @@ import { relicEffect, selectStats, skillStat } from './stats';
 export const BASE_OFFLINE_CAP_HOURS = 8;
 export const BASE_OFFLINE_EFFICIENCY = 0.5;
 
-export interface OfflineReward {
+interface OfflineReward {
   amount: number;
   secondsAway: number;
   wasCapped: boolean;
