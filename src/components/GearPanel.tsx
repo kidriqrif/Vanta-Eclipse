@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Hammer, Lock, Package, Shield } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Hammer, Package, Shield } from 'lucide-react';
 import { AFFIXES, LOOT_TABLES, RARITIES, SLOTS } from '../data/definitions';
 import type { AffixDefinition, Item, RarityDefinition, SlotDefinition } from '../types/game';
 import type { GameState } from '../game/state';
 import { selectForgeCost } from '../game/selectors';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { formatNumber } from '../utils/numberFormat';
+import { clamp } from './minigames/types';
 import { Button, Modal, Panel, PanelHeader, TabBody, TwoTapButton } from './ui';
 
 import weaponImg from '../assets/gear/weapon.webp';
@@ -24,8 +25,8 @@ const GEAR_IMAGES: Record<string, string> = {
   ring: ringImg,
 };
 
-const ORDERED_SLOTS = [...SLOTS].sort((a, b) => a.sortOrder - b.sortOrder);
-const FORGE_SLOTS = ORDERED_SLOTS.filter((s) => !s.sealed);
+/** The six worn slots. The sealed relic slot is not gear: relics are attuned in RELICS. */
+const FORGE_SLOTS = SLOTS.filter((s) => !s.sealed).sort((a, b) => a.sortOrder - b.sortOrder);
 const AFFIX_BY_STAT: Record<string, AffixDefinition> = Object.fromEntries(AFFIXES.map((a) => [a.stat, a]));
 /** Short labels for the one-line key stat on tiles and rows ("+14 TAP", "+9.0% CRIT"). */
 const SHORT_LABEL: Record<string, string> = {
@@ -43,7 +44,7 @@ const NOTICE_MS = 2500;
 const FORGE_ODDS = LOOT_TABLES.forge.map((w, r) => `${RARITIES[r]?.displayName ?? r} ${formatNumber(Math.round(w * 1000) / 10)}%`).join(' · ');
 
 /** The last slot forged, preselected next time this session. */
-let lastForgeSlot = FORGE_SLOTS[0]?.id ?? 'weapon';
+let lastForgeSlot = FORGE_SLOTS[0].id;
 
 const selectEquipped = (s: GameState) => s.equipped;
 const selectInventory = (s: GameState) => s.inventory;
@@ -120,7 +121,7 @@ const RARITY_TONE: { border: string; fill: string; tint: string; text: string }[
   { border: 'border-r3', fill: 'bg-r3', tint: 'bg-r3/15', text: 'text-r3' },
   { border: 'border-r4', fill: 'bg-r4', tint: 'bg-r4/20', text: 'text-r4' },
 ];
-const toneOf = (rarity: number) => RARITY_TONE[Math.max(0, Math.min(RARITY_TONE.length - 1, rarity))];
+const toneOf = (rarity: number) => RARITY_TONE[clamp(rarity, 0, RARITY_TONE.length - 1)];
 
 const Pips: React.FC<{ rarity: number; className?: string }> = ({ rarity, className = '' }) => {
   const tone = toneOf(rarity);
@@ -142,42 +143,39 @@ const LevelTag: React.FC<{ level: number }> = ({ level }) => (
 );
 
 /** One equipped slot: a square, empty-dashed when nothing is worn. */
-const EquipSquare: React.FC<{ slot: SlotDefinition; item: Item | undefined; onOpen: (slot: string) => void }> = React.memo(
-  ({ slot, item, onOpen }) => {
-    const img = GEAR_IMAGES[slot.id];
-    if (!item) {
-      return (
-        <button
-          type="button"
-          onClick={() => onOpen(slot.id)}
-          aria-label={`${slot.displayName} slot, empty`}
-          className="relative w-11 h-11 shrink-0 overflow-hidden bg-abyss border border-dashed border-line flex flex-col items-center justify-end pb-0.5 active:translate-y-0.5 active:border-amber active:scale-[0.98]"
-        >
-          {img && <img src={img} alt="" className="absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] object-cover opacity-15 grayscale" />}
-          <span className="relative text-[8px] font-tech font-bold uppercase text-dim">{slot.displayName}</span>
-        </button>
-      );
-    }
-    const tone = toneOf(item.rarity);
-    const r = rarityOf(item.rarity);
+const EquipSquare: React.FC<{ slot: SlotDefinition; item: Item | undefined; onOpen: (slot: string) => void }> = ({ slot, item, onOpen }) => {
+  const img = GEAR_IMAGES[slot.id];
+  if (!item) {
     return (
       <button
         type="button"
         onClick={() => onOpen(slot.id)}
-        aria-label={`${slot.displayName}: ${r.displayName}, item level ${item.itemLevel}, ${keyStat(item)}`}
-        className={`relative w-11 h-11 shrink-0 overflow-hidden border-2 ${tone.border} ${tone.tint} shadow-hard flex flex-col items-center justify-end pb-0.5 active:translate-y-0.5 active:border-amber active:scale-[0.98]`}
+        aria-label={`${slot.displayName} slot, empty`}
+        className="relative w-11 h-11 shrink-0 overflow-hidden bg-abyss border border-dashed border-line flex flex-col items-center justify-end pb-0.5 active:translate-y-0.5 active:border-amber active:scale-[0.98]"
       >
-        {img && <img src={img} alt="" className="absolute inset-0.5 w-[calc(100%-4px)] h-[calc(100%-4px)] object-cover opacity-80" />}
-        <LevelTag level={item.itemLevel} />
-        <Pips rarity={item.rarity} className="relative" />
+        {img && <img src={img} alt="" className="absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] object-cover opacity-15 grayscale" />}
+        <span className="relative text-[8px] font-tech font-bold uppercase text-dim">{slot.displayName}</span>
       </button>
     );
-  },
-);
-EquipSquare.displayName = 'EquipSquare';
+  }
+  const tone = toneOf(item.rarity);
+  const r = rarityOf(item.rarity);
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(slot.id)}
+      aria-label={`${slot.displayName}: ${r.displayName}, item level ${item.itemLevel}, ${keyStat(item)}`}
+      className={`relative w-11 h-11 shrink-0 overflow-hidden border-2 ${tone.border} ${tone.tint} shadow-hard flex flex-col items-center justify-end pb-0.5 active:translate-y-0.5 active:border-amber active:scale-[0.98]`}
+    >
+      {img && <img src={img} alt="" className="absolute inset-0.5 w-[calc(100%-4px)] h-[calc(100%-4px)] object-cover opacity-80" />}
+      <LevelTag level={item.itemLevel} />
+      <Pips rarity={item.rarity} className="relative" />
+    </button>
+  );
+};
 
 /** One stored item: a square tinted and bordered by its rarity, level top-left, pips at the bottom. */
-const ItemSquare: React.FC<{ item: Item; isNew: boolean; onOpen: (itemId: number) => void }> = React.memo(({ item, isNew, onOpen }) => {
+const ItemSquare: React.FC<{ item: Item; isNew: boolean; onOpen: (itemId: number) => void }> = ({ item, isNew, onOpen }) => {
   const tone = toneOf(item.rarity);
   const img = GEAR_IMAGES[item.slot];
   return (
@@ -195,8 +193,7 @@ const ItemSquare: React.FC<{ item: Item; isNew: boolean; onOpen: (itemId: number
       <Pips rarity={item.rarity} className="relative bg-abyss/80 px-0.5 py-[2px]" />
     </button>
   );
-});
-ItemSquare.displayName = 'ItemSquare';
+};
 
 /** THIS vs EQUIPPED, one row per stat either item has. Arrows and words carry the result, not colour. */
 const CompareTable: React.FC<{ item: Item; equipped: Item }> = ({ item, equipped }) => {
@@ -246,53 +243,37 @@ const CompareTable: React.FC<{ item: Item; equipped: Item }> = ({ item, equipped
 
 type InspectTarget = { kind: 'item'; itemId: number } | { kind: 'slot'; slot: string };
 
-type InspectView =
-  | { kind: 'inventory'; item: Item; equipped: Item | undefined }
-  | { kind: 'equipped'; item: Item }
-  | { kind: 'empty'; slot: string }
-  | { kind: 'sealed'; slot: string };
+const EmptySlotDialog: React.FC<{ slot: string; onClose: () => void }> = ({ slot, onClose }) => (
+  <Modal open onClose={onClose} title={`${slotName(slot).toUpperCase()} — EMPTY`} icon={<Shield size={14} className="text-neon" aria-hidden />}>
+    <p className="text-xs font-tech text-dim leading-snug">
+      Nothing equipped here. Enemies sometimes drop gear and bosses always do, or forge one below.
+    </p>
+    <Button variant="ghost" block onClick={onClose}>
+      CLOSE
+    </Button>
+  </Modal>
+);
 
-const Inspector: React.FC<{
-  view: InspectView | null;
+/** One item's card. `stored` is set for a storage item; a worn one can only be unequipped. */
+const ItemDialog: React.FC<{
+  item: Item;
+  stored: boolean;
+  equipped: Item | undefined;
   isNew: boolean;
   onClose: () => void;
   onEquip: (item: Item) => void;
   onUnequip: (slot: string) => void;
   onSalvage: (item: Item) => void;
-}> = ({ view, isNew, onClose, onEquip, onUnequip, onSalvage }) => {
-  if (!view) return null;
-
-  if (view.kind === 'empty' || view.kind === 'sealed') {
-    const sealed = view.kind === 'sealed';
-    return (
-      <Modal
-        open
-        onClose={onClose}
-        title={`${slotName(view.slot).toUpperCase()} — ${sealed ? 'SEALED' : 'EMPTY'}`}
-        icon={sealed ? <Lock size={14} className="text-dim" aria-hidden /> : <Shield size={14} className="text-neon" aria-hidden />}
-      >
-        <p className="text-xs font-tech text-dim leading-snug">
-          {sealed
-            ? 'This slot stays sealed. Relics are not worn as gear; you attune one in the RELICS tab instead.'
-            : 'Nothing equipped here. Enemies sometimes drop gear and bosses always do, or forge one below.'}
-        </p>
-        <Button variant="ghost" block onClick={onClose}>
-          CLOSE
-        </Button>
-      </Modal>
-    );
-  }
-
-  const { item } = view;
-  const r = rarityOf(item.rarity);
-  const yieldScraps = r.salvageYield;
+}> = ({ item, stored, equipped, isNew, onClose, onEquip, onUnequip, onSalvage }) => {
+  const tone = toneOf(item.rarity);
+  const yieldScraps = rarityOf(item.rarity).salvageYield;
   const img = GEAR_IMAGES[item.slot];
-  const status = view.kind === 'equipped' ? 'EQUIPPED' : isNew ? 'NEW · IN STORAGE' : 'IN STORAGE';
+  const status = !stored ? 'EQUIPPED' : isNew ? 'NEW · IN STORAGE' : 'IN STORAGE';
 
   return (
-    <Modal open onClose={onClose} frameClass={toneOf(item.rarity).border} title={<span className={toneOf(item.rarity).text}>{itemName(item)}</span>}>
+    <Modal open onClose={onClose} frameClass={tone.border} title={<span className={tone.text}>{itemName(item)}</span>}>
       <div className="flex items-center gap-3">
-        {img && <img src={img} alt="" className={`w-16 h-16 object-cover border-2 shrink-0 ${toneOf(item.rarity).border}`} />}
+        {img && <img src={img} alt="" className={`w-16 h-16 object-cover border-2 shrink-0 ${tone.border}`} />}
         <div className="flex flex-col gap-1 min-w-0">
           <Pips rarity={item.rarity} />
           <span className="text-[10px] font-tech text-dim">
@@ -310,10 +291,10 @@ const Inspector: React.FC<{
         ))}
       </ul>
 
-      {view.kind === 'inventory' ? (
+      {stored ? (
         <>
-          {view.equipped ? (
-            <CompareTable item={item} equipped={view.equipped} />
+          {equipped ? (
+            <CompareTable item={item} equipped={equipped} />
           ) : (
             <p className="text-[10px] font-tech text-dim">This slot is empty, so equipping this is pure gain.</p>
           )}
@@ -361,15 +342,8 @@ const ForgeSection: React.FC<{ onForged: (item: Item) => void; onNotice: (text: 
   const level = useGameState(selectLevel);
   const [slot, setSlot] = useState(lastForgeSlot);
   const [forging, setForging] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-    },
-    [],
-  );
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const short = Math.max(0, Math.ceil(cost - scraps));
   const canForge = short === 0;
@@ -390,7 +364,7 @@ const ForgeSection: React.FC<{ onForged: (item: Item) => void; onNotice: (text: 
     const item = res.item;
     setForging(true);
     timer.current = setTimeout(() => {
-      timer.current = null;
+      timer.current = undefined;
       setForging(false);
       onForged(item);
     }, FORGE_BEAT_MS);
@@ -456,8 +430,8 @@ export const GearPanel: React.FC = () => {
 
   const [filter, setFilter] = useState<string>('ALL');
   const [target, setTarget] = useState<InspectTarget | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // An object, so the same message again restarts its timer.
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
   // Items unseen when the tab opened keep their NEW label for the whole visit.
   const [newAtEntry] = useState(() => new Set(inventory.filter((i) => !i.seen).map((i) => i.id)));
 
@@ -469,55 +443,26 @@ export const GearPanel: React.FC = () => {
     [dispatch],
   );
 
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
-      noticeTimer.current = null;
-    },
-    [],
-  );
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [notice]);
 
-  const flash = useCallback((text: string) => {
-    setNotice(text);
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    noticeTimer.current = setTimeout(() => {
-      noticeTimer.current = null;
-      setNotice(null);
-    }, NOTICE_MS);
-  }, []);
-
-  const openSlot = useCallback((slot: string) => setTarget({ kind: 'slot', slot }), []);
-  const openItem = useCallback((itemId: number) => setTarget({ kind: 'item', itemId }), []);
-  const close = useCallback(() => setTarget(null), []);
-  const onForged = useCallback((item: Item) => setTarget({ kind: 'item', itemId: item.id }), []);
+  const flash = (text: string) => setNotice({ text });
+  const openSlot = (slot: string) => setTarget({ kind: 'slot', slot });
+  const openItem = (itemId: number) => setTarget({ kind: 'item', itemId });
+  const close = () => setTarget(null);
 
   const isNew = (item: Item) => !item.seen || newAtEntry.has(item.id);
 
-  const { slotCounts, commons } = useMemo(() => {
-    const counts: Record<string, number> = {};
-    let c = 0;
-    for (const i of inventory) {
-      counts[i.slot] = (counts[i.slot] || 0) + 1;
-      if (i.rarity === 0) c++;
-    }
-    return { slotCounts: counts, commons: c };
-  }, [inventory]);
-  const shown = useMemo(() => (filter === 'ALL' ? inventory : inventory.filter((i) => i.slot === filter)), [inventory, filter]);
+  const slotCounts: Record<string, number> = {};
+  for (const i of inventory) slotCounts[i.slot] = (slotCounts[i.slot] || 0) + 1;
+  const commons = inventory.filter((i) => i.rarity === 0).length;
+  const shown = filter === 'ALL' ? inventory : inventory.filter((i) => i.slot === filter);
 
-  // The inspector reads live state, so it never shows an item that has moved or gone.
-  let view: InspectView | null = null;
-  if (target?.kind === 'item') {
-    const item = inventory.find((i) => i.id === target.itemId);
-    if (item) view = { kind: 'inventory', item, equipped: equipped[item.slot] };
-  } else if (target?.kind === 'slot') {
-    const def = SLOTS.find((s) => s.id === target.slot);
-    const item = equipped[target.slot];
-    if (def?.sealed) view = { kind: 'sealed', slot: target.slot };
-    else if (item) view = { kind: 'equipped', item };
-    else view = { kind: 'empty', slot: target.slot };
-  }
-  // A new subject remounts the card, so an armed SALVAGE never carries over to another item.
-  const viewKey = !view ? 'none' : 'item' in view ? `${view.kind}:${view.item.id}` : `${view.kind}:${view.slot}`;
+  // The dialog reads live state, so it never shows an item that has moved or gone.
+  const inspected = target?.kind === 'item' ? inventory.find((i) => i.id === target.itemId) : target && equipped[target.slot];
 
   const equip = (item: Item) => {
     const res = dispatch({ type: 'EQUIP_ITEM', itemId: item.id });
@@ -566,7 +511,7 @@ export const GearPanel: React.FC = () => {
         title="ARMOR"
         subtitle={
           <span aria-live="polite" className={notice ? 'text-ink' : undefined}>
-            {notice ?? 'Kept through every Eclipse.'}
+            {notice?.text ?? 'Kept through every Eclipse.'}
           </span>
         }
         right={
@@ -629,18 +574,24 @@ export const GearPanel: React.FC = () => {
           </section>
         )}
 
-        <ForgeSection onForged={onForged} onNotice={flash} />
+        <ForgeSection onForged={(item) => openItem(item.id)} onNotice={flash} />
       </TabBody>
 
-      <Inspector
-        key={viewKey}
-        view={view}
-        isNew={view?.kind === 'inventory' ? isNew(view.item) : false}
-        onClose={close}
-        onEquip={equip}
-        onUnequip={unequip}
-        onSalvage={salvage}
-      />
+      {target?.kind === 'slot' && !inspected && <EmptySlotDialog slot={target.slot} onClose={close} />}
+      {target && inspected && (
+        // A new subject remounts the card, so an armed SALVAGE never carries over to another item.
+        <ItemDialog
+          key={`${target.kind}:${inspected.id}`}
+          item={inspected}
+          stored={target.kind === 'item'}
+          equipped={equipped[inspected.slot]}
+          isNew={target.kind === 'item' && isNew(inspected)}
+          onClose={close}
+          onEquip={equip}
+          onUnequip={unequip}
+          onSalvage={salvage}
+        />
+      )}
     </div>
   );
 };

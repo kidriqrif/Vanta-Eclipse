@@ -1,11 +1,11 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Crosshair, Flame, Gem, Target, Zap, type LucideIcon } from 'lucide-react';
 import { UPGRADES } from '../data/definitions';
 import type { UpgradeDefinition } from '../types/game';
 import { affordableUpgrades, upgradeCost } from '../game/reducer';
 import type { GameState } from '../game/state';
 import { shallowEqual, useDispatch, useGameState, useStats } from '../hooks/useGame';
-import { formatNumber, formatPercent } from '../utils/numberFormat';
+import { formatNumber, formatPercent, formatPercentTight } from '../utils/numberFormat';
 import { PanelHeader, TabBody } from './ui';
 
 type Want = 1 | 10 | 25 | 'max';
@@ -32,31 +32,13 @@ const STAT_COPY: Record<string, { noun: string; icon: LucideIcon; tone: string }
 };
 const FALLBACK_TONE = 'text-neon border-neon/50 bg-neon/10';
 
-/** "+10%", "+0.5%": a decimal only when the value needs one. */
-function pct(v: number): string {
-  const hundredths = Math.round(v * 10000);
-  return formatPercent(v, hundredths % 100 === 0 ? 0 : 1);
-}
-
-/** "+1 tap damage per level · total +12", read from the definition rather than hard-coded. */
-function effectText(def: UpgradeDefinition, level: number): string {
-  const asPercent = def.modifierType === 'PERCENT' || def.displayAsPercent;
-  const fmt = (v: number) => (asPercent ? pct(v) : `+${formatNumber(v)}`);
-  const noun = STAT_COPY[`${def.stat}:${def.modifierType}`]?.noun ?? def.displayName.toLowerCase();
-  const per = `${fmt(def.valuePerLevel)} ${noun} per level`;
-  return level > 0 ? `${per} · total ${fmt(def.valuePerLevel * level)}` : per;
-}
-
 const selectEssence = (s: GameState) => s.currencies.essence;
 
-const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = React.memo(({ def, want }) => {
+const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, want }) => {
   const dispatch = useDispatch();
-  const level = useGameState(useCallback((s: GameState) => s.upgrades[def.id] || 0, [def.id]));
+  const level = useGameState((s) => s.upgrades[def.id] || 0);
   const essence = useGameState(selectEssence);
-  const offer = useGameState(
-    useCallback((s: GameState) => affordableUpgrades(s, def.id, want), [def.id, want]),
-    shallowEqual,
-  );
+  const offer = useGameState((s) => affordableUpgrades(s, def.id, want), shallowEqual);
 
   const copy = STAT_COPY[`${def.stat}:${def.modifierType}`];
   const Icon = copy?.icon ?? Zap;
@@ -68,18 +50,16 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = React.memo(
   const price = canBuy ? offer.cost : upgradeCost(level, def.id, buyCount);
   const shortBy = canBuy ? 0 : Math.max(0, Math.ceil(price - essence));
 
-  const buy = () => {
-    dispatch({ type: 'BUY_UPGRADE', id: def.id, count: want });
-  };
-
-  const per = `${def.modifierType === 'PERCENT' || def.displayAsPercent ? pct(def.valuePerLevel) : `+${formatNumber(def.valuePerLevel)}`} ${
-    STAT_COPY[`${def.stat}:${def.modifierType}`]?.noun ?? def.displayName.toLowerCase()
-  }/lv`;
+  // The effect line is read from the definition rather than hard-coded.
+  const asPercent = def.modifierType === 'PERCENT' || def.displayAsPercent;
+  const fmt = (v: number) => (asPercent ? formatPercentTight(v) : `+${formatNumber(v)}`);
+  const per = `${fmt(def.valuePerLevel)} ${copy?.noun ?? def.displayName.toLowerCase()}`;
+  const total = level > 0 ? ` · total ${fmt(def.valuePerLevel * level)}` : '';
 
   return (
     <div
       className={`shrink-0 h-11 flex items-stretch bg-panel border shadow-hard ${maxed ? 'border-line/60' : 'border-line'}`}
-      title={effectText(def, level)}
+      title={`${per} per level${total}`}
     >
       <div className={`w-11 shrink-0 border-r flex items-center justify-center ${copy?.tone ?? FALLBACK_TONE}`}>
         <Icon size={20} aria-hidden />
@@ -104,7 +84,7 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = React.memo(
               {!canBuy && <span className="font-tech font-normal"> · need {formatNumber(shortBy)}</span>}
             </span>
           )}
-          <span className="min-w-0 truncate text-[10px] font-tech text-dim">{per}</span>
+          <span className="min-w-0 truncate text-[10px] font-tech text-dim">{per}/lv</span>
         </div>
       </div>
 
@@ -116,10 +96,10 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = React.memo(
         <button
           type="button"
           disabled={!canBuy}
-          onClick={buy}
+          onClick={() => dispatch({ type: 'BUY_UPGRADE', id: def.id, count: want })}
           aria-label={`Buy ${buyCount} ${def.displayName} for ${formatNumber(price)} essence${canBuy ? '' : ', not enough essence'}`}
           className={`w-[64px] shrink-0 border-l-2 flex flex-col items-center justify-center gap-0.5 font-tech font-bold uppercase transition-colors active:translate-y-0.5 active:border-amber active:scale-[0.98] disabled:cursor-not-allowed ${
-            canBuy ? 'bg-neon text-abyss border-neon hover:bg-neon-bright' : 'bg-panel2 text-faint border-line'
+            canBuy ? 'bg-neon text-abyss border-neon hover:bg-neon-bright' : 'bg-panel2 text-dim border-line'
           }`}
         >
           <span className="text-xs leading-none">BUY</span>
@@ -128,8 +108,7 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = React.memo(
       )}
     </div>
   );
-});
-UpgradeRow.displayName = 'UpgradeRow';
+};
 
 const StatCell: React.FC<{ label: string; value: string; tone: string }> = ({ label, value, tone }) => (
   <div className="bg-abyss border border-line px-1.5 h-9 flex flex-col items-center justify-center min-w-0">
