@@ -2,8 +2,9 @@
  * The contract between the Arcade host and a minigame.
  *
  * A game never touches currency, tokens or saves. It plays, then calls `onFinish` exactly
- * once. The host latches on the first call and ignores any later one, unmounts the game (so
- * every timer must be cleared in an effect cleanup), pays out, and shows the result banner.
+ * once, as soon as the outcome is decided (`useFinishOnce` does this). The host latches on the
+ * first call and ignores any later one, leaves the game up for `delayMs`, then pays out,
+ * unmounts it (so every timer must be cleared in an effect cleanup) and shows the result banner.
  */
 export interface MinigameResult {
   won: boolean;
@@ -16,7 +17,8 @@ export interface MinigameResult {
 }
 
 export interface MinigameProps {
-  onFinish: (result: MinigameResult) => void;
+  /** Call it at once and pass the pause as `delayMs`: a QUIT during the pause then still pays. */
+  onFinish: (result: MinigameResult, delayMs?: number) => void;
 }
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));

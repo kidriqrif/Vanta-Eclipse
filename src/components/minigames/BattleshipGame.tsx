@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { formatNumber } from '../../utils/numberFormat';
-import type { MinigameProps, MinigameResult } from './types';
+import { clamp, type MinigameProps, type MinigameResult } from './types';
 import { useFinishOnce } from './useFinishOnce';
 
 const GRID = 7;
@@ -32,17 +32,9 @@ interface SalvoState {
   result: MinigameResult | null;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-/** Ships on rows 0, 2, 4 from the left edge: always valid, used only if random placement found no room. */
-const FALLBACK_FLEET: readonly Ship[] = FLEET.map((size, n) => ({
-  size,
-  cells: Array.from({ length: size }, (_, k) => n * 2 * GRID + k),
-}));
-
 /**
- * Each ship picks uniformly from every position still free (both orientations), so placement
- * never gives up and never leaves the fleet short.
+ * Each ship picks uniformly from every position still free (both orientations). On a 7×7 grid
+ * the earlier ships can never fill them all, so the fleet is never short.
  */
 function placeFleet(): readonly Ship[] {
   const taken = new Array<boolean>(CELLS).fill(false);
@@ -63,7 +55,6 @@ function placeFleet(): readonly Ship[] {
         }
       }
     }
-    if (options.length === 0) return FALLBACK_FLEET;
     const cells = options[Math.floor(Math.random() * options.length)];
     for (const i of cells) taken[i] = true;
     ships.push({ size, cells });
@@ -79,10 +70,11 @@ function newGame(): SalvoState {
 }
 
 const isSunk = (ship: Ship, shot: readonly boolean[]) => ship.cells.every((i) => shot[i]);
+const countHits = (owner: readonly number[], shot: readonly boolean[]) => owner.filter((n, i) => n >= 0 && shot[i]).length;
 
 /** Pure: one shot at `cell`, then the win check and the shot-limit check — after every shot, hit or miss. */
 function fire(state: SalvoState, cell: number): SalvoState {
-  if (state.result || cell < 0 || cell >= CELLS || state.shot[cell]) return state;
+  if (state.result || state.shot[cell]) return state;
   const shot = state.shot.slice();
   shot[cell] = true;
   const shots = state.shots + 1;
@@ -93,8 +85,7 @@ function fire(state: SalvoState, cell: number): SalvoState {
       ? { cell, kind: 'miss', size: 0 }
       : { cell, kind: isSunk(state.ships[n], shot) ? 'sunk' : 'hit', size: state.ships[n].size };
 
-  let hullHit = 0;
-  for (let i = 0; i < CELLS; i++) if (state.owner[i] >= 0 && shot[i]) hullHit++;
+  const hullHit = countHits(state.owner, shot);
 
   let result: MinigameResult | null = null;
   if (hullHit === HULL_CELLS) {
@@ -114,8 +105,6 @@ function fire(state: SalvoState, cell: number): SalvoState {
   }
   return { ...state, shot, shots, last, result };
 }
-
-/** Calls onFinish exactly once, a beat after the outcome is decided so the final grid stays readable. */
 
 function statusLine(game: SalvoState): { text: string; tone: string } {
   if (game.result?.won) return { text: 'Fleet sunk — you win', tone: 'text-gold' };
@@ -141,7 +130,7 @@ export const BattleshipGame: React.FC<MinigameProps> = ({ onFinish }) => {
   useFinishOnce(game.result, onFinish, END_PAUSE_MS);
 
   const sunk = game.ships.map((ship) => isSunk(ship, game.shot));
-  const hullHit = game.owner.reduce((sum, n, i) => sum + (n >= 0 && game.shot[i] ? 1 : 0), 0);
+  const hullHit = countHits(game.owner, game.shot);
   const shotsLeft = MAX_SHOTS - game.shots;
   const lost = game.result !== null && !game.result.won;
   const status = statusLine(game);
@@ -151,11 +140,6 @@ export const BattleshipGame: React.FC<MinigameProps> = ({ onFinish }) => {
     if (!game.shot[i]) return lost && n >= 0 ? 'revealed' : 'water';
     if (n < 0) return 'miss';
     return sunk[n] ? 'sunk' : 'hit';
-  };
-
-  const shoot = (cell: number) => {
-    if (game.result) return;
-    setGame((g) => fire(g, cell));
   };
 
   return (
@@ -205,7 +189,7 @@ export const BattleshipGame: React.FC<MinigameProps> = ({ onFinish }) => {
             <button
               key={i}
               type="button"
-              onClick={() => shoot(i)}
+              onClick={() => setGame((g) => fire(g, i))}
               disabled={game.result !== null || game.shot[i]}
               aria-label={`Row ${Math.floor(i / GRID) + 1}, column ${(i % GRID) + 1}: ${CELL_WORD[view]}`}
               className={`relative aspect-square transition-colors enabled:hover:bg-active enabled:active:bg-active disabled:cursor-default ${

@@ -30,7 +30,7 @@ interface Banner {
 /**
  * The frame around a minigame: the header with a two-tap QUIT, the game itself,
  * and the result banner. The host owns the payout: the first `onFinish` wins and dispatches
- * ARCADE_FINISH; anything after that (or after QUIT) is ignored.
+ * ARCADE_FINISH after its pause, or at once on QUIT, because a decided run always pays.
  */
 export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: () => void }> = ({ gameId, runId, onClose }) => {
   const dispatch = useDispatch();
@@ -61,7 +61,16 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
     return () => clearTimeout(t);
   }, [armed]);
 
-  const handleFinish = useCallback(
+  /** The game's decided result, waiting out its pause before the banner. */
+  const decided = useRef<{ result: MinigameResult; delayMs: number } | null>(null);
+  const [pauseMs, setPauseMs] = useState<number | null>(null);
+  const handleFinish = useCallback((result: MinigameResult, delayMs = 0) => {
+    if (decided.current) return;
+    decided.current = { result, delayMs };
+    setPauseMs(delayMs);
+  }, []);
+
+  const settle = useCallback(
     (result: MinigameResult) => {
       if (latched.current) return;
       latched.current = true;
@@ -80,6 +89,12 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
     [dispatch, runId],
   );
 
+  useEffect(() => {
+    if (pauseMs === null) return;
+    const t = setTimeout(() => settle(decided.current!.result), pauseMs);
+    return () => clearTimeout(t);
+  }, [pauseMs, settle]);
+
   const forfeit = useCallback(() => {
     if (latched.current) return;
     latched.current = true;
@@ -88,7 +103,8 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
   }, [dispatch, runId, onClose]);
 
   const pressQuit = () => {
-    if (armed) forfeit();
+    if (decided.current) settle(decided.current.result);
+    else if (armed) forfeit();
     else setArmed(true);
   };
 

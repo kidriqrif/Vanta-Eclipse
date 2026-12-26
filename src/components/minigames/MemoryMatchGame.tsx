@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import React, { useEffect, useReducer, useRef } from 'react';
 import { audio } from '../../services/audio';
 import { formatNumber } from '../../utils/numberFormat';
-import type { MinigameProps, MinigameResult } from './types';
+import { clamp, type MinigameProps, type MinigameResult } from './types';
+import { useFinishOnce } from './useFinishOnce';
 
 const FACES = ['circle', 'cross', 'diamond', 'hexagon', 'square', 'triangle'] as const;
 type Face = (typeof FACES)[number];
@@ -72,8 +73,6 @@ function reduce(s: MatchState, a: MatchAction): MatchState {
   }
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
 function summarize(s: MatchState): MinigameResult {
   return s.won
     ? {
@@ -98,29 +97,14 @@ export const MemoryMatchGame: React.FC<MinigameProps> = ({ onFinish }) => {
   const [state, send] = useReducer(reduce, undefined, newGame);
   const { deck, matched, open, attempts, pairs, phase, won } = state;
 
-  const onFinishRef = useRef(onFinish);
-  useLayoutEffect(() => {
-    onFinishRef.current = onFinish;
-  });
-  const finished = useRef(false);
+  const result = phase === 'done' ? summarize(state) : null;
+  useFinishOnce(result, onFinish, END_BEAT_MS);
 
   useEffect(() => {
     if (phase !== 'mismatch') return;
     const t = setTimeout(() => send({ type: 'hide' }), MISMATCH_SHOW_MS);
     return () => clearTimeout(t);
   }, [phase, attempts]);
-
-  // Once done, every action is a no-op, so `state` no longer changes and the beat runs once.
-  useEffect(() => {
-    if (state.phase !== 'done') return;
-    const result = summarize(state);
-    const t = setTimeout(() => {
-      if (finished.current) return;
-      finished.current = true;
-      onFinishRef.current(result);
-    }, END_BEAT_MS);
-    return () => clearTimeout(t);
-  }, [state]);
 
   // A sound for each attempt: a match or a miss.
   const seen = useRef({ attempts: 0, pairs: 0 });
@@ -138,10 +122,10 @@ export const MemoryMatchGame: React.FC<MinigameProps> = ({ onFinish }) => {
 
   const left = MAX_ATTEMPTS - attempts;
   const status =
-    phase === 'done'
+    result
       ? won
-        ? { text: `CLEARED · ${summarize(state).detail}`, tone: 'text-toxic' }
-        : { text: `OUT OF ATTEMPTS · ${summarize(state).detail}`, tone: 'text-dim' }
+        ? { text: `CLEARED · ${result.detail}`, tone: 'text-toxic' }
+        : { text: `OUT OF ATTEMPTS · ${result.detail}`, tone: 'text-dim' }
       : phase === 'mismatch'
         ? { text: '✕ NOT A PAIR', tone: 'text-crimson' }
         : open.length === 1

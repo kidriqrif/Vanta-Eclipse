@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Sun } from 'lucide-react';
 import { formatNumber } from '../../utils/numberFormat';
-import type { MinigameProps, MinigameResult } from './types';
+import { clamp, type MinigameProps, type MinigameResult } from './types';
 import { useFinishOnce } from './useFinishOnce';
 
 const SIZE = 4;
@@ -28,8 +28,6 @@ interface PanesState {
   moves: number;
   result: MinigameResult | null;
 }
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Pure: flips pane `i` and its orthogonal neighbours. */
 function flip(lit: readonly boolean[], i: number): boolean[] {
@@ -68,7 +66,7 @@ function newGame(): PanesState {
 
 /** Pure: one tap, then the cleared check and the move-cap check. */
 function press(state: PanesState, i: number): PanesState {
-  if (state.result || i < 0 || i >= PANES) return state;
+  if (state.result) return state;
   const lit = flip(state.lit, i);
   const moves = state.moves + 1;
   let result: MinigameResult | null = null;
@@ -85,8 +83,6 @@ function press(state: PanesState, i: number): PanesState {
   return { ...state, lit, moves, result };
 }
 
-/** Calls onFinish exactly once, a beat after the outcome is decided so the final board stays readable. */
-
 export const LightsOutGame: React.FC<MinigameProps> = ({ onFinish }) => {
   const [game, setGame] = useState<PanesState>(newGame);
   useFinishOnce(game.result, onFinish, END_PAUSE_MS);
@@ -98,11 +94,6 @@ export const LightsOutGame: React.FC<MinigameProps> = ({ onFinish }) => {
     : game.result
       ? { text: 'Out of moves', tone: 'text-crimson' }
       : { text: 'Turn every pane dark', tone: 'text-neon' };
-
-  const tap = (i: number) => {
-    if (game.result) return;
-    setGame((g) => press(g, i));
-  };
 
   return (
     <div className="flex-1 min-h-0 w-full overflow-y-auto bg-void bg-grid-pattern flex flex-col items-center gap-3 p-3">
@@ -129,7 +120,7 @@ export const LightsOutGame: React.FC<MinigameProps> = ({ onFinish }) => {
           <button
             key={i}
             type="button"
-            onClick={() => tap(i)}
+            onClick={() => setGame((g) => press(g, i))}
             disabled={game.result !== null}
             aria-label={`Row ${Math.floor(i / SIZE) + 1}, column ${(i % SIZE) + 1}: ${on ? 'lit' : 'dark'}`}
             className={`aspect-square border-2 flex items-center justify-center transition-colors disabled:cursor-default ${
