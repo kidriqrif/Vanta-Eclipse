@@ -53,6 +53,12 @@ export function formatPercent(value: number, decimals: number = 1): string {
   return `${pct >= 0 ? '+' : ''}${pct.toFixed(decimals)}%`;
 }
 
+/** "+10%", "+0.5%": a decimal only when the value needs one. */
+export function formatPercentTight(value: number): string {
+  const hundredths = Math.round(value * 10000);
+  return formatPercent(value, hundredths % 100 === 0 ? 0 : 1);
+}
+
 /** Milliseconds, switching to seconds from one second up: "286ms", "1.2s". */
 export function formatMs(ms: number): string {
   return ms < 1000 ? `${formatNumber(ms)}ms` : `${formatNumber(ms / 1000)}s`;

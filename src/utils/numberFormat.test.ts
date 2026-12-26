@@ -4,6 +4,7 @@ import {
   formatMs,
   formatNumber,
   formatPercent,
+  formatPercentTight,
 } from './numberFormat';
 
 describe('formatNumber', () => {
@@ -44,7 +45,13 @@ describe('formatPercent and formatDuration', () => {
   });
 });
 
-describe('formatMs', () => {
+describe('formatPercentTight and formatMs', () => {
+  it('keeps a decimal only when the value needs one', () => {
+    expect(formatPercentTight(0.1)).toBe('+10%');
+    expect(formatPercentTight(0.005)).toBe('+0.5%');
+    expect(formatPercentTight(0.07)).toBe('+7%');
+  });
+
   it('switches milliseconds to seconds from one second up', () => {
     expect(formatMs(286)).toBe('286ms');
     expect(formatMs(1240)).toBe('1.2s');
