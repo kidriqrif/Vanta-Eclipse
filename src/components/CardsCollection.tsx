@@ -1,21 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Layers } from 'lucide-react';
 import { CARD_RARITIES, PETS } from '../data/definitions';
 import type { Card } from '../types/game';
-import type { GameState } from '../game/state';
 import { CARD_COLLECTION_CAP, WORLD_TWO_FIRST_LEVEL } from '../game/state';
 import { PET_ABSORB_CAP, petBonusValue, petDisplayName, petLevelFromXp, petSprite } from '../game/stats';
 import { VIGOR_TO_BONUS } from '../game/reducer';
 import { useDispatch, useGameState, useGameStore } from '../hooks/useGame';
 import { formatNumber, formatPercent } from '../utils/numberFormat';
+import { bonusNoun } from './PetsPanel';
 import { Button, PanelHeader, TabBody } from './ui';
 
 const NOTICE_MS = 3500;
-
-const BONUS_NOUN: Record<string, string> = {
-  essence: 'essence',
-  tap_pct: 'tap damage',
-};
 
 const REFUSALS: Record<string, string> = {
   no_pet: `Choose an active companion first (they awaken at level ${WORLD_TWO_FIRST_LEVEL})`,
@@ -24,21 +19,6 @@ const REFUSALS: Record<string, string> = {
 };
 
 type Block = 'no_pet' | 'no_gain' | null;
-
-const selectCards = (s: GameState) => s.cards;
-const selectAwakened = (s: GameState) => s.relicsAwakened;
-const selectActivePetId = (s: GameState) => s.activePetId;
-const selectActivePet = (s: GameState) => (s.activePetId ? s.pets[s.activePetId] ?? null : null);
-
-/** Why ABSORB would be refused right now, matching the reducer's ABSORB_CARD rules. */
-function selectBlock(s: GameState): Block {
-  const id = s.activePetId;
-  const pet = id ? s.pets[id] : undefined;
-  if (!id || !pet) return 'no_pet';
-  const def = PETS.find((p) => p.id === id);
-  const atMax = !!def && petLevelFromXp(id, pet.xp) >= def.maxLevel;
-  return atMax && (pet.absorbed || 0) >= PET_ABSORB_CAP ? 'no_gain' : null;
-}
 
 const pct = (v: number) => formatPercent(v, 1);
 
@@ -102,31 +82,17 @@ CardRow.displayName = 'CardRow';
 export const CardsCollection: React.FC = () => {
   const dispatch = useDispatch();
   const store = useGameStore();
-  const cards = useGameState(selectCards);
-  const awakened = useGameState(selectAwakened);
-  const activePetId = useGameState(selectActivePetId);
-  const activePet = useGameState(selectActivePet);
-  const block = useGameState(selectBlock);
+  const cards = useGameState((s) => s.cards);
+  const awakened = useGameState((s) => s.relicsAwakened);
+  const activePetId = useGameState((s) => s.activePetId);
+  const activePet = useGameState((s) => (s.activePetId ? s.pets[s.activePetId] ?? null : null));
 
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
-      noticeTimer.current = null;
-    },
-    [],
-  );
-
-  const flash = useCallback((text: string, ok: boolean) => {
-    setNotice({ text, ok });
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    noticeTimer.current = setTimeout(() => {
-      noticeTimer.current = null;
-      setNotice(null);
-    }, NOTICE_MS);
-  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const absorb = useCallback(
     (card: Card) => {
@@ -136,7 +102,7 @@ export const CardsCollection: React.FC = () => {
       const pet = petId ? before.pets[petId] : undefined;
       const result = dispatch({ type: 'ABSORB_CARD', cardId: card.id });
       if (!result.ok) {
-        flash(REFUSALS[result.reason ?? ''] ?? 'That card could not be absorbed', false);
+        setNotice({ text: REFUSALS[result.reason ?? ''] ?? 'That card could not be absorbed', ok: false });
         return;
       }
       if (!petId || !pet) return;
@@ -147,10 +113,10 @@ export const CardsCollection: React.FC = () => {
       const parts: string[] = [];
       if (lvAfter > lvBefore) parts.push(`Lv ${formatNumber(lvBefore)} → ${formatNumber(lvAfter)}`);
       else if (!def || lvBefore < def.maxLevel) parts.push(`+${formatNumber(card.power)} XP`);
-      if (bonusGain > 0) parts.push(`${pct(bonusGain)} ${def ? BONUS_NOUN[def.bonusStat] ?? def.bonusStat : 'bonus'}`);
-      flash(`${petDisplayName(petId, lvAfter)} absorbed the card: ${parts.join(', ')}`, true);
+      if (bonusGain > 0) parts.push(`${pct(bonusGain)} ${def ? bonusNoun(def.bonusStat) : 'bonus'}`);
+      setNotice({ text: `${petDisplayName(petId, lvAfter)} absorbed the card: ${parts.join(', ')}`, ok: true });
     },
-    [store, dispatch, flash],
+    [store, dispatch],
   );
 
   // Newest first. The reducer already stores them that way; the stable sort also orders migrated saves
@@ -158,11 +124,13 @@ export const CardsCollection: React.FC = () => {
   const sorted = useMemo(() => [...cards].sort((a, b) => b.obtainedAt - a.obtainedAt), [cards]);
 
   const petDef = activePetId ? PETS.find((p) => p.id === activePetId) : undefined;
-  const noun = petDef ? BONUS_NOUN[petDef.bonusStat] ?? petDef.bonusStat : 'companion bonus';
+  const noun = petDef ? bonusNoun(petDef.bonusStat) : 'companion bonus';
   const petLevel = activePetId && activePet ? petLevelFromXp(activePetId, activePet.xp) : 0;
   const absorbed = Math.min(PET_ABSORB_CAP, activePet?.absorbed || 0);
   const levelMaxed = !!petDef && petLevel >= petDef.maxLevel;
   const bonusCapped = absorbed >= PET_ABSORB_CAP;
+  // Why ABSORB would be refused right now, matching the reducer's ABSORB_CARD rules.
+  const block: Block = !activePet ? 'no_pet' : levelMaxed && bonusCapped ? 'no_gain' : null;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -203,7 +171,7 @@ export const CardsCollection: React.FC = () => {
           <div className="bg-panel border border-gold/60 p-2.5 flex items-start gap-2">
             <AlertTriangle size={14} className="text-gold shrink-0 mt-px" aria-hidden />
             <span className="text-[11px] font-tech text-ink leading-snug">
-              {awakened ? 'Choose an active companion in the BEAST tab to absorb cards.' : REFUSALS.no_pet}. Your cards stay
+              {awakened ? 'Choose an active companion in the BEAST tab to absorb cards' : REFUSALS.no_pet}. Your cards stay
               here until then.
             </span>
           </div>
@@ -218,7 +186,7 @@ export const CardsCollection: React.FC = () => {
           </div>
         ) : levelMaxed ? (
           <p className="text-[10px] font-tech text-dim px-0.5">Max level reached: cards now only add to the permanent bonus.</p>
-        ) : bonusCapped && activePet ? (
+        ) : bonusCapped ? (
           <p className="text-[10px] font-tech text-dim px-0.5">Card bonus is at its {pct(PET_ABSORB_CAP)} cap: cards now only give XP.</p>
         ) : null}
 

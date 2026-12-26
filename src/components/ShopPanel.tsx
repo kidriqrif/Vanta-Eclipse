@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Gift, Info, Loader2, Palette, Play, ShieldCheck, ShoppingBag, Sparkles, Zap } from 'lucide-react';
 import { ADS, COSMETICS, PRODUCTS } from '../data/definitions';
 import { rgbaFromUnit, selectHasRemovedAds } from '../game/selectors';
 import { useDispatch, useGameState, useStats } from '../hooks/useGame';
 import { useAdOffer, useStore } from '../hooks/useMonetization';
+import { useMountedRef } from '../hooks/useMountedRef';
 import type { AdPlacementDefinition, CosmeticDefinition, ShopProductDefinition } from '../types/game';
 import { formatNumber } from '../utils/numberFormat';
 import { Button, Panel, PanelHeader, TabBody } from './ui';
@@ -18,17 +19,6 @@ interface Note {
   tone: 'ok' | 'warn';
 }
 
-function useMountedRef() {
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  return mounted;
-}
-
 /** A one-line status that clears itself. `show` is safe to call after an await (ignored once unmounted). */
 function useNote(): [Note | null, (text: string, tone?: Note['tone']) => void] {
   const [note, setNote] = useState<Note | null>(null);
@@ -38,12 +28,9 @@ function useNote(): [Note | null, (text: string, tone?: Note['tone']) => void] {
     const t = setTimeout(() => setNote(null), note.tone === 'warn' ? 5000 : 2500);
     return () => clearTimeout(t);
   }, [note]);
-  const show = useCallback(
-    (text: string, tone: Note['tone'] = 'ok') => {
-      if (mounted.current) setNote({ text, tone });
-    },
-    [mounted],
-  );
+  const show = (text: string, tone: Note['tone'] = 'ok') => {
+    if (mounted.current) setNote({ text, tone });
+  };
   return [note, show];
 }
 
@@ -203,7 +190,7 @@ const ProductRow: React.FC<{
       <div className="flex flex-col min-w-0 flex-1">
         <span className="text-[11px] font-tech font-bold text-ink uppercase truncate">{def.displayName}</span>
         <span className="text-[10px] font-tech text-dim leading-tight">{def.description}</span>
-        {def.consumable && available && <span className="text-[9px] font-tech text-faint">Can be bought more than once.</span>}
+        {def.consumable && available && <span className="text-[9px] font-tech text-dim">Can be bought more than once.</span>}
       </div>
       {owned ? (
         <StateBadge className="shrink-0 min-w-[104px]">

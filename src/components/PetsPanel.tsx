@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Check, Cpu, Layers, Lock, Sparkles } from 'lucide-react';
 import { PETS } from '../data/definitions';
 import type { OwnedPet, PetDefinition } from '../types/game';
-import type { GameState } from '../game/state';
 import { WORLD_TWO_FIRST_LEVEL } from '../game/state';
 import { PET_ABSORB_CAP, PET_XP_PER_LEVEL, petBonusValue, petDisplayName, petLevelFromXp, petSprite, petStage } from '../game/stats';
 import { FROSTLING_DROP_CHANCE, PET_XP_PER_KILL } from '../game/reducer';
@@ -10,11 +9,13 @@ import { useDispatch, useGameState } from '../hooks/useGame';
 import { formatNumber, formatPercent } from '../utils/numberFormat';
 import { Button, PanelHeader, TabBody } from './ui';
 
-/** How each pet bonus reads in a sentence. */
 const BONUS_NOUN: Record<string, string> = {
   essence: 'essence',
   tap_pct: 'tap damage',
 };
+
+/** How a pet bonus reads in a sentence. */
+export const bonusNoun = (stat: string) => BONUS_NOUN[stat] ?? stat;
 
 /** How an undiscovered companion is obtained. */
 const HOW_TO_GET: Record<string, string> = {
@@ -22,12 +23,7 @@ const HOW_TO_GET: Record<string, string> = {
   frostling: `${Math.round(FROSTLING_DROP_CHANCE * 100)}% chance from Frozen Ruins bosses`,
 };
 
-const selectAwakened = (s: GameState) => s.relicsAwakened;
-const selectPets = (s: GameState) => s.pets;
-const selectActivePetId = (s: GameState) => s.activePetId;
-const selectBestLevel = (s: GameState) => s.lifetimePeakLevel;
-
-const bonusText = (def: PetDefinition, value: number) => `${formatPercent(value)} ${BONUS_NOUN[def.bonusStat] ?? def.bonusStat}`;
+const bonusText = (def: PetDefinition, value: number) => `${formatPercent(value)} ${bonusNoun(def.bonusStat)}`;
 
 const OwnedPetCard: React.FC<{ def: PetDefinition; pet: OwnedPet; active: boolean; isNew: boolean }> = ({ def, pet, active, isNew }) => {
   const dispatch = useDispatch();
@@ -120,7 +116,7 @@ const OwnedPetCard: React.FC<{ def: PetDefinition; pet: OwnedPet; active: boolea
           {nextEvolution !== undefined
             ? `Evolves into ${nextName} at Lv ${formatNumber(nextEvolution)}`
             : 'Fully evolved'}
-          {` · ${formatPercent(def.bonusPerLevel)} ${BONUS_NOUN[def.bonusStat] ?? def.bonusStat} per level`}
+          {` · ${bonusText(def, def.bonusPerLevel)} per level`}
         </span>
       </div>
     </div>
@@ -138,7 +134,7 @@ const UnknownPetCard: React.FC<{ def: PetDefinition }> = ({ def }) => (
       </span>
       <span className="text-[10px] font-tech text-ink leading-tight">{HOW_TO_GET[def.id] ?? 'Found in the Frozen Ruins'}</span>
       <span className="text-[10px] font-tech text-dim leading-tight">
-        Boosts {BONUS_NOUN[def.bonusStat] ?? def.bonusStat} by {formatPercent(def.bonusPerLevel)} per level
+        Boosts {bonusNoun(def.bonusStat)} by {formatPercent(def.bonusPerLevel)} per level
       </span>
     </div>
   </div>
@@ -147,10 +143,10 @@ const UnknownPetCard: React.FC<{ def: PetDefinition }> = ({ def }) => (
 /** The BEAST tab: companions, their levels and bonuses, and which one is active. */
 export const PetsPanel: React.FC = () => {
   const dispatch = useDispatch();
-  const awakened = useGameState(selectAwakened);
-  const pets = useGameState(selectPets);
-  const activePetId = useGameState(selectActivePetId);
-  const bestLevel = useGameState(selectBestLevel);
+  const awakened = useGameState((s) => s.relicsAwakened);
+  const pets = useGameState((s) => s.pets);
+  const activePetId = useGameState((s) => s.activePetId);
+  const bestLevel = useGameState((s) => s.lifetimePeakLevel);
 
   // Pets unseen when the tab opened keep their NEW label for the whole visit.
   const [newAtEntry] = useState(() => new Set(Object.keys(pets).filter((id) => !pets[id].seen)));
