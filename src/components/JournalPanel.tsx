@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { BookOpen, Calendar, Check, Clock, Gift, Link, Lock, Trophy, type LucideIcon } from 'lucide-react';
 import { DAILY_ALL_CLEAR_REWARDS, QUESTS } from '../data/definitions';
 import type { QuestDefinition } from '../types/game';
@@ -93,21 +93,14 @@ function msUntilLocalMidnight(now: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now;
 }
 
-const selectDailyDate = (s: GameState) => s.quests.daily.date;
-const selectAllClearClaimed = (s: GameState) => s.quests.daily.allClearClaimed;
-const selectDailyClaimedCount = (s: GameState) =>
-  activeDailies(s).reduce((n, q) => n + (s.quests.daily.claimed.includes(q.id) ? 1 : 0), 0);
-const selectFeatsDone = (s: GameState) => FEATS.reduce((n, q) => n + (isQuestClaimed(s, q) ? 1 : 0), 0);
 /** One character per chain quest (d = done, l = locked, o = open), so the selector returns a primitive. */
 const selectChainKey = (s: GameState) =>
   CHAIN.map((q) => (isQuestClaimed(s, q) ? 'd' : isQuestLocked(s, q) ? 'l' : 'o')).join('');
-/** Rewards ready to claim per section: [daily (incl. the all-clear), chain, feats]. */
-/** Claimable counts, in SECTIONS order (CHAIN, DAILY, FEATS). */
-const selectReady = (s: GameState): number[] => [
-  CHAIN.reduce((n, q) => n + (canClaimQuest(s, q) ? 1 : 0), 0),
-  activeDailies(s).reduce((n, q) => n + (canClaimQuest(s, q) ? 1 : 0), 0) + (canClaimAllClear(s) ? 1 : 0),
-  FEATS.reduce((n, q) => n + (canClaimQuest(s, q) ? 1 : 0), 0),
-];
+/** Claimable counts, in SECTIONS order (CHAIN, DAILY, FEATS). The all-clear counts as a daily. */
+const selectReady = (s: GameState): number[] => {
+  const count = (quests: QuestDefinition[]) => quests.filter((q) => canClaimQuest(s, q)).length;
+  return [count(CHAIN), count(activeDailies(s)) + (canClaimAllClear(s) ? 1 : 0), count(FEATS)];
+};
 
 const StateChip: React.FC<{ icon: LucideIcon; label: string; tone: string; className?: string }> = ({
   icon: Icon,
@@ -123,10 +116,10 @@ const StateChip: React.FC<{ icon: LucideIcon; label: string; tone: string; class
   </span>
 );
 
-const QuestRow: React.FC<{ quest: QuestDefinition }> = React.memo(({ quest }) => {
+const QuestRow: React.FC<{ quest: QuestDefinition }> = ({ quest }) => {
   const dispatch = useDispatch();
-  const progress = useGameState(useCallback((s: GameState) => getQuestProgress(s, quest), [quest]));
-  const status = useGameState(useCallback((s: GameState) => questStatus(s, quest), [quest]));
+  const progress = useGameState((s) => getQuestProgress(s, quest));
+  const status = useGameState((s) => questStatus(s, quest));
   const [justClaimed, setJustClaimed] = useState(false);
 
   const target = quest.targetValue;
@@ -215,13 +208,12 @@ const QuestRow: React.FC<{ quest: QuestDefinition }> = React.memo(({ quest }) =>
       )}
     </div>
   );
-});
-QuestRow.displayName = 'QuestRow';
+};
 
 /** "Resets in 5h 12m", to local midnight — the moment the dailies reroll. */
 const ResetsIn: React.FC = () => {
   const now = useNow(1000);
-  const dailyDate = useGameState(selectDailyDate);
+  const dailyDate = useGameState((s) => s.quests.daily.date);
   const text =
     dailyDate === localDateKey(now)
       ? `Resets in ${formatDuration(Math.max(0, Math.ceil(msUntilLocalMidnight(now) / 1000)))}`
@@ -237,7 +229,7 @@ const ResetsIn: React.FC = () => {
 const AllClearBanner: React.FC<{ total: number; claimed: number }> = ({ total, claimed }) => {
   const dispatch = useDispatch();
   const ready = useGameState(canClaimAllClear);
-  const done = useGameState(selectAllClearClaimed);
+  const done = useGameState((s) => s.quests.daily.allClearClaimed);
   const left = Math.max(0, total - claimed);
 
   const status = done
@@ -292,7 +284,9 @@ const AllClearBanner: React.FC<{ total: number; claimed: number }> = ({ total, c
 
 const DailySection: React.FC = () => {
   const dailies = useGameState(activeDailies, shallowEqual);
-  const claimed = useGameState(selectDailyClaimedCount);
+  const claimed = useGameState(
+    (s) => activeDailies(s).filter((q) => s.quests.daily.claimed.includes(q.id)).length,
+  );
   return (
     <>
       <div className="flex items-center justify-between gap-2 px-0.5">
@@ -318,35 +312,32 @@ const DailySection: React.FC = () => {
 /** The chain reads as a path: the current quest, the next one (locked), then what is done. */
 const ChainSection: React.FC = () => {
   const key = useGameState(selectChainKey);
-  const view = useMemo(() => {
-    const open: QuestDefinition[] = [];
-    const locked: QuestDefinition[] = [];
-    const done: QuestDefinition[] = [];
-    CHAIN.forEach((q, i) => (key[i] === 'd' ? done : key[i] === 'l' ? locked : open).push(q));
-    return { open, next: locked[0] ?? null, hidden: Math.max(0, locked.length - 1), done };
-  }, [key]);
+  const inState = (c: string) => CHAIN.filter((_, i) => key[i] === c);
+  const open = inState('o');
+  const done = inState('d');
+  const [next, ...hidden] = inState('l');
 
   return (
     <>
       <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-        Story quests unlock one at a time, in order. {amount(view.done.length)}/{amount(CHAIN.length)} complete.
+        Story quests unlock one at a time, in order. {amount(done.length)}/{amount(CHAIN.length)} complete.
       </p>
-      {view.open.map((q) => (
+      {open.map((q) => (
         <QuestRow key={q.id} quest={q} />
       ))}
-      {view.next && <QuestRow key={view.next.id} quest={view.next} />}
-      {view.hidden > 0 && (
+      {next && <QuestRow key={next.id} quest={next} />}
+      {hidden.length > 0 && (
         <p className="text-[10px] font-tech text-dim text-center py-1">
-          {amount(view.hidden)} more {view.hidden === 1 ? 'quest unlocks' : 'quests unlock'} after that.
+          {amount(hidden.length)} more {hidden.length === 1 ? 'quest unlocks' : 'quests unlock'} after that.
         </p>
       )}
-      {view.open.length === 0 && !view.next && (
+      {open.length === 0 && !next && (
         <p className="text-[10px] font-tech text-neon text-center py-1">Every story quest is complete.</p>
       )}
-      {view.done.length > 0 && (
+      {done.length > 0 && (
         <>
           <h3 className="text-[10px] font-display font-bold text-dim uppercase mt-1 px-0.5">Completed</h3>
-          {view.done.map((q) => (
+          {done.map((q) => (
             <QuestRow key={q.id} quest={q} />
           ))}
         </>
@@ -356,7 +347,7 @@ const ChainSection: React.FC = () => {
 };
 
 const FeatsSection: React.FC = () => {
-  const done = useGameState(selectFeatsDone);
+  const done = useGameState((s) => FEATS.filter((q) => isQuestClaimed(s, q)).length);
   return (
     <>
       <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
@@ -369,10 +360,10 @@ const FeatsSection: React.FC = () => {
   );
 };
 
-const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
-  { id: 'CHAIN', label: 'CHAIN', icon: Link },
-  { id: 'DAILY', label: 'DAILY', icon: Calendar },
-  { id: 'FEATS', label: 'FEATS', icon: Trophy },
+const SECTIONS: { id: Section; icon: LucideIcon }[] = [
+  { id: 'CHAIN', icon: Link },
+  { id: 'DAILY', icon: Calendar },
+  { id: 'FEATS', icon: Trophy },
 ];
 
 /** The CODEX tab: daily goals, the story chain and lifetime feats, all claimed by hand. */
@@ -403,9 +394,9 @@ export const JournalPanel: React.FC = () => {
 
       <div className="px-2.5 pt-2 bg-void">
         <div className="grid grid-cols-3 border border-line bg-panel" role="tablist" aria-label="Codex sections">
-          {SECTIONS.map(({ id, label, icon: Icon }, i) => {
+          {SECTIONS.map(({ id, icon: Icon }, i) => {
             const active = id === section;
-            const n = ready[i] ?? 0;
+            const n = ready[i];
             return (
               <button
                 key={id}
@@ -418,7 +409,7 @@ export const JournalPanel: React.FC = () => {
                 }`}
               >
                 <Icon size={12} aria-hidden />
-                {label}
+                {id}
                 {n > 0 && (
                   <>
                     <span

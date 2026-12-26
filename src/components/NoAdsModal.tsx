@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Ban, Check, Clock, Info, Loader2, RotateCcw, ShieldCheck, ShoppingBag, Zap } from 'lucide-react';
 import { selectHasRemovedAds } from '../game/selectors';
 import { useGameState } from '../hooks/useGame';
 import { useStore } from '../hooks/useMonetization';
+import { useMountedRef } from '../hooks/useMountedRef';
 import { Button, Modal } from './ui';
 
 interface NoAdsModalProps {
@@ -33,35 +34,29 @@ const NoAdsBody: React.FC<{ onOpenShop: () => void }> = ({ onOpenShop }) => {
   const [buying, setBuying] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const buyingRef = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const mounted = useMountedRef();
 
   const buy = async () => {
     if (buyingRef.current) return;
     buyingRef.current = true;
     setBuying(true);
     setMessage(null);
-    let next: { text: string; tone: 'ok' | 'warn' } | null = null;
+    const say = (text: string, tone: 'ok' | 'warn') => {
+      if (mounted.current) setMessage({ text, tone });
+    };
     try {
       const outcome = await store.buy(PRODUCT_ID);
       // 'purchased': the owned banner above confirms it.
-      if (outcome.status === 'owned') next = { text: 'You already own Remove Ads. It has been restored.', tone: 'ok' };
-      else if (outcome.status === 'failed') next = { text: outcome.message, tone: 'warn' };
-      else if (outcome.status === 'unavailable') next = { text: 'The store is not available right now.', tone: 'warn' };
+      if (outcome.status === 'owned') say('You already own Remove Ads. It has been restored.', 'ok');
+      else if (outcome.status === 'failed') say(outcome.message, 'warn');
+      else if (outcome.status === 'unavailable') say('The store is not available right now.', 'warn');
       // 'cancelled': the player backed out; say nothing.
     } catch {
-      next = { text: 'Something went wrong with the store. Please try again later.', tone: 'warn' };
+      say('Something went wrong with the store. Please try again later.', 'warn');
     } finally {
       buyingRef.current = false;
+      if (mounted.current) setBuying(false);
     }
-    if (!mounted.current) return;
-    setBuying(false);
-    setMessage(next);
   };
 
   return (
