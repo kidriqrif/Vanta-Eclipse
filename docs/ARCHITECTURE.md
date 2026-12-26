@@ -139,7 +139,9 @@ GameProvider dispatches `TICK` every 100 ms with the **measured** elapsed time
 background. The reducer clamps one tick to at most 1 s, so a stall is never
 replayed as a burst. Each `TICK`:
 
-- rolls the daily quests over when the local date changes;
+- rolls the daily quests over when the local date changes (a stored date two or more
+  days ahead counts as stale: the clock was wrong), and swaps a daily this player cannot
+  finish for one anyone can (`replaceImpossibleDailies` in `src/game/quests.ts`);
 - brings the arcade token meter up to date from the wall clock;
 - expires the combo after 1.5 s without a tap;
 - counts the boss timer down, **unless a minigame run is open**. On timeout the
@@ -198,8 +200,9 @@ All of this is in `src/game/save.ts`.
   - when the app goes to the background (`visibilitychange`, `pagehide`, and
     the Capacitor `pause` event).
 - **Loading** (`loadGame`):
-  1. The main save is parsed. A save without a `version` goes through `fromV1`
-     first.
+  1. The main save is parsed. JSON without one field that only this game writes is
+     refused, so an import of something else changes nothing. A save without a
+     `version` goes through `fromV1` first.
   2. `sanitize` turns any parsed object into a valid `GameState`, and never
      throws:
      - it clamps numbers;
@@ -290,9 +293,9 @@ only code to change.
 
 **`src/services/ads.ts`** wraps @capacitor-community/admob:
 
-- **Start-up order.** `initialize`, then the UMP consent request (Google's form
-  is shown where the law requires it), then ads are requested only if consent
-  allows. `showPrivacyOptions()` reopens Google's privacy options form, and
+- **Start-up order.** The UMP consent request (Google's form is shown where the law
+  requires it), then `initialize` and ads, only if consent allows. For an owner of
+  Remove Ads nothing is started. `showPrivacyOptions()` reopens Google's privacy options form, and
   `usePrivacyOptionsRequired()` tells Settings when UMP requires that entry
   point.
 - **Banner.** An adaptive banner sits at the bottom. `BannerSlot` reserves its
@@ -302,7 +305,7 @@ only code to change.
   is removed once Remove Ads is owned.
 - **Rewarded.** Rewarded videos are opt-in. `showRewarded()` resolves
   `'rewarded'` only after AdMob's reward event. It gives up if the video has
-  not started within 60 s; once it is on screen, only a dismiss or a failure
+  not loaded within 60 s, or not started 60 s after that; once it is on screen, only a dismiss or a failure
   ends it.
   There are no interstitials.
 - **On the web** there is no ad network, so offers are unavailable. A dev build
@@ -333,7 +336,8 @@ the bot, and AdMob treats that as invalid traffic.
   The order is fixed so a crash never loses or duplicates a purchase: the hook
   dispatches `PURCHASE_GRANTED` with the transaction id, the game saves, and
   only then does `finalize()` acknowledge an entitlement (`remove_ads`,
-  `starter_pack`) or consume a shard pack (`shards_small`). `PURCHASE_GRANTED`
+  `starter_pack`) or consume a shard pack (`shards_small`), the pack only once the
+  stored save holds its transaction (`isPurchaseSaved`). `PURCHASE_GRANTED`
   is idempotent: the last 200 transaction ids are kept in
   `shop.processedTransactions`, and a repeat grants nothing. Play's "already
   owned" answer (`'owned'`) runs a restore instead.
@@ -348,6 +352,7 @@ the bot, and AdMob treats that as invalid traffic.
 - **Imports keep this device's purchases.** Importing a save, or resetting,
   keeps `entitlements`, `processedTransactions` and `adWatches` from the
   current device, so a save file cannot carry purchases or reset the ad caps.
+  A kept entitlement brings its cosmetic back, never its currencies.
 - **Validation.** There is no server-side receipt validation (the game has no
   server).
 
@@ -414,8 +419,9 @@ plus an icon in `OnboardingManager`; give it a `known` test so veterans skip it.
   the safe-area insets, split into three zones in `src/App.tsx`: the arena
   (45%: top bar, stage track and the fight), the data ticker (5%:
   `src/components/Ticker.tsx`) and the tab deck (50%: guide strip, the active
-  tab and the nav). Only the active tab's `TabBody` scrolls, and the deck is
-  CSS-contained so its redraws stay inside it. The native banner gets its own
+  tab and the nav). Only the active tab's `TabBody` scrolls, and its panel is
+  CSS-contained so its redraws stay inside it. `Modal` is a portal on the body, so give
+  the app frame no z-index, transform or containment, or dialogs would cover the toasts. The native banner gets its own
   strip below the frame.
 - The look lives in `src/index.css`: theme tokens, rarity tokens `r0`–`r4`
   (gear and boss cards, matched by tier name),
@@ -443,7 +449,7 @@ need no component change.
 | Relic | `RELICS` | `effectId` must be one the code reads: `offline_mult`, `essence_mult`, `crit_dmg`, `boss_pct`, `attack_speed`. |
 | Pet | `PETS` | It needs a way to be granted. Today only Ember (Frozen Ruins unlock) and the Frostling (World 2 boss drop) are, both in `src/game/reducer.ts`. |
 | Skill | `SKILLS` | `effectStat` only does something if code in `src/game/` reads it, usually through `skillStat(...)`. Eternal Reflex is checked by id instead. |
-| Quest | `QUESTS` | `metric` must be a counter that `bumpCounter` feeds, or one of the computed metrics in `getQuestProgress`. Daily metrics are `daily_<counter>`, and a new daily must also be added to a pool in `getDailyQuestIdsForDate`. |
+| Quest | `QUESTS` | `metric` must be a counter that `bumpCounter` feeds, or one of the computed metrics in `getQuestProgress`. Daily metrics are `daily_<counter>`, and a new daily must also be added to a pool in `getDailyQuestIdsForDate`, and to `isDailyPossible` in `src/game/quests.ts` if some players cannot do it. |
 | Gear affix | `AFFIXES` | Its `stat` must be read through `affixSum(...)` in `src/game/stats.ts`. |
 | Product | `PRODUCTS` | `storeId` must match the Play Console product, `consumable` must match how it is sold, and there is no price field. |
 | Cosmetic | `COSMETICS` | Colours here are content, not theme. |
@@ -459,13 +465,13 @@ Any new rule goes in `src/game/` with a test, never in a component.
 
 1. **Write the component** in `src/components/minigames/`. It implements the
    contract in `src/components/minigames/types.ts`:
-   - It takes `onFinish` and calls it **once** with
+   - It takes `onFinish` and calls it **once**, through `useFinishOnce`, with
      `{ won, performance (0..1), score, detail }`.
    - It never touches currency, tokens or saves.
    - The host unmounts it after the result, so clear every timer in an effect
      cleanup.
    - The `score` is in the unit and direction its definition declares. Use
-     `clamp01` for `performance`.
+     `clamp` for `performance`.
 2. **Register it** with one line in `src/components/minigames/registry.ts`:
    `my_game: MyGame`.
 3. **Add a `MINIGAMES` entry** in `src/data/definitions.ts` with the same `id`:

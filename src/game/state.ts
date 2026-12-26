@@ -68,7 +68,7 @@ interface AdWatch {
   count: number;
 }
 
-interface ShopSlice {
+export interface ShopSlice {
   /** Non-consumable store purchases: remove_ads, starter_pack. */
   entitlements: string[];
   ownedCosmetics: string[];

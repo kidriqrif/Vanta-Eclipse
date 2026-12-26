@@ -5,6 +5,7 @@ import type { FxEvent } from '../game/actions';
 import { BACKUP_KEY, SAVE_KEY, deserialize, keepDeviceShop, loadGame, localStorageAdapter, serialize, writeSave } from '../game/save';
 import { createInitialState, type GameState } from '../game/state';
 import { withFreshEnemy } from '../game/reducer';
+import { selectHasRemovedAds } from '../game/selectors';
 import { createGameStore, type GameStore } from '../game/store';
 import { ControlsContext, StoreContext, type GameControls } from '../hooks/useGame';
 import { runBackHandler } from '../hooks/useBackHandler';
@@ -22,6 +23,11 @@ const PURCHASE_SYNC_MIN_GAP_MS = 60_000;
  * claims the save and an older tab stops instead of overwriting newer progress with stale state.
  */
 const OWNER_KEY = 'vanta_eclipse_owner';
+
+/** An owner of Remove Ads never sees an ad, so the ad SDK is not even started for them. */
+function startAds(store: GameStore) {
+  if (!selectHasRemovedAds(store.getState())) void ads.init();
+}
 
 function newTabId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -207,7 +213,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       // Retry anything that failed at launch (offline, Play unreachable), and pick up a purchase
       // whose payment cleared while the app sat in the background (Google's queryPurchases-on-resume).
-      void ads.init();
+      startAds(store);
       if (Date.now() - lastPurchaseSync >= PURCHASE_SYNC_MIN_GAP_MS) {
         lastPurchaseSync = Date.now();
         void syncPurchases(store.dispatch).catch((err) => console.warn('Purchase sync on resume failed', err));
@@ -254,7 +260,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Ads (consent first) and the store's entitlements.
   useEffect(() => {
-    void ads.init();
+    startAds(store);
     // Picks up purchases that cleared while the app was closed, and re-grants entitlements
     // after a reinstall. Silent: the Settings button reports errors when the player asks.
     void syncPurchases(store.dispatch).catch((err) => console.warn('Purchase sync failed; it is retried on resume', err));

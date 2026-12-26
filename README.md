@@ -85,8 +85,8 @@ viewport:
 the eight Play Store screenshots to `production/screenshots/` (1080×1920, no
 alpha).
 
-CI (`.github/workflows/ci.yml`) runs the typecheck, the unit tests, the build
-and the end-to-end suite on every push to `main` and every pull request.
+CI (`.github/workflows/ci.yml`) runs the typecheck, the unit tests, the build,
+the end-to-end suite and a debug build of the Android app on every push to `main` and every pull request.
 
 To use a browser that is already installed instead of
 `npx playwright install chromium`, point `PW_CHROMIUM` at it:
