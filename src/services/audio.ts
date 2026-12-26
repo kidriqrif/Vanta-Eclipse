@@ -23,6 +23,8 @@ const MUSIC_URL = '/audio/music/ambient_void.wav';
 const MIN_GAP_MS: Partial<Record<SoundId, number>> = { tap_hit: 45, crit_hit: 60, enemy_death: 60 };
 const MUSIC_LEVEL = 0.6;
 
+type Volumes = Pick<GameSettings, 'sfxVolume' | 'bgmVolume' | 'sfxMuted' | 'bgmMuted'>;
+
 /**
  * Plays the game's real WAV assets (public/audio) through Web Audio. Browsers only allow
  * audio after a user gesture, so nothing loads or plays until `unlock()` runs on the first tap.
@@ -33,10 +35,10 @@ class AudioService {
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private buffers = new Map<string, AudioBuffer>();
-  private loading: Promise<void> | null = null;
+  private loading = false;
   private musicSource: AudioBufferSourceNode | null = null;
   private lastPlayed = new Map<SoundId, number>();
-  private settings: Pick<GameSettings, 'sfxVolume' | 'bgmVolume' | 'sfxMuted' | 'bgmMuted'> = {
+  private settings: Volumes = {
     sfxVolume: 0.8,
     bgmVolume: 0.5,
     sfxMuted: false,
@@ -60,32 +62,13 @@ class AudioService {
     return this.ctx;
   }
 
-  private async loadBuffer(url: string): Promise<AudioBuffer | null> {
-    const ctx = this.ctx;
-    if (!ctx) return null;
+  private async loadBuffer(ctx: AudioContext, key: string, url: string) {
     try {
       const res = await fetch(url);
-      if (!res.ok) return null;
-      return await ctx.decodeAudioData(await res.arrayBuffer());
+      if (res.ok) this.buffers.set(key, await ctx.decodeAudioData(await res.arrayBuffer()));
     } catch {
-      return null;
+      // A sound that cannot load stays silent.
     }
-  }
-
-  private loadAll(): Promise<void> {
-    if (!this.loading) {
-      this.loading = Promise.all([
-        ...SFX.map(async (id) => {
-          const b = await this.loadBuffer(`/audio/sfx/${id}.wav`);
-          if (b) this.buffers.set(id, b);
-        }),
-        (async () => {
-          const b = await this.loadBuffer(MUSIC_URL);
-          if (b) this.buffers.set('music', b);
-        })(),
-      ]).then(() => this.syncMusic());
-    }
-    return this.loading;
   }
 
   /** Call from a user gesture. Safe to call on every tap. */
@@ -93,11 +76,16 @@ class AudioService {
     const ctx = this.ensureContext();
     if (!ctx) return;
     if (ctx.state === 'suspended' && !this.suspendedByApp) ctx.resume().catch(() => undefined);
-    void this.loadAll();
+    if (this.loading) return;
+    this.loading = true;
+    void Promise.all([
+      ...SFX.map((id) => this.loadBuffer(ctx, id, `/audio/sfx/${id}.wav`)),
+      this.loadBuffer(ctx, 'music', MUSIC_URL),
+    ]).then(() => this.syncMusic());
   }
 
-  setVolumes(s: Pick<GameSettings, 'sfxVolume' | 'bgmVolume' | 'sfxMuted' | 'bgmMuted'>): void {
-    this.settings = { sfxVolume: s.sfxVolume, bgmVolume: s.bgmVolume, sfxMuted: s.sfxMuted, bgmMuted: s.bgmMuted };
+  setVolumes(s: Volumes): void {
+    this.settings = s;
     this.applyVolumes();
     this.syncMusic();
   }

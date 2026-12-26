@@ -13,6 +13,7 @@ import {
   localDateKey,
   type CombatMode,
   type GameState,
+  type ShopSlice,
 } from './state';
 
 /** The key predates the versioned format; a `version` field inside tells the formats apart. */
@@ -26,7 +27,8 @@ export const LEGACY_TUTORIAL_KEY = 'vanta_eclipse_tutorials';
 
 export interface SaveStorage {
   get(key: string): string | null;
-  set(key: string, value: string): void;
+  /** False when nothing was written (storage full or unavailable). */
+  set(key: string, value: string): boolean;
   remove(key: string): void;
 }
 
@@ -41,8 +43,9 @@ export const localStorageAdapter: SaveStorage = {
   set: (k, v) => {
     try {
       localStorage.setItem(k, v);
+      return true;
     } catch {
-      // Storage full or unavailable: the game keeps running; the next save retries.
+      return false;
     }
   },
   remove: (k) => {
@@ -75,7 +78,8 @@ const NON_CONSUMABLES = new Set(PRODUCTS.filter((p) => !p.consumable).map((p) =>
 const LIFETIME_QUESTS = new Set(QUESTS.filter((q) => q.kind !== 'DAILY').map((q) => q.id));
 const DAILY_QUESTS = new Set(QUESTS.filter((q) => q.kind === 'DAILY').map((q) => q.id));
 
-function cleanCounters(v: unknown): Record<string, number> {
+/** Keeps the finite numbers above zero: quest counters, item affixes. */
+function cleanPositive(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (isObj(v)) for (const [k, x] of Object.entries(v)) if (typeof x === 'number' && Number.isFinite(x) && x > 0) out[k] = x;
   return out;
@@ -85,8 +89,8 @@ function cleanLevels(v: unknown, valid: Map<string, number>): Record<string, num
   const out: Record<string, number> = {};
   if (!isObj(v)) return out;
   for (const [k, x] of Object.entries(v)) {
-    if (!valid.has(k)) continue;
-    const max = valid.get(k)!;
+    const max = valid.get(k);
+    if (max === undefined) continue;
     const lvl = int(x, 0);
     if (lvl > 0) out[k] = max > 0 ? Math.min(max, lvl) : lvl;
   }
@@ -98,11 +102,7 @@ function cleanItem(v: unknown, nextId: () => number, forcedSlot?: string): Item 
   const slot = forcedSlot ?? str(v.slot, '');
   if (!VALID_SLOTS.has(slot) || (forcedSlot && v.slot !== undefined && v.slot !== forcedSlot)) return null;
   const rarity = Math.min(4, int(v.rarity, 0)) as ItemRarity;
-  const affixes: Record<string, number> = {};
-  if (isObj(v.affixes)) {
-    for (const [k, x] of Object.entries(v.affixes)) if (typeof x === 'number' && Number.isFinite(x) && x > 0) affixes[k] = x;
-  }
-  return { id: nextId(), slot, rarity, itemLevel: int(v.itemLevel, 1, 1), affixes, seen: v.seen !== false };
+  return { id: nextId(), slot, rarity, itemLevel: int(v.itemLevel, 1, 1), affixes: cleanPositive(v.affixes), seen: v.seen !== false };
 }
 
 function cleanCard(v: unknown, nextId: () => number, now: number): Card | null {
@@ -208,19 +208,14 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
       pets[id] = { xp: num(v.xp, 0), seen: v.seen !== false, absorbed: Math.min(0.5, num(v.absorbed, 0)) };
     }
   }
-  const relicIds = uniq(
-    (Array.isArray(raw.relics) ? raw.relics : [])
-      .map((r) => (isObj(r) ? str(r.id, '') : ''))
-      .filter((id) => VALID_RELICS.has(id)),
-  );
-  const relics: OwnedRelic[] = relicIds.map((id) => {
-    const original = (raw.relics as unknown[]).find((r) => isObj(r) && r.id === id) as Loose | undefined;
-    return { id, seen: original?.seen !== false };
-  });
+  const relics: OwnedRelic[] = [];
+  for (const r of Array.isArray(raw.relics) ? raw.relics : []) {
+    const id = isObj(r) ? str(r.id, '') : '';
+    if (VALID_RELICS.has(id) && !relics.some((x) => x.id === id)) relics.push({ id, seen: r.seen !== false });
+  }
 
   const activePetId = typeof raw.activePetId === 'string' && pets[raw.activePetId] ? raw.activePetId : null;
-  const activeRelicId =
-    typeof raw.activeRelicId === 'string' && relicIds.includes(raw.activeRelicId) ? raw.activeRelicId : null;
+  const activeRelicId = relics.find((r) => r.id === raw.activeRelicId)?.id ?? null;
 
   const combatRaw = isObj(raw.combat) ? raw.combat : {};
   const mode: CombatMode = combatRaw.mode === 'FARM_MODE' || combatRaw.mode === 'BOSS_FIGHT' ? combatRaw.mode : 'NORMAL';
@@ -233,22 +228,19 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
   if (isObj(arcadeRaw.records)) {
     for (const [k, v] of Object.entries(arcadeRaw.records)) if (typeof v === 'number' && Number.isFinite(v)) records[k] = v;
   }
-  const anchor = num(arcadeRaw.regenAnchor, now);
 
   const questsRaw = isObj(raw.quests) ? raw.quests : {};
   const dailyRaw = isObj(questsRaw.daily) ? questsRaw.daily : null;
   // A saved day that is today, or "later" because the clock was set back, is kept as is: only a
   // forward date change starts a fresh set.
   const savedDate = dailyRaw && typeof dailyRaw.date === 'string' ? dailyRaw.date : '';
+  const dailyIds = strArr(dailyRaw?.ids).filter((id) => DAILY_QUESTS.has(id));
   const daily =
     dailyRaw && savedDate >= today
       ? {
           date: savedDate,
-          ids: (() => {
-            const ids = strArr(dailyRaw.ids).filter((id) => DAILY_QUESTS.has(id));
-            return ids.length > 0 ? ids : freshDaily(savedDate).ids;
-          })(),
-          counters: cleanCounters(dailyRaw.counters),
+          ids: dailyIds.length > 0 ? dailyIds : freshDaily(savedDate).ids,
+          counters: cleanPositive(dailyRaw.counters),
           claimed: uniq(strArr(dailyRaw.claimed).filter((id) => DAILY_QUESTS.has(id))),
           allClearClaimed: dailyRaw.allClearClaimed === true,
         }
@@ -297,9 +289,9 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
     relics,
     activeRelicId,
     skills: cleanLevels(raw.skills, VALID_SKILLS),
-    arcade: { tokens: Math.min(99, int(arcadeRaw.tokens, TOKEN_CAP)), regenAnchor: Math.min(anchor, now), records },
+    arcade: { tokens: Math.min(99, int(arcadeRaw.tokens, TOKEN_CAP)), regenAnchor: Math.min(num(arcadeRaw.regenAnchor, now), now), records },
     quests: {
-      counters: cleanCounters(questsRaw.counters),
+      counters: cleanPositive(questsRaw.counters),
       daily,
       claimed: uniq(strArr(questsRaw.claimed).filter((id) => LIFETIME_QUESTS.has(id))),
     },
@@ -344,23 +336,37 @@ function parse(raw: string | null): Loose | null {
   }
 }
 
-function legacyTutorialsFrom(storage: SaveStorage): Loose | undefined {
-  const t = parse(storage.get(LEGACY_TUTORIAL_KEY));
-  return t ?? undefined;
-}
+/**
+ * Field names only this game writes, in the v1 or the v2 format. One is enough, whatever its value:
+ * a damaged save is `sanitize`'s to repair, but `{}` or some other app's JSON is not a save at all.
+ */
+const SAVE_MARKS = [
+  'lifetimePeakLevel',
+  'peakRunLevel',
+  'eclipseCount',
+  'unlockedWorlds',
+  'relicsAwakened',
+  'activePetId',
+  'activeRelicId',
+  'enemyLevel',
+  'upgradeLevels',
+  'tutorialsSeen',
+];
+const isSave = (v: Loose): boolean =>
+  SAVE_MARKS.some((k) => k in v) ||
+  (isObj(v.currencies) && Object.keys(DEFAULT_CURRENCIES).some((k) => k in (v.currencies as Loose)));
 
-/** Parses a save string (from storage or an import) into a state, migrating v1. */
+/** Parses a save string (from storage or an import) into a state, migrating v1. Null if it is not a save. */
 export function deserialize(raw: string, now: number, rng: Rng, legacyTutorials?: Loose): { state: GameState; migratedFromV1: boolean } | null {
   const parsed = parse(raw);
-  if (!parsed) return null;
+  if (!parsed || !isSave(parsed)) return null;
   const isV1 = parsed.version === undefined;
-  const today = localDateKey(now);
-  const loose = isV1 ? fromV1(parsed, now, today) : parsed;
+  const loose = isV1 ? fromV1(parsed, now, localDateKey(now)) : parsed;
   return { state: sanitize(loose, now, rng, legacyTutorials), migratedFromV1: isV1 };
 }
 
 export function loadGame(storage: SaveStorage, now: number, rng: Rng): LoadResult {
-  const legacy = legacyTutorialsFrom(storage);
+  const legacy = parse(storage.get(LEGACY_TUTORIAL_KEY)) ?? undefined;
   const mainRaw = storage.get(SAVE_KEY);
   const main = mainRaw ? deserialize(mainRaw, now, rng, legacy) : null;
   if (main && mainRaw) {
@@ -381,6 +387,33 @@ export function serialize(state: GameState, now: number): string {
   return JSON.stringify({ ...persisted, version: SAVE_VERSION, savedAt: now });
 }
 
-export function writeSave(storage: SaveStorage, state: GameState, now: number): void {
-  storage.set(SAVE_KEY, serialize(state, now));
+/** Returns false when the save could not be written. */
+export function writeSave(storage: SaveStorage, state: GameState, now: number): boolean {
+  return storage.set(SAVE_KEY, serialize(state, now));
+}
+
+/** Whether the save in storage, not just the running game, already holds this Google Play purchase. */
+export function isPurchaseSaved(storage: SaveStorage, transactionId: string): boolean {
+  const shop = parse(storage.get(SAVE_KEY))?.shop;
+  return isObj(shop) && strArr(shop.processedTransactions).includes(transactionId);
+}
+
+/**
+ * Purchases and today's ad counts belong to this device and this Google account, never to a pasted
+ * or reset save. A bought pack's trail comes along, because a restore skips a pack already owned;
+ * its crystals and tokens were spent or lost with the old save and are not given twice.
+ */
+export function keepDeviceShop(next: GameState, device: ShopSlice): GameState {
+  const { entitlements, processedTransactions, adWatches } = device;
+  const bought = PRODUCTS.flatMap((p) => (p.cosmeticId && entitlements.includes(p.id) ? [p.cosmeticId] : []));
+  return {
+    ...next,
+    shop: {
+      ...next.shop,
+      entitlements,
+      processedTransactions,
+      adWatches,
+      ownedCosmetics: uniq([...next.shop.ownedCosmetics, ...bought]),
+    },
+  };
 }

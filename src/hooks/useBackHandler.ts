@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 type Handler = () => void;
-const stack: { id: number; handler: { current: Handler } }[] = [];
-let nextId = 1;
+const stack: { current: Handler }[] = [];
 
 /**
  * Registers what the Android back button should do while `active` is true — usually closing a
@@ -13,11 +12,9 @@ export function useBackHandler(active: boolean, handler: Handler): void {
   ref.current = handler;
   useEffect(() => {
     if (!active) return;
-    const entry = { id: nextId++, handler: ref };
-    stack.push(entry);
+    stack.push(ref);
     return () => {
-      const i = stack.findIndex((e) => e.id === entry.id);
-      if (i >= 0) stack.splice(i, 1);
+      stack.splice(stack.indexOf(ref), 1);
     };
   }, [active]);
 }
@@ -26,6 +23,6 @@ export function useBackHandler(active: boolean, handler: Handler): void {
 export function runBackHandler(): boolean {
   const top = stack[stack.length - 1];
   if (!top) return false;
-  top.handler.current();
+  top.current();
   return true;
 }
