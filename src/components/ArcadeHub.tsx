@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Clock, Gamepad2, Lock, Trophy, Tv } from 'lucide-react';
 import { MINIGAMES } from '../data/definitions';
 import type { MinigameDefinition } from '../types/game';
@@ -8,6 +8,7 @@ import { ARCADE_UNLOCK_LEVEL, TOKEN_CAP, type GameState } from '../game/state';
 import { selectStats } from '../game/stats';
 import { shallowEqual, useDispatch, useGameState, useGameStore, useNow } from '../hooks/useGame';
 import { useAdOffer } from '../hooks/useMonetization';
+import { useMountedRef } from '../hooks/useMountedRef';
 import { formatDuration, formatNumber } from '../utils/numberFormat';
 import { Button, Panel, PanelHeader, TabBody } from './ui';
 import { MinigameHost } from './minigames/MinigameHost';
@@ -72,7 +73,7 @@ const GameCard: React.FC<{
     button = (
       <Button variant="ghost" size="md" block disabled aria-label={`Locked. Opens when you reach level ${formatNumber(def.unlockLevel)}`}>
         <Lock size={12} aria-hidden className="shrink-0" />
-        <span className="leading-tight">REACHES Lv. {formatNumber(def.unlockLevel)}</span>
+        <span className="leading-tight">REACH Lv. {formatNumber(def.unlockLevel)}</span>
       </Button>
     );
   } else if (!affordable) {
@@ -150,13 +151,7 @@ export const ArcadeHub: React.FC = () => {
   const [open, setOpen] = useState<OpenRun | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const mounted = useMountedRef();
 
   useEffect(() => {
     if (!notice) return;
@@ -189,11 +184,10 @@ export const ArcadeHub: React.FC = () => {
     }
   };
 
-  const close = useCallback(() => setOpen(null), []);
   // The same element object lets React skip the open game when the hub re-renders for its clock.
   const hostElement = useMemo(
-    () => (open ? <MinigameHost key={open.runId} gameId={open.gameId} runId={open.runId} onClose={close} /> : null),
-    [open, close],
+    () => (open ? <MinigameHost key={open.runId} gameId={open.gameId} runId={open.runId} onClose={() => setOpen(null)} /> : null),
+    [open],
   );
 
   const claimToken = async () => {

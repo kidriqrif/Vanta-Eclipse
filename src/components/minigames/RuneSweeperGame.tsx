@@ -1,7 +1,8 @@
-import React, { useEffect, useReducer, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Flag, Pickaxe, Timer, X } from 'lucide-react';
 import { formatDuration, formatNumber } from '../../utils/numberFormat';
-import { clamp01, type MinigameProps } from './types';
+import { clamp, type MinigameProps } from './types';
+import { useFinishOnce } from './useFinishOnce';
 
 /**
  * Rune Sweeper: minesweeper on a 6×6 field with 6 void mines.
@@ -60,18 +61,11 @@ function neighbours(cell: number): number[] {
   return out;
 }
 
-/** Mines from `order`, skipping the first-tapped cell and its neighbours (only the cell itself if space is short). */
+/** Mines from `order`, skipping the first-tapped cell and its neighbours. */
 function placeMines(order: readonly number[], first: number): boolean[] {
-  const pick = (excluded: Set<number>) => order.filter((cell) => !excluded.has(cell)).slice(0, MINES);
-  let chosen = pick(new Set([first, ...neighbours(first)]));
-  if (chosen.length < MINES) chosen = pick(new Set([first]));
-  const mines = new Array<boolean>(CELLS).fill(false);
-  for (const cell of chosen) mines[cell] = true;
-  return mines;
-}
-
-function countAdjacent(mines: readonly boolean[]): number[] {
-  return mines.map((_, cell) => neighbours(cell).filter((n) => mines[n]).length);
+  const safe = [first, ...neighbours(first)];
+  const chosen = order.filter((cell) => !safe.includes(cell)).slice(0, MINES);
+  return order.map((_, cell) => chosen.includes(cell));
 }
 
 /** Opens `start`, flooding outward through zeros. Flagged runes are left closed. */
@@ -96,10 +90,7 @@ function flood(
 }
 
 function countSafeRevealed(s: SweepState): number {
-  if (!s.mines) return 0;
-  let n = 0;
-  for (let i = 0; i < CELLS; i++) if (s.revealed[i] && !s.mines[i]) n++;
-  return n;
+  return s.revealed.filter((open, i) => open && !s.mines?.[i]).length;
 }
 
 function initState(): SweepState {
@@ -125,7 +116,7 @@ function initState(): SweepState {
 function reducer(s: SweepState, a: SweepAction): SweepState {
   if (s.status === 'won' || s.status === 'lost') return s;
   const { cell } = a;
-  if (cell < 0 || cell >= CELLS || s.revealed[cell]) return s;
+  if (s.revealed[cell]) return s;
 
   if (a.type === 'toggleFlag') {
     const placing = !s.flagged[cell];
@@ -140,7 +131,7 @@ function reducer(s: SweepState, a: SweepAction): SweepState {
   if (s.flagged[cell]) return s.notice === 'flagged' ? s : { ...s, notice: 'flagged' };
 
   const mines = s.mines ?? placeMines(s.order, cell);
-  const adjacent = s.mines ? s.adjacent : countAdjacent(mines);
+  const adjacent = s.mines ? s.adjacent : mines.map((_, c) => neighbours(c).filter((n) => mines[n]).length);
   const startedAt = s.startedAt ?? a.now;
 
   if (mines[cell]) {
@@ -172,13 +163,6 @@ export const RuneSweeperGame: React.FC<MinigameProps> = ({ onFinish }) => {
   const flagsPlaced = flagged.filter(Boolean).length;
   const safeRevealed = countSafeRevealed(state);
 
-  // The host may hand us a new onFinish on any render; the end timer must not restart for it.
-  const onFinishRef = useRef(onFinish);
-  useEffect(() => {
-    onFinishRef.current = onFinish;
-  }, [onFinish]);
-  const finishedRef = useRef(false);
-
   // Live clock while the run is on; it stops (and the readout freezes) when the run ends.
   useEffect(() => {
     if (status !== 'playing') return;
@@ -202,32 +186,21 @@ export const RuneSweeperGame: React.FC<MinigameProps> = ({ onFinish }) => {
     if (ended) cancelPress();
   }, [ended]);
 
-  // Report the outcome exactly once, after a beat so the final board can be read.
-  useEffect(() => {
-    if (status !== 'won' && status !== 'lost') return;
+  // Memoised: a new object would restart the end timer on every re-render.
+  const result = useMemo(() => {
+    if (status !== 'won' && status !== 'lost') return null;
     const won = status === 'won';
     const secs = finalSeconds(startedAt, endedAt);
-    const t = window.setTimeout(() => {
-      if (finishedRef.current) return;
-      finishedRef.current = true;
-      onFinishRef.current(
-        won
-          ? {
-              won: true,
-              performance: Math.min(1, Math.max(0.4, 1 - (secs - 20) / 100)),
-              score: secs,
-              detail: `Cleared in ${formatDuration(secs)}`,
-            }
-          : {
-              won: false,
-              performance: clamp01((0.5 * safeRevealed) / SAFE_TOTAL),
-              score: secs,
-              detail: `Mine triggered — ${formatNumber(safeRevealed)} of ${formatNumber(SAFE_TOTAL)} safe runes cleared`,
-            },
-      );
-    }, END_DELAY_MS);
-    return () => window.clearTimeout(t);
+    return {
+      won,
+      performance: won ? clamp(1 - (secs - 20) / 100, 0.4, 1) : (0.5 * safeRevealed) / SAFE_TOTAL,
+      score: secs,
+      detail: won
+        ? `Cleared in ${formatDuration(secs)}`
+        : `Mine triggered — ${formatNumber(safeRevealed)} of ${formatNumber(SAFE_TOTAL)} safe runes cleared`,
+    };
   }, [status, startedAt, endedAt, safeRevealed]);
+  useFinishOnce(result, onFinish, END_DELAY_MS);
 
   const onPointerDown = (cell: number, e: React.PointerEvent<HTMLButtonElement>) => {
     if (ended) return;

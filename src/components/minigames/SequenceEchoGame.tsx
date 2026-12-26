@@ -1,6 +1,7 @@
-import React, { useEffect, useReducer, useRef } from 'react';
+import React, { useEffect, useMemo, useReducer } from 'react';
 import { formatNumber } from '../../utils/numberFormat';
-import { clamp01, type MinigameProps } from './types';
+import type { MinigameProps } from './types';
+import { useFinishOnce } from './useFinishOnce';
 
 /**
  * Sequence Echo: four runes call a growing pattern — one new rune per round, the whole call
@@ -140,13 +141,6 @@ export const SequenceEchoGame: React.FC<MinigameProps> = ({ onFinish }) => {
   const [state, dispatch] = useReducer(reducer, undefined, initState);
   const { pattern, length, phase, echoed, roundsCompleted, lit, press, miss } = state;
 
-  // The host may hand us a new onFinish on any render; the end timer must not restart for it.
-  const onFinishRef = useRef(onFinish);
-  useEffect(() => {
-    onFinishRef.current = onFinish;
-  }, [onFinish]);
-  const finishedRef = useRef(false);
-
   // Play the call. Every timer is owned by this effect, so a StrictMode re-run or an unmount
   // clears the whole schedule before any of it fires.
   useEffect(() => {
@@ -178,25 +172,23 @@ export const SequenceEchoGame: React.FC<MinigameProps> = ({ onFinish }) => {
     return () => window.clearTimeout(t);
   }, [pressSeq]);
 
-  // Report the outcome exactly once, after a beat so the final state can be read.
-  useEffect(() => {
-    if (phase !== 'won' && phase !== 'lost') return;
-    const won = phase === 'won';
-    const t = window.setTimeout(() => {
-      if (finishedRef.current) return;
-      finishedRef.current = true;
-      onFinishRef.current({
-        won,
-        performance: won ? 1 : clamp01(roundsCompleted / TARGET_LENGTH),
-        score: roundsCompleted,
-        detail: `Echoed ${formatNumber(roundsCompleted)} of ${formatNumber(TARGET_LENGTH)}`,
-      });
-    }, END_DELAY_MS);
-    return () => window.clearTimeout(t);
-  }, [phase, roundsCompleted]);
+  const ended = phase === 'won' || phase === 'lost';
+  // Memoised: a new object would restart the end timer when the last tap's glow fades.
+  const result = useMemo(
+    () =>
+      ended
+        ? {
+            won: phase === 'won',
+            performance: roundsCompleted / TARGET_LENGTH,
+            score: roundsCompleted,
+            detail: `Echoed ${formatNumber(roundsCompleted)} of ${formatNumber(TARGET_LENGTH)}`,
+          }
+        : null,
+    [ended, phase, roundsCompleted],
+  );
+  useFinishOnce(result, onFinish, END_DELAY_MS);
 
   const inputOpen = phase === 'input';
-  const ended = phase === 'won' || phase === 'lost';
 
   let headline: string;
   let headlineClass: string;

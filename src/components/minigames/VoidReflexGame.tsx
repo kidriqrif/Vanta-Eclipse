@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { audio } from '../../services/audio';
-import { formatNumber } from '../../utils/numberFormat';
-import type { MinigameProps, MinigameResult } from './types';
+import { formatMs, formatNumber } from '../../utils/numberFormat';
+import { clamp, type MinigameProps, type MinigameResult } from './types';
+import { useFinishOnce } from './useFinishOnce';
 
 const ROUNDS = 5;
 const SIGILS = 5;
@@ -28,6 +29,8 @@ interface RoundState {
   target: number;
   /** One per finished round. */
   outcomes: Outcome[];
+  /** Set with the last outcome; one object, so the end timer is not restarted by a re-render. */
+  result: MinigameResult | null;
 }
 
 type RoundAction =
@@ -37,11 +40,12 @@ type RoundAction =
   | { type: 'timeout' }
   | { type: 'next' };
 
-const INITIAL: RoundState = { round: 0, phase: 'wait', target: -1, outcomes: [] };
+const INITIAL: RoundState = { round: 0, phase: 'wait', target: -1, outcomes: [], result: null };
 
 function resolveRound(s: RoundState, outcome: Outcome): RoundState {
   const outcomes = [...s.outcomes, outcome];
-  return { ...s, outcomes, phase: outcomes.length >= ROUNDS ? 'done' : 'feedback' };
+  if (outcomes.length < ROUNDS) return { ...s, outcomes, phase: 'feedback' };
+  return { ...s, outcomes, phase: 'done', result: summarize(outcomes) };
 }
 
 function reduce(s: RoundState, a: RoundAction): RoundState {
@@ -63,25 +67,19 @@ function reduce(s: RoundState, a: RoundAction): RoundState {
   }
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-/** "312ms", or "1.4s" once it no longer fits in milliseconds. */
-const formatMs = (ms: number) => (ms < 1000 ? `${formatNumber(ms)}ms` : `${formatNumber(ms / 1000)}s`);
-
-function hitTimes(outcomes: Outcome[]): number[] {
-  const times: number[] = [];
-  for (const o of outcomes) if (o.kind === 'hit') times.push(o.ms);
-  return times;
-}
+const hitTimes = (outcomes: Outcome[]) => outcomes.flatMap((o) => (o.kind === 'hit' ? [o.ms] : []));
 
 function summarize(outcomes: Outcome[]): MinigameResult {
   const hits = hitTimes(outcomes);
   // A 250 ms reaction scores 1.0, tapering to 0 at 900 ms; performance is the mean over hits.
   const total = hits.reduce((sum, ms) => sum + clamp((900 - ms) / 650, 0, 1), 0);
+  const mean = hits.length > 0 ? total / hits.length : 0;
   const avg = hits.length > 0 ? Math.round(hits.reduce((a, b) => a + b, 0) / hits.length) : 0;
+  const won = hits.length >= WIN_HITS;
   return {
-    won: hits.length >= WIN_HITS,
-    performance: hits.length > 0 ? total / hits.length : 0,
+    won,
+    // A win is worth at least what it is in the other games, however slow the hits.
+    performance: won ? clamp(mean, 0.4, 1) : mean,
     score: avg,
     detail:
       hits.length > 0
@@ -101,11 +99,10 @@ function statusLine(s: RoundState): { text: string; tone: string } {
   const last = s.outcomes[s.outcomes.length - 1];
   if (s.phase === 'wait') return { text: 'WAIT for a sigil to flare…', tone: 'text-dim' };
   if (s.phase === 'flare') return { text: 'TAP THE FLARING SIGIL!', tone: 'text-neon-bright' };
-  if (s.phase === 'done') {
-    const result = summarize(s.outcomes);
-    return result.won
-      ? { text: `DONE · ${result.detail}`, tone: 'text-toxic' }
-      : { text: `DONE · ${result.detail} · ${formatNumber(WIN_HITS)} needed`, tone: 'text-dim' };
+  if (s.result) {
+    return s.result.won
+      ? { text: `DONE · ${s.result.detail}`, tone: 'text-toxic' }
+      : { text: `DONE · ${s.result.detail} · ${formatNumber(WIN_HITS)} needed`, tone: 'text-dim' };
   }
   if (!last) return { text: '', tone: 'text-dim' };
   switch (last.kind) {
@@ -128,11 +125,6 @@ export const VoidReflexGame: React.FC<MinigameProps> = ({ onFinish }) => {
   const [state, send] = useReducer(reduce, INITIAL);
   const { round, phase, target, outcomes } = state;
 
-  const onFinishRef = useRef(onFinish);
-  useLayoutEffect(() => {
-    onFinishRef.current = onFinish;
-  });
-  const finished = useRef(false);
   /** performance.now() at the commit that drew the current flare. */
   const flaredAt = useRef(0);
 
@@ -165,16 +157,7 @@ export const VoidReflexGame: React.FC<MinigameProps> = ({ onFinish }) => {
     return () => clearTimeout(t);
   }, [phase, round]);
 
-  useEffect(() => {
-    if (phase !== 'done') return;
-    const result = summarize(outcomes);
-    const t = setTimeout(() => {
-      if (finished.current) return;
-      finished.current = true;
-      onFinishRef.current(result);
-    }, END_BEAT_MS);
-    return () => clearTimeout(t);
-  }, [phase, outcomes]);
+  useFinishOnce(state.result, onFinish, END_BEAT_MS);
 
   // A sound for each resolved round.
   useEffect(() => {
@@ -236,7 +219,7 @@ export const VoidReflexGame: React.FC<MinigameProps> = ({ onFinish }) => {
       <div className="relative w-full max-w-[320px] aspect-square">
         {SIGIL_POS.map((pos, i) => {
           const flared = phase === 'flare' && i === target;
-          const wasTarget = showingResult && i === target && last !== undefined;
+          const wasTarget = showingResult && i === target;
           const hitHere = wasTarget && last?.kind === 'hit';
           const wrongHere = showingResult && last !== undefined && last.kind !== 'hit' && last.kind !== 'missed' && last.index === i;
           const missedHere = wasTarget && last?.kind === 'missed';
