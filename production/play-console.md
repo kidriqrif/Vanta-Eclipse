@@ -37,7 +37,7 @@ yours.
 
 | Component | What it sends | Where in the code |
 |---|---|---|
-| Google Mobile Ads SDK (play-services-ads 25.4.0, via @capacitor-community/admob 8.1.0) and the UMP consent SDK (user-messaging-platform 4.0.0) | Google's disclosure lists four types: **IP address** (used to estimate general location), **user product interactions** (app launch, taps, video views), **diagnostic information** (app launch time, hang rate, energy usage), and **device and account identifiers** (advertising ID, app set ID, and "if applicable" identifiers of signed-in accounts). All of it is sent over TLS. The SDK starts on every launch, including for players who bought Remove Ads (`src/context/GameProvider.tsx` calls the ads start-up unconditionally). | `src/services/ads.ts` (initialise, then UMP consent, then a banner and opt-in rewarded videos; no interstitials), `src/components/BannerSlot.tsx` |
+| Google Mobile Ads SDK (play-services-ads 25.4.0, via @capacitor-community/admob 8.1.0) and the UMP consent SDK (user-messaging-platform 4.0.0) | Google's disclosure lists four types: **IP address** (used to estimate general location), **user product interactions** (app launch, taps, video views), **diagnostic information** (app launch time, hang rate, energy usage), and **device and account identifiers** (advertising ID, app set ID, and "if applicable" identifiers of signed-in accounts). All of it is sent over TLS. The SDK starts on every launch once consent allows ads, except for players who own Remove Ads (`startAds` in `src/context/GameProvider.tsx`). | `src/services/ads.ts` (UMP consent, then initialise, then a banner and opt-in rewarded videos; no interstitials), `src/components/BannerSlot.tsx` |
 | Google Play Billing Library 9.1.0 (via @capgo/native-purchases 8.8.1) | **Nothing today.** The library ships in every build, but `src/services/billing.ts` returns before calling it while BILLING_ENABLED is false, and the plugin creates no billing client until it is called. Once billing is on, the app asks Google Play, on the device, for products and purchases, and keeps the product IDs and transaction IDs in the local save so it can restore them. There is no server, so nothing goes to the developer. The library's own dependencies include Google's datatransport logging library and play-services-location; the app has no location permission, and Google publishes no data disclosure for the Billing Library. | `src/services/billing.ts`, `src/game/reducer.ts` (PURCHASE_GRANTED) |
 | The game itself | **Nothing.** There is no account, no analytics, no crash reporting and no server. Progress is a local save (WebView localStorage, `src/game/save.ts`). Export and Import in Settings copy the save to the clipboard, and only by hand. Fonts are bundled (@fontsource) and the audio loads from the app's own files (`src/services/audio.ts`). The only outside link is the privacy policy, which opens in the browser (`src/components/SettingsModal.tsx`). | `package.json`, `src/main.tsx` |
 | Android Auto Backup | android:allowBackup="true" (`android/app/src/main/AndroidManifest.xml`), so Android may copy the save into the user's own Google account backup. This is a system feature run by Google; the developer cannot read the copy. The privacy policy describes it. | `android/app/src/main/AndroidManifest.xml` |
@@ -104,7 +104,7 @@ same; re-check the page whenever the SDK version changes.
 
 | Question | Answer | Why |
 |---|---|---|
-| Privacy policy URL (G) | https://kidriqrif.github.io/Vanta-Eclipse/privacy-policy.html | Live on 2026-10-06 (HTTP 200, "last updated 2026-10-06", byte-identical to `docs/privacy-policy.html`). It covers AdMob, Play Billing, the permissions and backup. The game also links to it from Settings (`src/components/SettingsModal.tsx`). |
+| Privacy policy URL (G) | https://kidriqrif.github.io/Vanta-Eclipse/privacy-policy.html | Published from `docs/privacy-policy.html` on every push to `main`; last updated 2026-12-26. It covers AdMob, Play Billing, the permissions and backup. The game also links to it from Settings (`src/components/SettingsModal.tsx`). |
 
 ```
 https://kidriqrif.github.io/Vanta-Eclipse/privacy-policy.html
@@ -112,7 +112,7 @@ https://kidriqrif.github.io/Vanta-Eclipse/privacy-policy.html
 
 **The policy matches these answers.** Google requires the policy to disclose
 the app's data handling comprehensively, and a reviewer may compare it with the
-Data safety form. The 2026-10-06 policy names everything declared below: the
+Data safety form. The policy of 2026-12-26 names everything declared below: the
 advertising ID and app set ID, approximate location from the IP address, device
 and app information with the SDK's performance diagnostics, advert interactions,
 all eleven permissions in the bundle with where each comes from, and the
@@ -278,7 +278,7 @@ Fill this in identically for **Approximate location**, **App interactions**,
 |---|---|---|
 | Is this data collected, shared, or both? (G) | **Collected** and **Shared** (tick both) | The SDK sends it off the device (collected) straight to Google (shared). An SDK that builds advertising profiles across apps is not a "service provider", so the transfer counts as sharing (G). |
 | Is this data processed ephemerally? (G) | **No** | Data used to build advertising profiles cannot be called ephemeral (G). |
-| Is this data required for your app, or can users choose whether it's collected? (G) | **Data collection is required (users can't turn off this data collection)** (G: the label in Google's sample CSV) | Optional is allowed only if all users, "regardless of device or region", can opt out (G). The banner loads for everyone, consent is asked only in some regions, refusing it still brings non-personalised or limited ads, and the SDK starts even with Remove Ads (`src/components/BannerSlot.tsx`, `src/context/GameProvider.tsx`). Deleting the advertising ID still leaves the app set ID and the IP address. |
+| Is this data required for your app, or can users choose whether it's collected? (G) | **Data collection is required (users can't turn off this data collection)** (G: the label in Google's sample CSV) | Optional is allowed only if all users, "regardless of device or region", can opt out (G). The banner loads for everyone, consent is asked only in some regions, and refusing it still brings non-personalised or limited ads (`src/components/BannerSlot.tsx`). Only buying Remove Ads stops it, and that is not a free choice. Deleting the advertising ID still leaves the app set ID and the IP address. |
 | Why is this user data collected? (G) | **Advertising or marketing**; **Analytics**; **Fraud prevention, security, and compliance** | Google: the SDK "collects and shares the following data types automatically for advertising, analytics, and fraud prevention purposes" (G). |
 | Why is this user data shared? (G) | **Advertising or marketing**; **Analytics**; **Fraud prevention, security, and compliance** | The same sentence. |
 

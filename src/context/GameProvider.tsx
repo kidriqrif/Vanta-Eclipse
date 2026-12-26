@@ -107,8 +107,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const saved = session.owner === session.tabId && writeSave(localStorageAdapter, store.getState(), Date.now());
       dirty.current = !saved; // a failed save is tried again by the autosave
       if (saved) saveFailed.current = false;
-      else if (!saveFailed.current && pausedAt.current === null) {
-        // Told once per failure, and only while the player is there to read it.
+      else if (!saveFailed.current && pausedAt.current === null && !store.getState().ui.activeRun) {
+        // Told once per failure, and only when the player can see it: a minigame covers the toasts.
         saveFailed.current = true;
         session.warn('Could not save. Free up storage; the game keeps trying.');
       }

@@ -148,6 +148,26 @@ test.describe('web build', () => {
   });
 });
 
+test('a failed save is told once a minigame no longer covers the message', async ({ page }) => {
+  await freshGame(page);
+  await patchState(page, `${SKIP_GUIDE} s.lifetimePeakLevel = 60;`);
+  const toast = page.getByText(/could not save/i);
+  await openTab(page, /arcade/i);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('full');
+    };
+  });
+  await page.getByRole('button', { name: /play/i }).first().click();
+  const quit = page.getByRole('button', { name: /quit/i });
+  await expect(quit).toBeVisible();
+  await page.waitForTimeout(6000); // longer than the autosave's 5 s
+  await expect(toast).toHaveCount(0);
+  await quit.click();
+  await page.getByRole('button', { name: /forfeit/i }).click();
+  await expect(toast).toBeVisible({ timeout: 8000 });
+});
+
 test.describe('small screen', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 

@@ -210,8 +210,8 @@ All of this is in `src/game/save.ts`.
      - it caps levels at `maxLevel`, the card collection at 200 and the token
        count at 99;
      - it never lets `savedAt` or the token regen anchor lie in the future;
-     - it keeps only non-consumable entitlements, and keeps the dailies only
-       if they are from today.
+     - it keeps only non-consumable entitlements, and drops dailies
+       from before today (the reducer drops those two or more days ahead).
   3. A successful load also copies the raw save to `vanta_eclipse_save_backup`.
      The first load of a v1 save keeps a one-time copy in
      `vanta_eclipse_save_v1_premigration`.
@@ -295,7 +295,8 @@ only code to change.
 
 - **Start-up order.** The UMP consent request (Google's form is shown where the law
   requires it), then `initialize` and ads, only if consent allows. For an owner of
-  Remove Ads nothing is started. `showPrivacyOptions()` reopens Google's privacy options form, and
+  Remove Ads nothing is started, so Settings shows them no privacy options.
+  `showPrivacyOptions()` reopens Google's privacy options form, and
   `usePrivacyOptionsRequired()` tells Settings when UMP requires that entry
   point.
 - **Banner.** An adaptive banner sits at the bottom. `BannerSlot` reserves its
@@ -305,8 +306,8 @@ only code to change.
   is removed once Remove Ads is owned.
 - **Rewarded.** Rewarded videos are opt-in. `showRewarded()` resolves
   `'rewarded'` only after AdMob's reward event. It gives up if the video has
-  not loaded within 60 s, or not started 60 s after that; once it is on screen, only a dismiss or a failure
-  ends it.
+  not loaded within 60 s, or not started 60 s after that. Once it is on screen it
+  ends with a dismiss, a failure, or the game coming back to the front.
   There are no interstitials.
 - **On the web** there is no ad network, so offers are unavailable. A dev build
   (`npm run dev`) simulates a 1.2 s watch so the flows can be tested in a
@@ -502,6 +503,7 @@ it to an outcome.
     caps, purchases and offline;
   - `src/game/__tests__/save.test.ts`: v1 migration, backups and corrupt
     saves, round-trips;
+  - `src/game/__tests__/stats.test.ts`: the reward rate against whole hits;
   - `src/game/__tests__/tapGuard.test.ts`: the autoclicker signals, lockout
     escalation and forgiveness;
   - `src/game/__tests__/guide.test.ts`: which tip is due and when, veterans
@@ -518,7 +520,7 @@ it to an outcome.
   browser instead of `npx playwright install chromium`, set the `PW_CHROMIUM`
   environment variable to its executable.
 - **`npm run typecheck`** runs `tsc --noEmit` (there is no ESLint).
-- **CI** (`.github/workflows/ci.yml`) runs typecheck, unit tests, the build and
-  the end-to-end suite on every push to `main` and every pull request.
+- **CI** (`.github/workflows/ci.yml`) runs typecheck, unit tests, the build,
+  the end-to-end suite and a debug build of the Android app on every push to `main` and every pull request.
 - **Device-only behaviour** must be checked on a phone: AdMob and consent,
   billing, the back button, haptics, pause and resume, and Auto Backup.

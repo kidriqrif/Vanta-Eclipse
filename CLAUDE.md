@@ -10,7 +10,7 @@ live privacy policy (https://kidriqrif.github.io/Vanta-Eclipse/privacy-policy.ht
 `docs/privacy-policy.html` is the only copy; the game links to the live page.
 
 Before pushing, run `npm run typecheck`, `npm test` and `npm run e2e` (CI runs
-them too, plus `npm run build`).
+them too, plus `npm run build` and a debug build of the Android app).
 
 ## Where things are written down
 

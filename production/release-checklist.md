@@ -46,7 +46,7 @@ These are what a long-lived release would normally have. None stops a launch.
 | **English only.** Every string is inline. | Limits the markets the listing reaches. | Extract strings before translating. |
 | **Uncompressed audio.** The music track is a 1 MB WAV and the effects another 0.7 MB. | Download size. | Re-encode to OGG and change the two paths in `src/services/audio.ts`. |
 | **No in-game Reduce Motion or text-size setting.** The OS reduced-motion setting turns off the enemy and shake animations. | Accessibility beyond the committed tier. | See `design/game-design.md`. |
-| **The device clock is trusted.** Setting it back a day grants nothing; setting it forward pays up to the offline and token caps, and two or more days forward and back again renews the dailies and ad caps. | Minor cheating in a single-player game. | Needs a server; not worth it now. |
+| **The device clock is trusted.** Setting it back a day grants nothing. Setting it forward pays up to the offline and token caps. Setting it back two or more days renews the dailies and ad caps. | Minor cheating in a single-player game. | Needs a server; not worth it now. |
 
 ---
 
@@ -237,7 +237,7 @@ Answers, with sources, are in `production/play-console.md`.
 | `npm run e2e` | Playwright on a Pixel 7 viewport against the dev server: the core loop and every tab, boss retreat and challenge, the autoclicker lockout, v1 save migration and the offline double, billing off, ad caps, all seven minigames paying exactly once, a boss held behind a minigame, a second tab taking over the save, and the onboarding guide. |
 | `npm run build` | The production web bundle. |
 
-CI runs all four on every push and pull request. Locally, set `PW_CHROMIUM`
+CI runs all four, and a debug build of the Android app, on every push and pull request. Locally, set `PW_CHROMIUM`
 to use an installed Chrome instead of `npx playwright install chromium`.
 
 ### Device checklist
