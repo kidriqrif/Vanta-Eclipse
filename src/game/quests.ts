@@ -72,7 +72,8 @@ function isDailyPossible(state: GameState, quest: QuestDefinition): boolean {
  */
 export function replaceImpossibleDailies(draft: GameState): void {
   for (const quest of activeDailies(draft)) {
-    if (isDailyPossible(draft, quest) || getQuestProgress(draft, quest) >= quest.targetValue) continue;
+    const done = isQuestClaimed(draft, quest) || getQuestProgress(draft, quest) >= quest.targetValue;
+    if (done || isDailyPossible(draft, quest)) continue;
     const daily = draft.quests.daily;
     daily.ids = [...new Set(daily.ids.map((id) => (id === quest.id ? 'd_shopper' : id)))];
   }

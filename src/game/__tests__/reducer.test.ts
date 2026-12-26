@@ -412,6 +412,7 @@ describe('dailies a player can finish', () => {
     expect(idsFor((d) => { d.pets.ember = { ...maxedPet, absorbed: 0.4 }; })).toEqual(['d_absorb']);
     expect(idsFor((d) => { d.pets = { ember: maxedPet, frostling: { xp: 0, seen: true, absorbed: 0 } }; })).toEqual(['d_absorb']);
     expect(idsFor((d) => { d.pets.ember = maxedPet; d.quests.daily.counters.daily_cards_absorbed = 1; })).toEqual(['d_absorb']);
+    expect(idsFor((d) => { d.pets.ember = maxedPet; d.quests.daily.claimed = ['d_absorb']; })).toEqual(['d_absorb']);
   });
 
   it("a claim as the first action after midnight never pays yesterday's quest", () => {
