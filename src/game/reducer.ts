@@ -1,4 +1,4 @@
-import { produce, type Draft } from 'immer';
+import { produce } from 'immer';
 import {
   ADS,
   CARD_RARITIES,
@@ -6,7 +6,6 @@ import {
   DAILY_ALL_CLEAR_REWARDS,
   ENEMIES,
   ENEMY_DROP_CHANCE,
-  PETS,
   PRODUCTS,
   QUESTS,
   RARITIES,
@@ -16,12 +15,12 @@ import {
   UPGRADES,
   getForgeCost,
 } from '../data/definitions';
-import type { CurrencyType, QuestDefinition } from '../types/game';
-import { OK, fail, type Action, type ActionResult, type FxEvent, type SoundId } from './actions';
+import type { CurrencyType, QuestDefinition, UpgradeDefinition } from '../types/game';
+import { OK, fail, type Action, type ActionResult, type FxEvent, type SoundId, type ToastTone } from './actions';
 import { applyTokenRegen, isBetterScore, isMinigameUnlocked, minigameDef, minigamePayout } from './arcade';
 import { rollCard, rollItem } from './loot';
 import { computeOfflineReward } from './offline';
-import { bumpCounter, canClaimAllClear, canClaimQuest } from './quests';
+import { bumpCounter, canClaimAllClear, canClaimQuest, canPetAbsorb, replaceImpossibleDailies } from './quests';
 import { pick, weightedIndex, type Rng } from './rng';
 import {
   AUTO_ATTACK_UNLOCK_LEVEL,
@@ -50,14 +49,14 @@ import {
 } from './stats';
 import { registerTap } from './tapGuard';
 
-export interface ReduceContext {
+interface ReduceContext {
   now: number;
   /** Local calendar date (YYYY-MM-DD); dailies roll over when it changes. */
   today: string;
   rng: Rng;
 }
 
-export interface ReduceOutput {
+interface ReduceOutput {
   state: GameState;
   fx: FxEvent[];
   result: ActionResult;
@@ -69,13 +68,15 @@ const MAX_AUTO_HITS_PER_TICK = 20;
 export const PET_XP_PER_KILL = 3;
 export const RELIC_DROP_CHANCE = 0.25;
 export const FROSTLING_DROP_CHANCE = 0.15;
-export const BOSS_TOKEN_CHANCE = 0.1;
+const BOSS_TOKEN_CHANCE = 0.1;
 /** Each point of card vigor adds this much to the absorbing pet's bonus. */
 export const VIGOR_TO_BONUS = 0.002;
 const ECLIPSE_COMMIT_GUARD_MS = 3000;
 const PROCESSED_TRANSACTIONS_KEPT = 200;
+const DAY_MS = 24 * 3600 * 1000;
 
-type D = Draft<GameState>;
+/** The immer draft of the state: handlers mutate it. */
+type D = GameState;
 
 interface Ctx extends ReduceContext {
   fx: FxEvent[];
@@ -84,7 +85,7 @@ interface Ctx extends ReduceContext {
 }
 
 const sound = (c: Ctx, id: SoundId) => c.fx.push({ type: 'sound', id });
-const toast = (c: Ctx, text: string, tone: 'info' | 'loot' | 'rare' | 'warn' = 'info') =>
+const toast = (c: Ctx, text: string, tone: ToastTone) =>
   c.fx.push({ type: 'toast', text, tone });
 const haptic = (d: D, c: Ctx, strength: 'light' | 'medium' | 'heavy') => {
   if (d.settings.hapticsEnabled) c.fx.push({ type: 'haptic', strength });
@@ -101,11 +102,13 @@ export function eclipsePayout(state: GameState): number {
   return Math.max(1, Math.round(base * (1 + skillStat(state, 'crystal_gain'))));
 }
 
+const upgradePrice = (def: UpgradeDefinition, level: number) => Math.round(def.baseCost * Math.pow(def.costGrowth, level));
+
 export function upgradeCost(level: number, id: string, count = 1): number {
   const def = UPGRADES.find((u) => u.id === id);
   if (!def) return Infinity;
   let total = 0;
-  for (let i = 0; i < count; i++) total += Math.round(def.baseCost * Math.pow(def.costGrowth, level + i));
+  for (let i = 0; i < count; i++) total += upgradePrice(def, level + i);
   return total;
 }
 
@@ -123,7 +126,7 @@ export function affordableUpgrades(
   let count = 0;
   let cost = 0;
   while (count < limit) {
-    const next = Math.round(def.baseCost * Math.pow(def.costGrowth, lvl + count));
+    const next = upgradePrice(def, lvl + count);
     if (state.currencies.essence < cost + next) break;
     cost += next;
     count++;
@@ -146,11 +149,19 @@ export function skillBlocker(state: GameState, id: string): string | null {
   return null;
 }
 
+/**
+ * Whether a stored day still stands. A clock set back by a day must not hand out a second set,
+ * but a date further ahead came from a wrong clock and must not lock the player out until then.
+ */
+function isDayCurrent(date: string, today: string): boolean {
+  const ahead = Date.parse(date) - Date.parse(today);
+  return ahead >= 0 && ahead <= DAY_MS;
+}
+
 /** Ad offers keep their daily cap even with Remove Ads; Remove Ads only skips the video. */
 export function adWatchesToday(state: GameState, placementId: string, today: string): number {
   const w = state.shop.adWatches[placementId];
-  // A watch dated today, or "later" because the clock was set back, still counts.
-  return w && w.date >= today ? w.count : 0;
+  return w && isDayCurrent(w.date, today) ? w.count : 0;
 }
 
 /**
@@ -158,7 +169,7 @@ export function adWatchesToday(state: GameState, placementId: string, today: str
  * the world-unlock celebration or a guide tip. Held means the timer stops AND nothing hits the boss, so the
  * fight can be neither lost nor won behind a screen.
  */
-export function isBossHeld(state: Pick<GameState, 'combat' | 'ui'>): boolean {
+function isBossHeld(state: GameState): boolean {
   return (
     state.combat.mode === 'BOSS_FIGHT' &&
     (state.ui.activeRun !== null ||
@@ -173,8 +184,8 @@ export function isBossHeld(state: Pick<GameState, 'combat' | 'ui'>): boolean {
 function addCurrency(d: D, currency: CurrencyType, amount: number) {
   if (!(amount > 0) || !Number.isFinite(amount)) return;
   d.currencies[currency] = (d.currencies[currency] || 0) + amount;
-  if (currency === 'essence') bumpCounter(d as GameState, 'essence_earned', amount);
-  if (currency === 'void_crystals') bumpCounter(d as GameState, 'crystals_earned', amount);
+  if (currency === 'essence') bumpCounter(d, 'essence_earned', amount);
+  if (currency === 'void_crystals') bumpCounter(d, 'crystals_earned', amount);
 }
 
 function spend(d: D, currency: CurrencyType, amount: number): boolean {
@@ -253,7 +264,7 @@ function enterLevel(d: D, c: Ctx, level: number) {
   if (level % 10 === 0) {
     startBoss(d, c, level);
   } else {
-    d.combat.mode = d.combat.mode === 'FARM_MODE' ? 'FARM_MODE' : 'NORMAL';
+    d.combat.mode = 'NORMAL';
     d.combat.level = level;
     spawnEnemy(d, c, level, false);
   }
@@ -261,8 +272,7 @@ function enterLevel(d: D, c: Ctx, level: number) {
 
 /** A failed or abandoned boss drops the player to farm the level below the gate. */
 function leaveBoss(d: D, c: Ctx, timedOut: boolean) {
-  const gate = d.combat.level;
-  const farmLevel = Math.max(1, gate - 1);
+  const farmLevel = d.combat.level - 1;
   d.combat.mode = 'FARM_MODE';
   d.combat.level = farmLevel;
   spawnEnemy(d, c, farmLevel, false);
@@ -278,7 +288,7 @@ function leaveBoss(d: D, c: Ctx, timedOut: boolean) {
 function dropItem(d: D, c: Ctx, source: 'enemy' | 'boss' | 'world_boss', level: number) {
   const item = rollItem(c.rng, { id: d.nextId++, level, source });
   d.inventory.unshift(item);
-  bumpCounter(d as GameState, 'items_dropped', 1);
+  bumpCounter(d, 'items_dropped', 1);
   const rarity = RARITIES[item.rarity];
   const slot = SLOTS.find((s) => s.id === item.slot)?.displayName ?? item.slot;
   toast(c, `${rarity.displayName.toUpperCase()} ${slot.toUpperCase()} acquired`, item.rarity >= 3 ? 'rare' : 'loot');
@@ -312,25 +322,24 @@ function onKill(d: D, c: Ctx) {
   const enemy = d.combat.enemy;
   const level = enemy.level;
   sound(c, 'enemy_death');
-  bumpCounter(d as GameState, 'kills', 1);
+  bumpCounter(d, 'kills', 1);
   if (d.activePetId) givePetXp(d, c, d.activePetId, PET_XP_PER_KILL);
 
   if (enemy.isBoss) {
     sound(c, 'boss_defeat');
     haptic(d, c, 'heavy');
-    bumpCounter(d as GameState, 'boss_wins', 1);
+    bumpCounter(d, 'boss_wins', 1);
     addCurrency(d, 'essence', bossEssence(level, c.stats.essenceMultiplier));
 
-    const def = ENEMIES[enemy.defId];
     const card = rollCard(c.rng, {
       id: d.nextId++,
       level,
       bossId: enemy.defId,
-      bossName: def?.displayName ?? enemy.defId,
+      bossName: ENEMIES[enemy.defId].displayName,
       now: c.now,
     });
     d.cards.unshift(card);
-    if (d.cards.length > CARD_COLLECTION_CAP) d.cards.splice(CARD_COLLECTION_CAP);
+    d.cards.splice(CARD_COLLECTION_CAP);
     const cardRarity = CARD_RARITIES.find((r) => r.id === card.rarity);
     toast(c, `${(cardRarity?.displayName ?? card.rarity).toUpperCase()} CARD: ${card.bossName.toUpperCase()}`, 'loot');
 
@@ -352,7 +361,6 @@ function onKill(d: D, c: Ctx) {
     dropItem(d, c, level % WORLD_BOSS_EVERY === 0 ? 'world_boss' : 'boss', level);
 
     if (level + 1 >= WORLD_TWO_FIRST_LEVEL) unlockFrozenRuins(d, c);
-    d.combat.mode = 'NORMAL';
     enterLevel(d, c, level + 1);
     return;
   }
@@ -388,17 +396,17 @@ function applyHit(d: D, c: Ctx, opts: { auto: boolean; x?: number; y?: number; c
 // ---------------------------------------------------------------- handlers
 
 function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
-  // Dailies roll over when the local date moves FORWARD, before any action is applied, so
-  // essence earned offline after midnight counts toward today. A clock set backwards never
-  // re-rolls a fresh set.
-  if (c.today > d.quests.daily.date) d.quests.daily = freshDaily(c.today);
+  // Dailies roll over before any action is applied, so essence earned offline after midnight
+  // counts toward today. From here on read `d`: `base` may still hold yesterday's dailies.
+  if (!isDayCurrent(d.quests.daily.date, c.today)) d.quests.daily = freshDaily(c.today);
+  replaceImpossibleDailies(d);
   switch (a.type) {
     case 'TICK': {
       const dt = Math.min(1, Math.max(0, a.dtMs / 1000));
       applyTokenRegen(d.arcade, c.now);
       if (d.ui.combo.count > 0 && c.now - d.ui.combo.lastAt > COMBO_WINDOW_MS) d.ui.combo = { count: 0, lastAt: 0 };
 
-      if (d.combat.mode === 'BOSS_FIGHT' && !isBossHeld(d as GameState)) {
+      if (d.combat.mode === 'BOSS_FIGHT' && !isBossHeld(d)) {
         d.combat.bossTimeLeft = Math.max(0, d.combat.bossTimeLeft - dt);
         if (d.combat.bossTimeLeft <= 0) {
           leaveBoss(d, c, true);
@@ -406,30 +414,29 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
         }
       }
       // Auto-attack keeps farming normal enemies behind any screen, but never touches a held boss.
-      if (c.stats.autoAttackUnlocked && !isBossHeld(d as GameState)) {
+      if (c.stats.autoAttackUnlocked && !isBossHeld(d)) {
         d.combat.autoAcc += dt;
         let hits = 0;
         while (
           d.combat.autoAcc >= c.stats.autoAttackInterval &&
           hits < MAX_AUTO_HITS_PER_TICK &&
-          !isBossHeld(d as GameState)
+          !isBossHeld(d)
         ) {
           d.combat.autoAcc -= c.stats.autoAttackInterval;
           applyHit(d, c, { auto: true });
           hits++;
         }
-        if (hits >= MAX_AUTO_HITS_PER_TICK) d.combat.autoAcc = 0;
         // A gate reached mid-tick behind a blocking screen holds from the next hit on.
-        if (isBossHeld(d as GameState)) d.combat.autoAcc = 0;
-      } else if (d.combat.autoAcc !== 0) {
+        if (hits >= MAX_AUTO_HITS_PER_TICK || isBossHeld(d)) d.combat.autoAcc = 0;
+      } else {
         d.combat.autoAcc = 0;
       }
       return OK;
     }
 
     case 'TAP': {
-      if (isBossHeld(d as GameState)) return fail('busy');
-      const r = registerTap(d.ui.tapGuard as GameState['ui']['tapGuard'], c.now, a.x, a.y, a.touch);
+      if (isBossHeld(d)) return fail('busy');
+      const r = registerTap(d.ui.tapGuard, c.now, a.x, a.y, a.touch);
       d.ui.tapGuard = r.guard;
       if (r.verdict === 'locked') return fail('locked');
       if (r.verdict === 'flagged') {
@@ -440,7 +447,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       }
       const combo = c.now - d.ui.combo.lastAt > COMBO_WINDOW_MS ? 1 : Math.min(999, d.ui.combo.count + 1);
       d.ui.combo = { count: combo, lastAt: c.now };
-      bumpCounter(d as GameState, 'taps', 1);
+      bumpCounter(d, 'taps', 1);
       applyHit(d, c, { auto: false, x: a.x, y: a.y, combo });
       return OK;
     }
@@ -472,7 +479,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       if (count <= 0 || (a.count !== 'max' && count < limit)) return fail('not_enough');
       if (!spend(d, 'essence', cost)) return fail('not_enough');
       d.upgrades[a.id] = (d.upgrades[a.id] || 0) + count;
-      bumpCounter(d as GameState, 'upgrades_bought', count);
+      bumpCounter(d, 'upgrades_bought', count);
       sound(c, 'levelup');
       return { ok: true, value: count };
     }
@@ -503,10 +510,10 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
     case 'SALVAGE_ITEM': {
       const idx = d.inventory.findIndex((i) => i.id === a.itemId);
       if (idx < 0) return fail('missing');
-      const yieldScraps = RARITIES[d.inventory[idx].rarity]?.salvageYield ?? 2;
+      const yieldScraps = RARITIES[d.inventory[idx].rarity].salvageYield;
       d.inventory.splice(idx, 1);
       addCurrency(d, 'void_scraps', yieldScraps);
-      bumpCounter(d as GameState, 'salvage', 1);
+      bumpCounter(d, 'salvage', 1);
       sound(c, 'claim');
       return { ok: true, value: yieldScraps };
     }
@@ -517,7 +524,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       const total = commons.length * RARITIES[0].salvageYield;
       d.inventory = d.inventory.filter((i) => i.rarity !== 0);
       addCurrency(d, 'void_scraps', total);
-      bumpCounter(d as GameState, 'salvage', commons.length);
+      bumpCounter(d, 'salvage', commons.length);
       sound(c, 'claim');
       return { ok: true, value: total };
     }
@@ -529,20 +536,20 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       if (!spend(d, 'void_scraps', getForgeCost(level))) return fail('not_enough');
       const item = rollItem(c.rng, { id: d.nextId++, level, source: 'forge', slot: a.slot, seen: true });
       d.inventory.unshift(item);
-      bumpCounter(d as GameState, 'forge', 1);
+      bumpCounter(d, 'forge', 1);
       sound(c, 'loot');
       if (item.rarity >= 2) haptic(d, c, item.rarity >= 4 ? 'heavy' : 'light');
       return { ok: true, item };
     }
 
     case 'MARK_ITEMS_SEEN':
-      for (const i of d.inventory) if (!i.seen) i.seen = true;
+      for (const i of d.inventory) i.seen = true;
       return OK;
     case 'MARK_RELICS_SEEN':
-      for (const r of d.relics) if (!r.seen) r.seen = true;
+      for (const r of d.relics) r.seen = true;
       return OK;
     case 'MARK_PETS_SEEN':
-      for (const p of Object.values(d.pets)) if (!p.seen) p.seen = true;
+      for (const p of Object.values(d.pets)) p.seen = true;
       return OK;
 
     case 'ABSORB_CARD': {
@@ -550,15 +557,13 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       if (!petId || !d.pets[petId]) return fail('no_pet');
       const idx = d.cards.findIndex((cd) => cd.id === a.cardId);
       if (idx < 0) return fail('missing');
-      const def = PETS.find((p) => p.id === petId);
       const pet = d.pets[petId];
-      const atMax = !!def && petLevelFromXp(petId, pet.xp) >= def.maxLevel;
-      if (atMax && (pet.absorbed || 0) >= PET_ABSORB_CAP) return fail('no_gain');
+      if (!canPetAbsorb(petId, pet)) return fail('no_gain');
       const card = d.cards[idx];
       d.cards.splice(idx, 1);
       pet.absorbed = Math.min(PET_ABSORB_CAP, (pet.absorbed || 0) + card.vigor * VIGOR_TO_BONUS);
       givePetXp(d, c, petId, card.power);
-      bumpCounter(d as GameState, 'cards_absorbed', 1);
+      bumpCounter(d, 'cards_absorbed', 1);
       sound(c, 'fanfare');
       return OK;
     }
@@ -582,18 +587,18 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       if (blocker) return fail(blocker);
       if (!spend(d, 'void_crystals', skillCost(base, a.id))) return fail('not_enough');
       d.skills[a.id] = (d.skills[a.id] || 0) + 1;
-      bumpCounter(d as GameState, 'skills_bought', 1);
+      bumpCounter(d, 'skills_bought', 1);
       sound(c, 'goal');
       return OK;
     }
 
     case 'PERFORM_ECLIPSE': {
-      if (d.ui.eclipseAt && c.now - d.ui.eclipseAt < ECLIPSE_COMMIT_GUARD_MS) return fail('busy');
+      if (Math.abs(c.now - d.ui.eclipseAt) < ECLIPSE_COMMIT_GUARD_MS) return fail('busy');
       const payout = eclipsePayout(base);
       if (payout <= 0) return fail('locked');
       addCurrency(d, 'void_crystals', payout);
       d.eclipseCount += 1;
-      bumpCounter(d as GameState, 'eclipses', 1);
+      bumpCounter(d, 'eclipses', 1);
       // RESET: the run economy. Everything else is kept.
       d.currencies.essence = 0;
       d.upgrades = {};
@@ -637,10 +642,10 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       const def = minigameDef(run.gameId)!;
       const payout = minigamePayout(c.stats.rewardRate, def, a.won, a.performance);
       addCurrency(d, 'essence', payout);
-      bumpCounter(d as GameState, 'minigame_played', 1);
+      bumpCounter(d, 'minigame_played', 1);
       let newRecord = false;
       if (a.won) {
-        bumpCounter(d as GameState, 'minigame_wins', 1);
+        bumpCounter(d, 'minigame_wins', 1);
         if (isBetterScore(def, a.score, d.arcade.records[def.id])) {
           newRecord = d.arcade.records[def.id] !== undefined;
           d.arcade.records[def.id] = a.score;
@@ -661,7 +666,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
 
     case 'CLAIM_QUEST': {
       const quest = QUESTS.find((q) => q.id === a.id);
-      if (!quest || !canClaimQuest(base, quest)) return fail('not_ready');
+      if (!quest || !canClaimQuest(d, quest)) return fail('not_ready');
       grantQuestReward(d, quest);
       if (quest.kind === 'DAILY') d.quests.daily.claimed.push(quest.id);
       else d.quests.claimed.push(quest.id);
@@ -670,7 +675,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
     }
 
     case 'CLAIM_ALL_CLEAR': {
-      if (!canClaimAllClear(base)) return fail('not_ready');
+      if (!canClaimAllClear(d)) return fail('not_ready');
       addCurrency(d, 'void_crystals', DAILY_ALL_CLEAR_REWARDS.crystals);
       addCurrency(d, 'astral_shards', DAILY_ALL_CLEAR_REWARDS.shards);
       addCurrency(d, 'essence', DAILY_ALL_CLEAR_REWARDS.essence);
@@ -707,10 +712,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       const ids = a.type === 'PURCHASE_GRANTED' ? [a.productId] : a.productIds;
       if (a.type === 'PURCHASE_GRANTED' && a.transactionId) {
         if (d.shop.processedTransactions.includes(a.transactionId)) return fail('already_granted');
-        d.shop.processedTransactions.push(a.transactionId);
-        if (d.shop.processedTransactions.length > PROCESSED_TRANSACTIONS_KEPT) {
-          d.shop.processedTransactions.splice(0, d.shop.processedTransactions.length - PROCESSED_TRANSACTIONS_KEPT);
-        }
+        d.shop.processedTransactions = [...d.shop.processedTransactions, a.transactionId].slice(-PROCESSED_TRANSACTIONS_KEPT);
       }
       let granted = 0;
       for (const id of ids) {
@@ -742,21 +744,17 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
     case 'BUY_COSMETIC': {
       const cos = COSMETICS.find((x) => x.id === a.id);
       if (!cos) return fail('unknown');
-      if (d.shop.ownedCosmetics.includes(a.id) || cos.shardPrice <= 0) {
-        if (!d.shop.ownedCosmetics.includes(a.id)) d.shop.ownedCosmetics.push(a.id);
-        d.shop.activeCosmeticId = a.id;
-        return OK;
+      if (!d.shop.ownedCosmetics.includes(a.id)) {
+        if (!spend(d, 'astral_shards', cos.shardPrice)) return fail('not_enough');
+        d.shop.ownedCosmetics.push(a.id);
+        sound(c, 'confirm');
       }
-      if (!spend(d, 'astral_shards', cos.shardPrice)) return fail('not_enough');
-      d.shop.ownedCosmetics.push(a.id);
       d.shop.activeCosmeticId = a.id;
-      sound(c, 'confirm');
       return OK;
     }
 
     case 'SET_COSMETIC': {
-      const cos = COSMETICS.find((x) => x.id === a.id);
-      if (!cos || (!d.shop.ownedCosmetics.includes(a.id) && cos.shardPrice > 0)) return fail('not_owned');
+      if (!d.shop.ownedCosmetics.includes(a.id)) return fail('not_owned');
       d.shop.activeCosmeticId = a.id;
       sound(c, 'click');
       return OK;

@@ -8,29 +8,20 @@ export const LOSS_FLOOR = 0.25;
 /**
  * Brings the token meter up to date with wall-clock time. Tokens accrue
  * while the app is closed; time beyond a full meter is discarded; a clock set backwards
- * grants nothing.
+ * grants nothing. Mutates a draft.
  */
-export function regenTokens(arcade: ArcadeSlice, now: number): ArcadeSlice {
+export function applyTokenRegen(arcade: ArcadeSlice, now: number): void {
   // At or above the cap (rewards may overflow it) the meter is full: nothing accrues. Idling
   // at full never banks instant tokens because spending from a full meter restarts the
   // anchor at the moment of the spend (see ARCADE_START in reducer.ts).
-  if (arcade.tokens >= TOKEN_CAP) return arcade;
-  if (now < arcade.regenAnchor) return { ...arcade, regenAnchor: now };
+  if (arcade.tokens >= TOKEN_CAP) return;
+  if (now < arcade.regenAnchor) {
+    arcade.regenAnchor = now;
+    return;
+  }
   const periods = Math.floor((now - arcade.regenAnchor) / TOKEN_REGEN_MS);
-  if (periods <= 0) return arcade;
-  const tokens = Math.min(TOKEN_CAP, arcade.tokens + periods);
-  return {
-    ...arcade,
-    tokens,
-    regenAnchor: tokens >= TOKEN_CAP ? now : arcade.regenAnchor + periods * TOKEN_REGEN_MS,
-  };
-}
-
-/** In-place variant for reducer drafts. */
-export function applyTokenRegen(arcade: ArcadeSlice, now: number): void {
-  const next = regenTokens({ tokens: arcade.tokens, regenAnchor: arcade.regenAnchor, records: {} }, now);
-  if (next.tokens !== arcade.tokens) arcade.tokens = next.tokens;
-  if (next.regenAnchor !== arcade.regenAnchor) arcade.regenAnchor = next.regenAnchor;
+  arcade.tokens = Math.min(TOKEN_CAP, arcade.tokens + periods);
+  arcade.regenAnchor = arcade.tokens >= TOKEN_CAP ? now : arcade.regenAnchor + periods * TOKEN_REGEN_MS;
 }
 
 /** Milliseconds until the next token, or 0 when the meter is full. */

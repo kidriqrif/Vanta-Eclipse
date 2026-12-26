@@ -22,7 +22,7 @@ export const WORLD_BOSS_EVERY = 50;
  */
 export type CombatMode = 'NORMAL' | 'BOSS_FIGHT' | 'FARM_MODE';
 
-export interface EnemyState {
+interface EnemyState {
   defId: string;
   level: number;
   maxHp: number;
@@ -30,7 +30,7 @@ export interface EnemyState {
   isBoss: boolean;
 }
 
-export interface CombatSlice {
+interface CombatSlice {
   mode: CombatMode;
   level: number;
   enemy: EnemyState;
@@ -47,7 +47,7 @@ export interface ArcadeSlice {
   records: Record<string, number>;
 }
 
-export interface DailySlice {
+interface DailySlice {
   date: string;
   ids: string[];
   counters: Record<string, number>;
@@ -55,7 +55,7 @@ export interface DailySlice {
   allClearClaimed: boolean;
 }
 
-export interface QuestSlice {
+interface QuestSlice {
   /** Lifetime counters, keyed by metric (kills, taps, ...). */
   counters: Record<string, number>;
   daily: DailySlice;
@@ -63,12 +63,12 @@ export interface QuestSlice {
   claimed: string[];
 }
 
-export interface AdWatch {
+interface AdWatch {
   date: string;
   count: number;
 }
 
-export interface ShopSlice {
+interface ShopSlice {
   /** Non-consumable store purchases: remove_ads, starter_pack. */
   entitlements: string[];
   ownedCosmetics: string[];
@@ -95,13 +95,13 @@ export interface PendingOffline {
   doubled: boolean;
 }
 
-export interface ArcadeRun {
+interface ArcadeRun {
   runId: number;
   gameId: string;
 }
 
 /** Session-only state. Never written to the save. */
-export interface UiSlice {
+interface UiSlice {
   pendingOffline: PendingOffline | null;
   worldUnlockModal: string | null;
   tapGuard: TapGuardState;

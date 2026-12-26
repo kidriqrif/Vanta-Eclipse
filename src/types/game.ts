@@ -5,7 +5,6 @@ export interface EnemyDefinition {
   displayName: string;
   texture: string;
   hpMultiplier: number;
-  isBoss?: boolean;
   viewScale?: number;
 }
 
@@ -153,7 +152,7 @@ export interface MinigameDefinition {
   sortOrder: number;
 }
 
-export type QuestKind = 'CHAIN' | 'DAILY' | 'ACHIEVEMENT';
+type QuestKind = 'CHAIN' | 'DAILY' | 'ACHIEVEMENT';
 
 export interface QuestDefinition {
   id: string;
@@ -215,5 +214,3 @@ export interface GameSettings {
   damageNumbers: boolean;
   screenShake: boolean;
 }
-
-

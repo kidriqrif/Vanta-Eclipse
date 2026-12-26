@@ -54,42 +54,36 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Gloom Wisp',
     texture: '/art/enemies/gloom_wisp.png',
     hpMultiplier: 0.85,
-    viewScale: 1.0,
   },
   thorn_fiend: {
     id: 'thorn_fiend',
     displayName: 'Thorn Fiend',
     texture: '/art/enemies/thorn_fiend.png',
     hpMultiplier: 1.0,
-    viewScale: 1.0,
   },
   shade_stalker: {
     id: 'shade_stalker',
     displayName: 'Shade Stalker',
     texture: '/art/enemies/shade_stalker.png',
     hpMultiplier: 1.15,
-    viewScale: 1.0,
   },
   frost_shade: {
     id: 'frost_shade',
     displayName: 'Frost Shade',
     texture: '/art/enemies/frost_shade.png',
     hpMultiplier: 0.85,
-    viewScale: 1.0,
   },
   rime_fiend: {
     id: 'rime_fiend',
     displayName: 'Rime Fiend',
     texture: '/art/enemies/rime_fiend.png',
     hpMultiplier: 1.25,
-    viewScale: 1.0,
   },
   hollow_sentinel: {
     id: 'hollow_sentinel',
     displayName: 'Derelict Sentinel',
     texture: '/art/enemies/hollow_sentinel.png',
     hpMultiplier: 1.0,
-    viewScale: 1.0,
   },
   // Bosses
   elder_gloom_wisp: {
@@ -97,7 +91,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Elder Gloom Wisp',
     texture: '/art/enemies/gloom_wisp.png',
     hpMultiplier: 0.85,
-    isBoss: true,
     viewScale: 1.3,
   },
   elder_thorn_fiend: {
@@ -105,7 +98,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Elder Thorn Fiend',
     texture: '/art/enemies/thorn_fiend.png',
     hpMultiplier: 1.0,
-    isBoss: true,
     viewScale: 1.3,
   },
   elder_shade_stalker: {
@@ -113,7 +105,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Elder Shade Stalker',
     texture: '/art/enemies/shade_stalker.png',
     hpMultiplier: 1.15,
-    isBoss: true,
     viewScale: 1.3,
   },
   hollow_sovereign: {
@@ -121,7 +112,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Hollow Sovereign',
     texture: '/art/enemies/hollow_sovereign.png',
     hpMultiplier: 1.4,
-    isBoss: true,
     viewScale: 1.4,
   },
   elder_frost_shade: {
@@ -129,7 +119,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Elder Comet Drifter',
     texture: '/art/enemies/frost_shade.png',
     hpMultiplier: 0.85,
-    isBoss: true,
     viewScale: 1.3,
   },
   elder_rime_fiend: {
@@ -137,7 +126,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Elder Rime Cluster',
     texture: '/art/enemies/rime_fiend.png',
     hpMultiplier: 1.25,
-    isBoss: true,
     viewScale: 1.3,
   },
   elder_hollow_sentinel: {
@@ -145,7 +133,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Elder Derelict Sentinel',
     texture: '/art/enemies/hollow_sentinel.png',
     hpMultiplier: 1.0,
-    isBoss: true,
     viewScale: 1.3,
   },
   silent_colossus: {
@@ -153,7 +140,6 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     displayName: 'Silent Colossus',
     texture: '/art/enemies/silent_colossus.png',
     hpMultiplier: 1.5,
-    isBoss: true,
     viewScale: 1.4,
   },
 };
