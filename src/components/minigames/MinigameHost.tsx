@@ -30,7 +30,7 @@ interface Banner {
 /**
  * The frame around a minigame: the header with a two-tap QUIT, the game itself,
  * and the result banner. The host owns the payout: the first `onFinish` wins and dispatches
- * ARCADE_FINISH; anything after that (or after QUIT) is ignored.
+ * ARCADE_FINISH after its pause, or at once on QUIT, because a decided run always pays.
  */
 export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: () => void }> = ({ gameId, runId, onClose }) => {
   const dispatch = useDispatch();
@@ -61,13 +61,22 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
     return () => clearTimeout(t);
   }, [armed]);
 
-  const handleFinish = useCallback(
+  /** The game's decided result, waiting out its pause before the banner. */
+  const decided = useRef<MinigameResult | null>(null);
+  const [pauseMs, setPauseMs] = useState<number | null>(null);
+  const handleFinish = useCallback((result: MinigameResult, delayMs = 0) => {
+    if (decided.current) return;
+    decided.current = result;
+    setArmed(false); // a tap now pays, so the forfeit warning must go
+    setPauseMs(delayMs);
+  }, []);
+
+  const settle = useCallback(
     (result: MinigameResult) => {
       if (latched.current) return;
       latched.current = true;
       const recordBefore = recordRef.current;
       const r = dispatch({ type: 'ARCADE_FINISH', runId, won: result.won, performance: result.performance, score: result.score });
-      setArmed(false);
       setBanner({
         paid: r.ok,
         won: result.won,
@@ -80,6 +89,12 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
     [dispatch, runId],
   );
 
+  useEffect(() => {
+    if (pauseMs === null) return;
+    const t = setTimeout(() => settle(decided.current!), pauseMs);
+    return () => clearTimeout(t);
+  }, [pauseMs, settle]);
+
   const forfeit = useCallback(() => {
     if (latched.current) return;
     latched.current = true;
@@ -88,7 +103,8 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
   }, [dispatch, runId, onClose]);
 
   const pressQuit = () => {
-    if (armed) forfeit();
+    if (decided.current) settle(decided.current);
+    else if (armed) forfeit();
     else setArmed(true);
   };
 

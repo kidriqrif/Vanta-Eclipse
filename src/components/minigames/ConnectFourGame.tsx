@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { formatNumber } from '../../utils/numberFormat';
-import type { MinigameProps, MinigameResult } from './types';
+import { clamp, type MinigameProps, type MinigameResult } from './types';
 import { useFinishOnce } from './useFinishOnce';
 
 const ROWS = 6;
@@ -38,7 +38,6 @@ interface C4State {
   result: MinigameResult | null;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 const plural = (n: number, word: string) => `${formatNumber(n)} ${word}${n === 1 ? '' : 's'}`;
 
@@ -147,8 +146,6 @@ function applyDrop(state: C4State, col: number, side: Side): C4State {
   };
 }
 
-/** Calls onFinish exactly once, a beat after the outcome is decided so the final board stays readable. */
-
 function statusLine(game: C4State): { text: string; tone: string } {
   if (game.result?.won) return { text: 'Four in a row — you win', tone: 'text-gold' };
   if (game.result && game.winLine) return { text: 'The void connected four', tone: 'text-crimson' };
@@ -196,13 +193,7 @@ export const ConnectFourGame: React.FC<MinigameProps> = ({ onFinish }) => {
   }, [game.turn, game.result, game.board]);
 
   const playerTurn = game.turn === 'player' && !game.result;
-  const winCells = new Set(game.winLine ?? []);
   const status = statusLine(game);
-
-  const drop = (col: number) => {
-    if (!playerTurn) return;
-    setGame((g) => applyDrop(g, col, PLAYER));
-  };
 
   return (
     <div className="flex-1 min-h-0 w-full overflow-y-auto bg-void bg-grid-pattern flex flex-col items-center gap-3 p-3">
@@ -231,7 +222,7 @@ export const ConnectFourGame: React.FC<MinigameProps> = ({ onFinish }) => {
             <button
               key={c}
               type="button"
-              onClick={() => drop(c)}
+              onClick={() => setGame((g) => applyDrop(g, c, PLAYER))}
               disabled={!playerTurn || full}
               aria-label={columnLabel(game.board, c)}
               className="flex flex-col gap-1 p-0.5 transition-colors enabled:hover:bg-active enabled:active:bg-active disabled:cursor-default"
@@ -239,7 +230,7 @@ export const ConnectFourGame: React.FC<MinigameProps> = ({ onFinish }) => {
               {Array.from({ length: ROWS }, (_, r) => {
                 const cell = r * COLS + c;
                 const disc = game.board[cell];
-                const ring = winCells.has(cell) ? 'ring-2 ring-gold' : game.lastCell === cell ? 'ring-1 ring-ink/60' : '';
+                const ring = game.winLine?.includes(cell) ? 'ring-2 ring-gold' : game.lastCell === cell ? 'ring-1 ring-ink/60' : '';
                 return (
                   <span key={r} className={`relative block w-full aspect-square ${ring}`}>
                     <img src="/art/minigames/cell_empty.png" alt="" draggable={false} className="absolute inset-0 w-full h-full pixelated" />
