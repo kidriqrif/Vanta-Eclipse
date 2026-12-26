@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Lock, Moon, RotateCcw, ShieldCheck } from 'lucide-react';
 import { SKILLS } from '../data/definitions';
 import type { SkillNodeDefinition } from '../types/game';
 import { eclipsePayout, skillBlocker, skillCost } from '../game/reducer';
 import { AUTO_ATTACK_UNLOCK_LEVEL, ECLIPSE_UNLOCK_LEVEL, type GameState } from '../game/state';
 import { useDispatch, useGameState } from '../hooks/useGame';
-import { formatNumber, formatPercent } from '../utils/numberFormat';
+import { formatNumber, formatPercentTight } from '../utils/numberFormat';
 import { Button, PanelHeader, TabBody, TwoTapButton } from './ui';
 
 type BranchId = SkillNodeDefinition['branch'];
@@ -41,16 +41,10 @@ const FLAG_COPY: Record<string, string> = {
   auto_attack_start: 'Auto-attack from the start of every run',
 };
 
-/** "+10%", "+0.5%": a decimal only when the value needs one. */
-function pct(v: number): string {
-  const hundredths = Math.round(v * 10000);
-  return formatPercent(v, hundredths % 100 === 0 ? 0 : 1);
-}
-
 function statValue(def: SkillNodeDefinition, level: number): string {
   const v = def.valuePerLevel * level;
   const unit = STAT_COPY[def.effectStat]?.unit ?? (def.displayAsPercent ? 'percent' : 'number');
-  if (unit === 'percent') return pct(v);
+  if (unit === 'percent') return formatPercentTight(v);
   if (unit === 'hours') return `+${formatNumber(v)} ${v === 1 ? 'hour' : 'hours'}`;
   return `+${formatNumber(v)}`;
 }
@@ -67,35 +61,22 @@ function effectLine(def: SkillNodeDefinition, level: number): string {
   return `${statValue(def, level)} → ${statValue(def, level + 1)} ${noun}`;
 }
 
-const SKILLS_BY_BRANCH: Record<BranchId, SkillNodeDefinition[]> = {
-  Fortune: [],
-  Ascendance: [],
-  Automation: [],
-  Might: [],
-};
-for (const s of [...SKILLS].sort((a, b) => a.sortOrder - b.sortOrder)) SKILLS_BY_BRANCH[s.branch].push(s);
+const SKILLS_IN_ORDER = [...SKILLS].sort((a, b) => a.sortOrder - b.sortOrder);
 
 const selectCrystals = (s: GameState) => s.currencies.void_crystals;
 const selectPeakRun = (s: GameState) => s.peakRunLevel;
 const selectPeakLifetime = (s: GameState) => s.lifetimePeakLevel;
 const selectEclipseCount = (s: GameState) => s.eclipseCount;
-const selectPayout = (s: GameState) => eclipsePayout(s);
 /** What an Eclipse would pay at the unlock level, with the powers the player owns now. */
 const selectPayoutAtUnlock = (s: GameState) =>
   eclipsePayout({ ...s, peakRunLevel: Math.max(s.peakRunLevel, ECLIPSE_UNLOCK_LEVEL) });
 const selectHasReflex = (s: GameState) => (s.skills['eternal_reflex'] || 0) > 0;
 
-const REFUSALS: Record<string, string> = {
-  not_enough: 'Not enough Void Crystals',
-  prereq: 'Buy the required power first',
-  max_level: 'Already maxed',
-};
-
-const SkillNode: React.FC<{ def: SkillNodeDefinition; onRefused: (text: string) => void }> = React.memo(({ def, onRefused }) => {
+const SkillNode: React.FC<{ def: SkillNodeDefinition }> = ({ def }) => {
   const dispatch = useDispatch();
-  const level = useGameState(useCallback((s: GameState) => s.skills[def.id] || 0, [def.id]));
-  const cost = useGameState(useCallback((s: GameState) => skillCost(s, def.id), [def.id]));
-  const blocker = useGameState(useCallback((s: GameState) => skillBlocker(s, def.id), [def.id]));
+  const level = useGameState((s) => s.skills[def.id] || 0);
+  const cost = useGameState((s) => skillCost(s, def.id));
+  const blocker = useGameState((s) => skillBlocker(s, def.id));
   const crystals = useGameState(selectCrystals);
 
   const prereq = def.prereqId ? SKILLS.find((s) => s.id === def.prereqId) : undefined;
@@ -103,11 +84,6 @@ const SkillNode: React.FC<{ def: SkillNodeDefinition; onRefused: (text: string) 
   const locked = blocker === 'prereq';
   const shortBy = Math.max(0, cost - crystals);
   const maxed = blocker === 'max_level';
-
-  const buy = () => {
-    const r = dispatch({ type: 'BUY_SKILL', id: def.id });
-    if (!r.ok) onRefused(`${def.displayName}: ${r.reason === 'prereq' ? prereqText : REFUSALS[r.reason ?? ''] ?? 'Could not buy'}`);
-  };
 
   return (
     <div className={`bg-panel border p-2 flex items-center gap-2.5 ${locked ? 'border-dashed border-line' : maxed ? 'border-purple/50' : 'border-line'}`}>
@@ -146,7 +122,7 @@ const SkillNode: React.FC<{ def: SkillNodeDefinition; onRefused: (text: string) 
             size="md"
             block
             disabled={blocker !== null}
-            onClick={buy}
+            onClick={() => dispatch({ type: 'BUY_SKILL', id: def.id })}
             aria-label={`${blocker ? 'Need' : 'Buy'} ${def.displayName} level ${level + 1} for ${formatNumber(cost)} Void Crystals`}
           >
             <span className="flex flex-col items-center leading-tight">
@@ -163,8 +139,7 @@ const SkillNode: React.FC<{ def: SkillNodeDefinition; onRefused: (text: string) 
       </div>
     </div>
   );
-});
-SkillNode.displayName = 'SkillNode';
+};
 
 const ListItem: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <li className="text-[10px] font-tech text-ink leading-snug pl-2 border-l border-line">{children}</li>
@@ -177,30 +152,18 @@ export const EclipsePanel: React.FC = () => {
   const peakRun = useGameState(selectPeakRun);
   const peakLifetime = useGameState(selectPeakLifetime);
   const eclipseCount = useGameState(selectEclipseCount);
-  const payout = useGameState(selectPayout);
+  const payout = useGameState(eclipsePayout);
   const payoutAtUnlock = useGameState(selectPayoutAtUnlock);
   const hasReflex = useGameState(selectHasReflex);
 
   const [filter, setFilter] = useState<Filter>(lastFilter);
-  const [notice, setNotice] = useState<string | null>(null);
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
-      noticeTimer.current = null;
-    },
-    [],
-  );
-
-  const flash = useCallback((text: string) => {
-    setNotice(text);
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    noticeTimer.current = setTimeout(() => {
-      noticeTimer.current = null;
-      setNotice(null);
-    }, NOTICE_MS);
-  }, []);
+  // An object, so the same message again restarts its timer.
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const choose = (f: Filter) => {
     lastFilter = f;
@@ -213,11 +176,12 @@ export const EclipsePanel: React.FC = () => {
   const commit = () => {
     const r = dispatch({ type: 'PERFORM_ECLIPSE' });
     if (!r.ok) {
-      flash(
-        r.reason === 'busy'
-          ? 'The last Eclipse is still settling. Try again in a moment.'
-          : `Reach level ${formatNumber(ECLIPSE_UNLOCK_LEVEL)} in this run first.`,
-      );
+      setNotice({
+        text:
+          r.reason === 'busy'
+            ? 'The last Eclipse is still settling. Try again in a moment.'
+            : `Reach level ${formatNumber(ECLIPSE_UNLOCK_LEVEL)} in this run first.`,
+      });
     }
   };
 
@@ -330,7 +294,7 @@ export const EclipsePanel: React.FC = () => {
           {notice && (
             <div className="animate-fade-in border border-crimson/60 bg-crimson/10 p-2 text-[11px] font-tech text-ink flex items-start gap-1.5">
               <AlertTriangle size={13} className="text-crimson shrink-0 mt-px" aria-hidden />
-              <span>{notice}</span>
+              <span>{notice.text}</span>
             </div>
           )}
         </div>
@@ -366,8 +330,8 @@ export const EclipsePanel: React.FC = () => {
               <span className="text-[11px] font-tech font-bold text-neon uppercase tracking-wider">{b.id}</span>
               <span className="text-[10px] font-tech text-dim truncate">{b.blurb}</span>
             </div>
-            {SKILLS_BY_BRANCH[b.id].map((def) => (
-              <SkillNode key={def.id} def={def} onRefused={flash} />
+            {SKILLS_IN_ORDER.filter((s) => s.branch === b.id).map((def) => (
+              <SkillNode key={def.id} def={def} />
             ))}
           </div>
         ))}

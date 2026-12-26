@@ -41,15 +41,14 @@ const OwnedRelicCard: React.FC<{ def: RelicDefinition; active: boolean; isNew: b
       </div>
 
       <div className="shrink-0 w-[84px]">
-        {active ? (
-          <Button variant="ghost" size="md" block onClick={() => dispatch({ type: 'SET_ACTIVE_RELIC', id: null })}>
-            DETACH
-          </Button>
-        ) : (
-          <Button variant="gold" size="md" block onClick={() => dispatch({ type: 'SET_ACTIVE_RELIC', id: def.id })}>
-            ATTUNE
-          </Button>
-        )}
+        <Button
+          variant={active ? 'ghost' : 'gold'}
+          size="md"
+          block
+          onClick={() => dispatch({ type: 'SET_ACTIVE_RELIC', id: active ? null : def.id })}
+        >
+          {active ? 'DETACH' : 'ATTUNE'}
+        </Button>
       </div>
     </div>
   );
