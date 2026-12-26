@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { ENEMIES } from '../src/data/definitions';
 import { WORLD_TWO_FIRST_LEVEL } from '../src/game/state';
 import { enemyHpFor } from '../src/game/stats';
 import { GUIDE_ALL_SEEN, freshGame, openTab, patchState } from './helpers';
@@ -11,7 +12,7 @@ import { GUIDE_ALL_SEEN, freshGame, openTab, patchState } from './helpers';
  *
  * Each file is 1080x1920 (a 405x720 CSS viewport at 8/3 device pixels). Every shot starts from
  * the same seeded mid-game save. STORE_SHOTS_DIR writes somewhere else for a dry run. Look at
- * the pictures afterwards: nothing here checks that the layout still reads well.
+ * the pictures afterwards: only the fight shots check that damage numbers stay clear of the UI.
  */
 const OUT = process.env.STORE_SHOTS_DIR || 'production/screenshots';
 
@@ -159,7 +160,7 @@ async function shot(page: Page, name: string) {
 
 /**
  * A constructed fight frame: the game clock held so auto-attack never lands, two crits beside the
- * target frame (the older one fading), and every animation paused just after the second.
+ * target frame, and every animation paused just after the second.
  */
 async function fightShot(
   page: Page,
@@ -196,7 +197,45 @@ async function fightShot(
     }
   });
   await expect(page.getByTestId('combat-arena').getByText(/^CRIT [\d.]+K$/)).toHaveCount(2);
+  expect(await page.evaluate(covered, ENEMIES[fight.enemy].displayName)).toEqual([]);
   await shot(page, name);
+}
+
+/**
+ * What the visible damage numbers cover, which must be nothing: each other, the arena's fixed
+ * parts and the core of the sprite (the middle 30% of its image; a tendril behind one is fine).
+ */
+function covered(name: string) {
+  const arena = document.querySelector('[data-testid="combat-arena"]')!;
+  const spans = [...arena.querySelectorAll('span')];
+  const chips = [...arena.querySelectorAll('span.h-6')]; // companion, relic, combo and crit
+  const corners = [...arena.querySelectorAll('span.w-4.h-4')]; // the target frame
+  const track = arena.querySelector('[aria-label^="Stage "]');
+  const plate = spans.find((el) => el.textContent === name);
+  const hpRow = spans.find((el) => /^(boss )?hp$/i.test(el.textContent ?? ''))?.parentElement;
+  const sprite = arena.querySelector(`img[alt="${name}"]`)?.getBoundingClientRect();
+  if (!track || !plate || !hpRow || !sprite || chips.length !== 4 || corners.length !== 4) {
+    return ['the arena no longer has the parts this check expects'];
+  }
+  type Box = { left: number; right: number; top: number; bottom: number };
+  const apart = (a: Box, b: Box) => a.right < b.left || b.right < a.left || a.bottom < b.top || b.bottom < a.top;
+  const fixed = [track, plate, hpRow, ...chips, ...corners].map((el) => el.getBoundingClientRect());
+  const core = {
+    left: sprite.left + sprite.width * 0.35,
+    right: sprite.right - sprite.width * 0.35,
+    top: sprite.top + sprite.height * 0.35,
+    bottom: sprite.bottom - sprite.height * 0.35,
+  };
+  const numbers = [...arena.querySelectorAll('.anim-damage')].filter((n) => Number(getComputedStyle(n).opacity) > 0.04);
+  const boxes = numbers.map((n) => n.getBoundingClientRect());
+  return numbers.flatMap((n, i) => {
+    const r = boxes[i];
+    // Against the sprite only the glyphs count: the line box less its leading.
+    const lead = Math.max(0, (r.height - parseFloat(getComputedStyle(n).fontSize)) / 2);
+    const glyphs = { left: r.left, right: r.right, top: r.top + lead, bottom: r.bottom - lead };
+    const clear = apart(glyphs, core) && fixed.every((o) => apart(r, o)) && boxes.every((b, j) => i === j || apart(r, b));
+    return clear ? [] : [`${n.textContent} covers the sprite, the UI or another number`];
+  });
 }
 
 /** Scrolls the panel's own scroller so `target` sits `gap` CSS px below its top edge. */
