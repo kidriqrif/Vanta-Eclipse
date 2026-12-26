@@ -1,4 +1,5 @@
-import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import {
   AdMob,
   AdmobConsentStatus,
@@ -7,7 +8,6 @@ import {
   BannerAdSize,
   RewardAdPluginEvents,
 } from '@capacitor-community/admob';
-import type { PluginListenerHandle } from '@capacitor/core';
 import { ADMOB } from '../config/monetization';
 
 export type RewardedOutcome = 'rewarded' | 'dismissed' | 'failed' | 'unavailable' | 'busy';
@@ -18,14 +18,17 @@ const BANNER_RETRY_MIN_MS = 30_000;
 const BANNER_RETRY_MAX_MS = 5 * 60_000;
 /** Used until AdMob reports the real adaptive-banner height. */
 const BANNER_FALLBACK_HEIGHT = 50;
-/** How long a rewarded ad may take to appear before the offer gives up. */
+/** How long a rewarded ad may take to load and appear before the offer gives up. */
 const REWARDED_START_TIMEOUT_MS = 60_000;
+/** The game is back in front this long and AdMob still has not said the ad closed: it is over. */
+const REWARDED_RETURN_GRACE_MS = 3000;
 
 /**
  * AdMob, wrapped so the game never talks to the plugin directly.
  *
- * Order on Android: initialize → UMP consent (shows Google's form where the law requires it)
- * → only then request ads. Every offer is opt-in and rewarded; nothing is interstitial.
+ * Order on Android: UMP consent (shows Google's form where the law requires it) → initialize, only
+ * if consent allows ads, because the SDK may preload ads as it starts → request ads. Every
+ * offer is opt-in and rewarded; nothing is interstitial.
  * On the web there is no ad network: offers are unavailable, except that a dev build
  * (npm run dev) simulates a watch so the flows can be tested in a browser.
  */
@@ -34,6 +37,8 @@ class AdsService {
   /** True once consent has been answered (even if it denied ads); a failed start-up stays false and is retried. */
   private ready = false;
   private listenersAdded = false;
+  private sdkStarted = false;
+  /** Consent allows ads and the SDK is running. */
   private canRequestAds = false;
   private privacyOptionsRequired = false;
   private rewardedBusy = false;
@@ -79,7 +84,7 @@ class AdsService {
     if (this.ready || !this.isNative) return Promise.resolve();
     if (!this.initPromise) {
       this.initPromise = this.doInit().finally(() => {
-        if (!this.ready) this.initPromise = null;
+        this.initPromise = null;
       });
     }
     return this.initPromise;
@@ -104,16 +109,14 @@ class AdsService {
           this.scheduleBannerRetry();
         });
       }
-      await AdMob.initialize({ initializeForTesting: ADMOB.isTesting });
       const info = await AdMob.requestConsentInfo();
       let canRequest = info.canRequestAds;
       if (!canRequest && info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
-        const after = await AdMob.showConsentForm();
-        canRequest = after.canRequestAds;
+        canRequest = (await AdMob.showConsentForm()).canRequestAds;
       }
-      this.canRequestAds = canRequest;
       // The enum is not re-exported from the package root; its value is the string 'REQUIRED'.
       this.privacyOptionsRequired = String(info.privacyOptionsRequirementStatus) === 'REQUIRED';
+      await this.applyConsent(canRequest);
       this.ready = true;
     } catch (err) {
       console.warn('AdMob start-up failed; it will be retried', err);
@@ -123,13 +126,21 @@ class AdsService {
     if (this.ready && this.bannerWanted) void this.showBanner();
   }
 
+  /** Starts the SDK the first time consent allows ads: at launch, or later from the privacy options. */
+  private async applyConsent(canRequest: boolean) {
+    if (canRequest && !this.sdkStarted) {
+      await AdMob.initialize({ initializeForTesting: ADMOB.isTesting });
+      this.sdkStarted = true;
+    }
+    this.canRequestAds = canRequest;
+  }
+
   /** Lets the player revisit their consent choice (required by UMP where it applies). */
   async showPrivacyOptions(): Promise<void> {
     if (!this.isNative) return;
     try {
       await AdMob.showPrivacyOptionsForm();
-      const info = await AdMob.requestConsentInfo();
-      this.canRequestAds = info.canRequestAds;
+      await this.applyConsent((await AdMob.requestConsentInfo()).canRequestAds);
       this.notify();
       if (this.canRequestAds && this.bannerWanted) void this.showBanner();
     } catch (err) {
@@ -218,35 +229,46 @@ class AdsService {
     this.rewardedBusy = true;
     const handles: Promise<PluginListenerHandle>[] = [];
     try {
-      await AdMob.prepareRewardVideoAd({ adId: ADMOB.rewardedAdUnitId, isTesting: ADMOB.isTesting });
       return await new Promise<RewardedOutcome>((resolve) => {
         let rewarded = false;
+        let shown = false;
         let settled = false;
-        // Guards only against a show that never starts. Once the ad is on screen the player may
-        // leave to the store and come back minutes later; Dismissed or FailedToShow ends it then.
-        const watchdog = setTimeout(() => settle(rewarded ? 'rewarded' : 'failed'), REWARDED_START_TIMEOUT_MS);
-        const settle = (o: RewardedOutcome) => {
-          if (settled) return;
+        const settle = (otherwise: 'dismissed' | 'failed') => {
           settled = true;
           clearTimeout(watchdog);
-          resolve(o);
+          resolve(rewarded ? 'rewarded' : otherwise);
         };
-        handles.push(AdMob.addListener(RewardAdPluginEvents.Showed, () => clearTimeout(watchdog)));
-        handles.push(AdMob.addListener(RewardAdPluginEvents.Rewarded, () => (rewarded = true)));
+        // Guards only against an ad that never starts. Once it is on screen the player may leave to
+        // the store and come back minutes later; the listeners below end it then.
+        const watchdog = setTimeout(() => settle('failed'), REWARDED_START_TIMEOUT_MS);
         handles.push(
-          AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
-            // The reward event can land just after the dismiss on some devices.
-            setTimeout(() => settle(rewarded ? 'rewarded' : 'dismissed'), 400);
+          AdMob.addListener(RewardAdPluginEvents.Showed, () => {
+            shown = true;
+            clearTimeout(watchdog);
+          }),
+          AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+            rewarded = true;
+          }),
+          // The reward event can land just after the dismiss on some devices.
+          AdMob.addListener(RewardAdPluginEvents.Dismissed, () => void setTimeout(() => settle('dismissed'), 400)),
+          AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => settle('failed')),
+          // The ad sits above the game's activity, so the game resumes only once the ad is gone. Android
+          // can close it with no Dismissed event (the game reopened from its icon, singleTask).
+          CapApp.addListener('resume', () => {
+            if (shown) setTimeout(() => settle('dismissed'), REWARDED_RETURN_GRACE_MS);
           }),
         );
-        handles.push(AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => settle('failed')));
-        AdMob.showRewardVideoAd()
-          .then(() => (rewarded = true))
-          .catch(() => settle(rewarded ? 'rewarded' : 'failed'));
+        AdMob.prepareRewardVideoAd({ adId: ADMOB.rewardedAdUnitId, isTesting: ADMOB.isTesting })
+          .then(async () => {
+            if (settled) return; // loaded after the offer gave up: never show it
+            await AdMob.showRewardVideoAd(); // resolves with the reward
+            rewarded = true;
+          })
+          .catch((err) => {
+            console.warn('Rewarded ad failed', err);
+            settle('failed');
+          });
       });
-    } catch (err) {
-      console.warn('Rewarded ad failed', err);
-      return 'failed';
     } finally {
       this.rewardedBusy = false;
       for (const h of handles) h.then((x) => x.remove()).catch(() => undefined);

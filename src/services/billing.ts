@@ -1,13 +1,8 @@
 import { Capacitor } from '@capacitor/core';
+import type { Transaction } from '@capgo/native-purchases';
 import { PRODUCTS } from '../data/definitions';
+import type { ShopProductDefinition } from '../types/game';
 import { BILLING_ENABLED } from '../config/monetization';
-
-export interface StoreProduct {
-  /** Our product id (remove_ads, starter_pack, shards_small). */
-  id: string;
-  /** Localized price string straight from Google Play, e.g. "RM 12.90". */
-  price: string;
-}
 
 /** A purchase Google Play reports as paid, which the game must grant and then finalize. */
 export interface PaidPurchase {
@@ -28,7 +23,16 @@ export type PurchaseOutcome =
 
 const PENDING_MESSAGE = 'Payment is pending. Your item arrives automatically once Google confirms it.';
 
-const PURCHASED = '1';
+/** Play's state for a payment that went through; anything else is still pending. */
+const isPaid = (tx: Transaction) => tx.purchaseState === undefined || String(tx.purchaseState) === '1';
+
+const toPaidPurchase = (def: ShopProductDefinition, tx: Transaction, purchaseToken: string): PaidPurchase => ({
+  productId: def.id,
+  transactionId: tx.transactionId || purchaseToken,
+  purchaseToken,
+  consumable: def.consumable,
+  acknowledged: tx.isAcknowledged === true,
+});
 
 /**
  * Google Play Billing behind one switch (`BILLING_ENABLED` in src/config/monetization.ts).
@@ -39,7 +43,7 @@ const PURCHASED = '1';
  * Order of operations, so a crash can never lose or duplicate a purchase:
  *   1. Google confirms the purchase.
  *   2. The game grants it (idempotent per transaction id) and saves.
- *   3. Only then is it acknowledged (entitlements) or consumed (shard packs).
+ *   3. Only then is it consumed (shard packs, once the save is written) or acknowledged (entitlements).
  * A purchase that cleared later (pending payment) or was never finalized shows up in
  * `reconcile()` on the next launch and goes through steps 2–3 then. Google refunds anything
  * left unacknowledged for three days.
@@ -47,9 +51,9 @@ const PURCHASED = '1';
  * There is no server-side receipt validation (the game has no server).
  */
 class BillingService {
-  private products = new Map<string, StoreProduct>();
+  /** Localized prices straight from Google Play (e.g. "RM 12.90"), by our product id. Empty until Play answers. */
+  private prices = new Map<string, string>();
   private loaded: Promise<void> | null = null;
-  private available = false;
   /** Set when start-up failed for a reason that may pass (offline); the next init() retries. */
   private failed = false;
   private listeners = new Set<() => void>();
@@ -64,11 +68,11 @@ class BillingService {
   }
 
   isAvailable(): boolean {
-    return this.available;
+    return this.prices.size > 0;
   }
 
-  getProduct(id: string): StoreProduct | undefined {
-    return this.products.get(id);
+  priceOf(id: string): string | undefined {
+    return this.prices.get(id);
   }
 
   init(): Promise<void> {
@@ -100,13 +104,11 @@ class BillingService {
       });
       for (const sp of products) {
         const def = PRODUCTS.find((p) => p.storeId === sp.identifier);
-        if (def) this.products.set(def.id, { id: def.id, price: sp.priceString });
+        if (def) this.prices.set(def.id, sp.priceString);
       }
-      this.available = this.products.size > 0;
-      if (!this.available) this.failed = true;
+      this.failed = !this.isAvailable();
     } catch (err) {
       console.warn('Billing unavailable; it will be retried', err);
-      this.available = false;
       this.failed = true;
     }
     this.notify();
@@ -115,7 +117,7 @@ class BillingService {
   async purchase(productId: string): Promise<PurchaseOutcome> {
     await this.init();
     const def = PRODUCTS.find((p) => p.id === productId);
-    if (!this.available || !def || !this.products.has(productId)) return { status: 'unavailable' };
+    if (!def || !this.prices.has(productId)) return { status: 'unavailable' };
     try {
       const { NativePurchases, PURCHASE_TYPE } = await this.plugin();
       const tx = await NativePurchases.purchaseProduct({
@@ -124,20 +126,9 @@ class BillingService {
         isConsumable: false,
         autoAcknowledgePurchases: false,
       });
-      if (tx.purchaseState !== undefined && String(tx.purchaseState) !== PURCHASED) {
-        return { status: 'failed', message: PENDING_MESSAGE };
-      }
+      if (!isPaid(tx)) return { status: 'failed', message: PENDING_MESSAGE };
       if (!tx.purchaseToken) return { status: 'failed', message: 'Google Play did not return a purchase token.' };
-      return {
-        status: 'purchased',
-        purchase: {
-          productId: def.id,
-          transactionId: tx.transactionId || tx.purchaseToken,
-          purchaseToken: tx.purchaseToken,
-          consumable: def.consumable,
-          acknowledged: tx.isAcknowledged === true,
-        },
-      };
+      return { status: 'purchased', purchase: toPaidPurchase(def, tx, tx.purchaseToken) };
     } catch (err) {
       // The plugin puts Play's response code in err.code (USER_CANCELED, ITEM_ALREADY_OWNED, ...).
       const message = err instanceof Error ? err.message : String(err);
@@ -157,26 +148,18 @@ class BillingService {
   async reconcile(): Promise<PaidPurchase[]> {
     await this.init();
     if (this.failed) throw new Error('Google Play could not be reached');
-    if (!this.available) return [];
+    if (!this.isAvailable()) return [];
     const { NativePurchases, PURCHASE_TYPE } = await this.plugin();
     const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP });
     const out: PaidPurchase[] = [];
     for (const p of purchases) {
-      if (p.purchaseState !== undefined && String(p.purchaseState) !== PURCHASED) continue;
       const def = PRODUCTS.find((d) => d.storeId === p.productIdentifier);
-      if (!def || !p.purchaseToken) continue;
-      out.push({
-        productId: def.id,
-        transactionId: p.transactionId || p.purchaseToken,
-        purchaseToken: p.purchaseToken,
-        consumable: def.consumable,
-        acknowledged: p.isAcknowledged === true,
-      });
+      if (def && p.purchaseToken && isPaid(p)) out.push(toPaidPurchase(def, p, p.purchaseToken));
     }
     return out;
   }
 
-  /** Step 3: call only after the purchase has been granted and saved. */
+  /** Step 3: call only after the purchase has been granted, and a consumable only once that is saved. */
   async finalize(p: PaidPurchase): Promise<void> {
     try {
       const { NativePurchases } = await this.plugin();

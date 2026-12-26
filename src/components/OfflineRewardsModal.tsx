@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, Info, Loader2, Moon, Play, Zap } from 'lucide-react';
 import { SKILLS } from '../data/definitions';
 import { BASE_OFFLINE_CAP_HOURS } from '../game/offline';
@@ -7,6 +7,7 @@ import { skillStat } from '../game/stats';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { useArcadeOverlayOpen } from '../hooks/useArcadeOverlay';
 import { useAdOffer } from '../hooks/useMonetization';
+import { useMountedRef } from '../hooks/useMountedRef';
 import { formatDuration, formatNumber } from '../utils/numberFormat';
 import { Button, Modal } from './ui';
 
@@ -17,18 +18,19 @@ const selectSlumberMaxed = (s: GameState) =>
   !LONG_SLUMBER || (s.skills[LONG_SLUMBER.id] || 0) >= LONG_SLUMBER.maxLevel;
 
 /** Mounted only while a reward is pending, so the ad offer is only watched while it can matter. */
-const OfflineBody: React.FC<{ pending: PendingOffline; onDismiss: () => void }> = ({ pending, onDismiss }) => {
+const OfflineReport: React.FC<{ pending: PendingOffline }> = ({ pending }) => {
+  const dispatch = useDispatch();
   const offer = useAdOffer('offline_double');
   const capHours = useGameState(selectCapHours);
   const slumberMaxed = useGameState(selectSlumberMaxed);
   const [failed, setFailed] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const mounted = useMountedRef();
+
+  // The double needs this report, so nothing closes it while the video loads or plays. Android back
+  // is still caught here, or it would reach the screen underneath.
+  const dismiss = () => {
+    if (!offer.busy) dispatch({ type: 'DISMISS_OFFLINE' });
+  };
 
   const double = async () => {
     setFailed(false);
@@ -83,7 +85,7 @@ const OfflineBody: React.FC<{ pending: PendingOffline; onDismiss: () => void }> 
   // Otherwise ads cannot be shown on this device: no offer, nothing to explain.
 
   return (
-    <>
+    <Modal open onClose={dismiss} title="Welcome back" icon={<Moon size={14} className="text-neon" aria-hidden />}>
       <p className="text-[11px] font-tech text-dim text-center leading-tight">Your hero kept fighting while you were away.</p>
 
       <div className="bg-panel2 border border-line p-3 flex flex-col items-center gap-0.5">
@@ -109,31 +111,21 @@ const OfflineBody: React.FC<{ pending: PendingOffline; onDismiss: () => void }> 
         </p>
       )}
 
-      <Button variant="primary" size="lg" block onClick={onDismiss}>
+      <Button variant="primary" size="lg" block disabled={offer.busy} onClick={dismiss}>
         OK
       </Button>
-    </>
+    </Modal>
   );
 };
 
 /**
  * "Welcome back": the reducer has already granted the offline essence (APPLY_OFFLINE), so this
- * only reports it and offers the optional double. It can always be dismissed in one tap.
+ * only reports it and offers the optional double. One tap dismisses it, except during the video.
  */
 export const OfflineRewardsModal: React.FC = () => {
   const pending = useGameState((s) => s.ui.pendingOffline);
   // The reward is already granted; the modal just waits until no minigame covers the screen.
   const runOpen = useGameState((s) => s.ui.activeRun !== null);
   const arcadeOpen = useArcadeOverlayOpen();
-  const inRun = runOpen || arcadeOpen;
-  const dispatch = useDispatch();
-  const dismiss = useCallback(() => {
-    dispatch({ type: 'DISMISS_OFFLINE' });
-  }, [dispatch]);
-
-  return (
-    <Modal open={!!pending && !inRun} onClose={dismiss} title="Welcome back" icon={<Moon size={14} className="text-neon" aria-hidden />}>
-      {pending && <OfflineBody pending={pending} onDismiss={dismiss} />}
-    </Modal>
-  );
+  return pending && !runOpen && !arcadeOpen ? <OfflineReport pending={pending} /> : null;
 };

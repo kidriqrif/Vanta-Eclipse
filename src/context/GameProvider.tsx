@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import type { FxEvent } from '../game/actions';
-import { deserialize, loadGame, localStorageAdapter, SAVE_KEY, BACKUP_KEY, serialize, writeSave } from '../game/save';
+import { BACKUP_KEY, SAVE_KEY, deserialize, keepDeviceShop, loadGame, localStorageAdapter, serialize, writeSave } from '../game/save';
 import { createInitialState, type GameState } from '../game/state';
 import { withFreshEnemy } from '../game/reducer';
 import { createGameStore, type GameStore } from '../game/store';
@@ -11,7 +11,6 @@ import { runBackHandler } from '../hooks/useBackHandler';
 import { audio } from '../services/audio';
 import { impact } from '../services/haptics';
 import { ads } from '../services/ads';
-import { billing } from '../services/billing';
 import { syncPurchases } from '../hooks/useMonetization';
 
 const TICK_MS = 100;
@@ -30,14 +29,40 @@ function newTabId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function createStore(): GameStore {
+interface Session {
+  store: GameStore;
+  tabId: string;
+  /** The owner id this page expects in storage: its own, or whatever was there if its claim could not be written. */
+  owner: string | null;
+  /** A toast from the provider itself, shown like the reducer's. */
+  warn: (text: string) => void;
+}
+
+function createSession(): Session {
   const now = Date.now();
   const loaded = loadGame(localStorageAdapter, now, Math.random);
-  const store = createGameStore(loaded.state, { now: Date.now, rng: Math.random });
+  const base = createGameStore(loaded.state, { now: Date.now, rng: Math.random });
+  const fxListeners = new Set<(fx: FxEvent) => void>();
+  const store: GameStore = {
+    ...base,
+    onFx: (l) => {
+      fxListeners.add(l);
+      const off = base.onFx(l);
+      return () => {
+        fxListeners.delete(l);
+        off();
+      };
+    },
+  };
   // Offline earnings are granted at load, before the player can act.
-  const away = (now - loaded.state.savedAt) / 1000;
-  store.dispatch({ type: 'APPLY_OFFLINE', secondsAway: away });
-  return store;
+  store.dispatch({ type: 'APPLY_OFFLINE', secondsAway: (now - loaded.state.savedAt) / 1000 });
+  const tabId = newTabId();
+  return {
+    store,
+    tabId,
+    owner: localStorageAdapter.set(OWNER_KEY, tabId) ? tabId : localStorageAdapter.get(OWNER_KEY),
+    warn: (text) => fxListeners.forEach((l) => l({ type: 'toast', text, tone: 'warn' })),
+  };
 }
 
 /**
@@ -46,14 +71,9 @@ function createStore(): GameStore {
  * reducer's side effects (sound, haptics). Screens read state through the hooks in useGame.ts.
  */
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const storeRef = useRef<GameStore | null>(null);
-  const tabId = useRef('');
-  if (!storeRef.current) {
-    storeRef.current = createStore();
-    tabId.current = newTabId();
-    localStorageAdapter.set(OWNER_KEY, tabId.current);
-  }
-  const store = storeRef.current;
+  const sessionRef = useRef<Session | null>(null);
+  const session = (sessionRef.current ??= createSession());
+  const { store } = session;
   const superseded = useRef(false);
   const [showSuperseded, setShowSuperseded] = useState(false);
 
@@ -61,67 +81,62 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   if (import.meta.env.DEV) (window as unknown as { __vanta?: GameStore }).__vanta = store;
 
   const dirty = useRef(false);
+  const saveFailed = useRef(false);
   const pausedAt = useRef<number | null>(null);
+
+  /** Another tab or window claimed the save: stop ticking and saving here. */
+  const supersede = useCallback(() => {
+    superseded.current = true;
+    pausedAt.current = Date.now();
+    audio.suspend();
+    setShowSuperseded(true);
+  }, []);
 
   const controls = useMemo<GameControls>(() => {
     const saveNow = () => {
-      if (superseded.current || localStorageAdapter.get(OWNER_KEY) !== tabId.current) {
-        superseded.current = true;
-        return;
+      if (superseded.current) return;
+      if (localStorageAdapter.get(OWNER_KEY) !== session.owner) return supersede();
+      // The claim at start-up could not be written, and no other tab has claimed since: claim now.
+      if (session.owner !== session.tabId && localStorageAdapter.set(OWNER_KEY, session.tabId)) session.owner = session.tabId;
+      const saved = session.owner === session.tabId && writeSave(localStorageAdapter, store.getState(), Date.now());
+      dirty.current = !saved; // a failed save is tried again by the autosave
+      if (saved) saveFailed.current = false;
+      else if (!saveFailed.current && pausedAt.current === null) {
+        // Told once per failure, and only while the player is there to read it.
+        saveFailed.current = true;
+        session.warn('Could not save. Free up storage; the game keeps trying.');
       }
-      writeSave(localStorageAdapter, store.getState(), Date.now());
-      dirty.current = false;
     };
-    /**
-     * Purchases and today's ad counts belong to this device and this Google account, never to
-     * a pasted or reset save: keep them, then ask Play for anything owned.
-     */
-    const keepDeviceShop = (next: GameState): GameState => {
-      const cur = store.getState().shop;
-      return {
-        ...next,
-        shop: {
-          ...next.shop,
-          entitlements: cur.entitlements,
-          processedTransactions: cur.processedTransactions,
-          adWatches: cur.adWatches,
-        },
-      };
+    /** Swaps in an imported or new game, keeps this device's purchases, then asks Play for anything owned. */
+    const replaceGame = (next: GameState) => {
+      store.replace(keepDeviceShop(next, store.getState().shop));
+      saveNow();
+      void syncPurchases(store.dispatch).catch(() => undefined);
     };
-    const resync = () => void syncPurchases(store.dispatch).catch(() => undefined);
     return {
       saveNow,
       exportSave: () => serialize(store.getState(), Date.now()),
       importSave: (raw) => {
         const parsed = deserialize(raw.trim(), Date.now(), Math.random);
         if (!parsed) return false;
-        store.replace(keepDeviceShop(parsed.state));
-        saveNow();
-        resync();
+        replaceGame(parsed.state);
         return true;
       },
       resetSave: () => {
         localStorageAdapter.remove(SAVE_KEY);
         localStorageAdapter.remove(BACKUP_KEY);
-        store.replace(keepDeviceShop(withFreshEnemy(createInitialState(Date.now()), Math.random)));
-        saveNow();
-        resync();
+        replaceGame(withFreshEnemy(createInitialState(Date.now()), Math.random));
       },
     };
-  }, [store]);
+  }, [session, store, supersede]);
 
-  // Another tab or window claimed the save: stop ticking and saving here.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== OWNER_KEY || e.newValue === tabId.current) return;
-      superseded.current = true;
-      pausedAt.current = Date.now();
-      audio.suspend();
-      setShowSuperseded(true);
+      if (e.key === OWNER_KEY && e.newValue !== session.tabId) supersede();
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [session, supersede]);
 
   // Side effects requested by the reducer.
   useEffect(() => {
@@ -195,10 +210,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       void ads.init();
       if (Date.now() - lastPurchaseSync >= PURCHASE_SYNC_MIN_GAP_MS) {
         lastPurchaseSync = Date.now();
-        void billing
-          .init()
-          .then(() => (billing.isAvailable() ? syncPurchases(store.dispatch) : 0))
-          .catch((err) => console.warn('Purchase sync on resume failed', err));
+        void syncPurchases(store.dispatch).catch((err) => console.warn('Purchase sync on resume failed', err));
       }
     };
     const onVisibility = () => (document.hidden ? onPause() : onResume());
@@ -245,10 +257,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     void ads.init();
     // Picks up purchases that cleared while the app was closed, and re-grants entitlements
     // after a reinstall. Silent: the Settings button reports errors when the player asks.
-    void billing
-      .init()
-      .then(() => syncPurchases(store.dispatch))
-      .catch((err) => console.warn('Purchase sync failed; it is retried on resume', err));
+    void syncPurchases(store.dispatch).catch((err) => console.warn('Purchase sync failed; it is retried on resume', err));
   }, [store]);
 
   return (

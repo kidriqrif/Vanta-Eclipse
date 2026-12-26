@@ -1,5 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { BACKUP_KEY, LEGACY_TUTORIAL_KEY, PREMIGRATION_KEY, SAVE_KEY, deserialize, loadGame, serialize, type SaveStorage } from '../save';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  BACKUP_KEY,
+  LEGACY_TUTORIAL_KEY,
+  PREMIGRATION_KEY,
+  SAVE_KEY,
+  deserialize,
+  isPurchaseSaved,
+  keepDeviceShop,
+  loadGame,
+  localStorageAdapter,
+  serialize,
+  writeSave,
+  type SaveStorage,
+} from '../save';
 import { seededRng } from '../rng';
 import { localDateKey } from '../state';
 import { T0, harness, newGame } from './helpers';
@@ -11,6 +24,7 @@ function memoryStorage(initial: Record<string, string> = {}): SaveStorage & { da
     get: (k) => (k in data ? data[k] : null),
     set: (k, v) => {
       data[k] = v;
+      return true;
     },
     remove: (k) => {
       delete data[k];
@@ -141,5 +155,69 @@ describe('save migration and loading', () => {
   it('rejects garbage imports', () => {
     expect(deserialize('[]', T0, seededRng(1))).toBeNull();
     expect(deserialize('nope', T0, seededRng(1))).toBeNull();
+  });
+
+  it('refuses JSON that is not a save, with or without a version', () => {
+    for (const raw of ['{}', '{"version":2}', '{"name":"app","version":"1.4.0"}', '{"settings":{},"timestamp":1,"currencies":{"usd":1}}'])
+      expect(deserialize(raw, T0, seededRng(1)), raw).toBeNull();
+  });
+
+  it('still repairs a damaged save of either format', () => {
+    const v1 = deserialize(JSON.stringify({ enemyLevel: 12, currencies: 'broken' }), T0, seededRng(1))!;
+    expect(v1.migratedFromV1).toBe(true);
+    expect(v1.state.combat.level).toBe(12);
+    const v2 = deserialize(JSON.stringify({ version: 2, currencies: { essence: 7 }, combat: null }), T0, seededRng(1))!;
+    expect(v2.state.currencies.essence).toBe(7);
+    expect(v2.state.combat.level).toBe(1);
+  });
+
+  it('a stored non-save loads the backup and leaves it alone', () => {
+    const good = serialize(newGame((d) => { d.lifetimePeakLevel = 50; }), T0);
+    const storage = memoryStorage({ [SAVE_KEY]: '{}', [BACKUP_KEY]: good });
+    const r = loadGame(storage, T0, seededRng(1));
+    expect(r.source).toBe('backup');
+    expect(r.state.lifetimePeakLevel).toBe(50);
+    expect(storage.data[BACKUP_KEY]).toBe(good);
+  });
+});
+
+describe('writing', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reports whether the save was written', () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', { setItem });
+    expect(writeSave(localStorageAdapter, newGame(), T0)).toBe(true);
+    setItem.mockImplementation(() => { throw new Error('QuotaExceededError'); });
+    expect(writeSave(localStorageAdapter, newGame(), T0)).toBe(false);
+  });
+
+  it('a purchase counts as saved only once the stored save holds it', () => {
+    const h = harness(newGame());
+    const storage = memoryStorage();
+    expect(isPurchaseSaved(storage, 'GPA.1')).toBe(false);
+    writeSave(storage, h.state, T0);
+    h.dispatch({ type: 'PURCHASE_GRANTED', productId: 'shards_small', transactionId: 'GPA.1' });
+    expect(isPurchaseSaved(storage, 'GPA.1')).toBe(false);
+    writeSave(storage, h.state, T0);
+    expect(isPurchaseSaved(storage, 'GPA.1')).toBe(true);
+  });
+});
+
+describe('import and reset', () => {
+  it('keep the purchases of this device, with the Starter Pack trail but not its currency', () => {
+    const h = harness(newGame());
+    h.dispatch({ type: 'PURCHASE_GRANTED', productId: 'starter_pack', transactionId: 'GPA.2' });
+    const imported = newGame((d) => {
+      d.shop.entitlements = ['remove_ads'];
+      d.shop.ownedCosmetics = ['trail_void', 'trail_frost'];
+    });
+    const s = keepDeviceShop(imported, h.state.shop);
+    expect(s.shop.entitlements).toEqual(['starter_pack']);
+    expect(s.shop.processedTransactions).toEqual(['GPA.2']);
+    expect(s.shop.ownedCosmetics).toEqual(['trail_void', 'trail_frost', 'trail_ember']);
+    expect(s.currencies).toEqual(imported.currencies);
+    expect(s.arcade.tokens).toBe(imported.arcade.tokens);
+    expect(keepDeviceShop(imported, newGame().shop).shop.ownedCosmetics).not.toContain('trail_ember');
   });
 });

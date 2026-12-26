@@ -1,23 +1,34 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ADS } from '../data/definitions';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { isPurchaseSaved, localStorageAdapter } from '../game/save';
 import { selectAdOffer, selectHasRemovedAds } from '../game/selectors';
 import type { Action, ActionResult } from '../game/actions';
 import { ads } from '../services/ads';
-import { billing, type PurchaseOutcome } from '../services/billing';
+import { billing, type PaidPurchase, type PurchaseOutcome } from '../services/billing';
 import { useDispatch, useGameState, useToday, shallowEqual } from './useGame';
+import { useMountedRef } from './useMountedRef';
+
+type Dispatch = (a: Action) => ActionResult;
 
 /**
- * Grants every paid purchase Google Play holds that the save has not seen yet, then finalizes
- * each one (acknowledge or consume). Safe to run any number of times: grants are idempotent
- * per transaction. Returns how many purchases were newly granted; throws if Play is unreachable.
+ * Grants a paid purchase, then finalizes it. Play forgets a consumed pack, so one is consumed only
+ * once the stored save holds it (not after a failed write, nor in a tab that lost the save); until
+ * then Play keeps it for the next sync. An entitlement stays with Play, so it is acknowledged at
+ * once: Google refunds what is left unacknowledged.
  */
-export async function syncPurchases(dispatch: (a: Action) => ActionResult): Promise<number> {
-  const owned = await billing.reconcile();
+async function grantPurchase(dispatch: Dispatch, p: PaidPurchase): Promise<boolean> {
+  const { ok } = dispatch({ type: 'PURCHASE_GRANTED', productId: p.productId, transactionId: p.transactionId });
+  if (!p.consumable || isPurchaseSaved(localStorageAdapter, p.transactionId)) await billing.finalize(p);
+  return ok;
+}
+
+/**
+ * Grants every paid purchase Google Play holds that the save has not seen yet. Safe to run any
+ * number of times: grants are idempotent per transaction. Returns how many purchases were newly
+ * granted; throws if Play is unreachable.
+ */
+export async function syncPurchases(dispatch: Dispatch): Promise<number> {
   let granted = 0;
-  for (const p of owned) {
-    if (dispatch({ type: 'PURCHASE_GRANTED', productId: p.productId, transactionId: p.transactionId }).ok) granted++;
-    await billing.finalize(p);
-  }
+  for (const p of await billing.reconcile()) if (await grantPurchase(dispatch, p)) granted++;
   return granted;
 }
 
@@ -46,31 +57,21 @@ export function useAdOffer(placementId: string): AdOffer {
   useSyncExternalStore(subscribeAds, () => ads.canOfferRewarded());
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const mounted = useMountedRef();
 
-  const claim = useCallback(async () => {
+  const claim = async () => {
     if (busyRef.current || !offer.available) return false;
-    if (!ADS.some((a) => a.id === placementId)) return false;
     busyRef.current = true;
     setBusy(true);
     try {
-      if (!instant) {
-        const outcome = await ads.showRewarded();
-        if (outcome !== 'rewarded') return false;
-      }
+      if (!instant && (await ads.showRewarded()) !== 'rewarded') return false;
       // The reward is granted even if the screen that offered it closed during the video.
       return dispatch({ type: 'AD_REWARD', placementId }).ok;
     } finally {
       busyRef.current = false;
       if (mounted.current) setBusy(false);
     }
-  }, [dispatch, instant, offer.available, placementId]);
+  };
 
   return {
     remaining: offer.remaining,
@@ -92,29 +93,20 @@ export interface StoreState {
 export function useStore(): StoreState {
   const dispatch = useDispatch();
   const available = useSyncExternalStore(subscribeBilling, () => billing.isAvailable());
-  const buy = useCallback(
-    async (productId: string): Promise<PurchaseOutcome> => {
-      const outcome = await billing.purchase(productId);
-      if (outcome.status === 'purchased') {
-        const p = outcome.purchase;
-        // Grant (and save) first, finalize second — see src/services/billing.ts.
-        dispatch({ type: 'PURCHASE_GRANTED', productId: p.productId, transactionId: p.transactionId });
-        await billing.finalize(p);
-      } else if (outcome.status === 'owned') {
-        // Already bought on this Google account (e.g. a reinstall): restore it instead.
-        await syncPurchases(dispatch).catch(() => 0);
-      }
-      return outcome;
-    },
-    [dispatch],
-  );
-  return { available, priceOf: (id) => billing.getProduct(id)?.price, buy };
+  const buy = async (productId: string): Promise<PurchaseOutcome> => {
+    const outcome = await billing.purchase(productId);
+    if (outcome.status === 'purchased') await grantPurchase(dispatch, outcome.purchase);
+    // Already bought on this Google account (e.g. a reinstall): restore it instead.
+    else if (outcome.status === 'owned') await syncPurchases(dispatch).catch(() => 0);
+    return outcome;
+  };
+  return { available, priceOf: (id) => billing.priceOf(id), buy };
 }
 
 /** Re-reads purchases from Google Play and grants anything owned but missing. Throws if Play is unreachable. */
 export function useRestorePurchases(): () => Promise<number> {
   const dispatch = useDispatch();
-  return useCallback(() => syncPurchases(dispatch), [dispatch]);
+  return () => syncPurchases(dispatch);
 }
 
 export function useBannerHeight(): number {
