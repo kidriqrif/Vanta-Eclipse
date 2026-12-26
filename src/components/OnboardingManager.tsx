@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bot,
   BookOpen,
@@ -26,7 +26,7 @@ import { Button, Modal } from './ui';
 /** A dismiss within this long of a tip appearing is ignored, so a double tap on whatever was under it never skips it unread. */
 const ARM_MS = 650;
 /** The quiet time after a tip before the next one may show, so tips never arrive as a wall. */
-export const GUIDE_GAP_MS = 6000;
+const GUIDE_GAP_MS = 6000;
 /** The Eclipse flash lets taps through; no tip starts until it has played. */
 const ECLIPSE_FLASH_MS = 2600;
 
@@ -54,7 +54,6 @@ const ICONS: Record<string, LucideIcon> = {
 const selectPendingId = (s: GameState) => nextGuideStep(s)?.id ?? null;
 /** A game dialog is up (offline report, world unlock, a run): an open tip steps aside for it. */
 const selectDialogUp = (s: GameState) => s.ui.pendingOffline !== null || s.ui.worldUnlockModal !== null || s.ui.activeRun !== null;
-const selectEclipseAt = (s: GameState) => s.ui.eclipseAt;
 
 /**
  * The guide's tips, one at a time, each when the player first meets what it teaches (src/game/guide.ts).
@@ -67,7 +66,7 @@ export const OnboardingManager: React.FC<{ onOpenTab: (tab: GuideTab) => void; p
   const pendingId = useGameState(selectPendingId);
   const stateBlocked = useGameState(isGuideBlocked);
   const dialogState = useGameState(selectDialogUp);
-  const eclipseAt = useGameState(selectEclipseAt);
+  const eclipseAt = useGameState((s) => s.ui.eclipseAt);
   const arcadeOpen = useArcadeOverlayOpen();
   const blocked = stateBlocked || arcadeOpen || paused;
   const dialogUp = dialogState || arcadeOpen;
@@ -95,7 +94,7 @@ export const OnboardingManager: React.FC<{ onOpenTab: (tab: GuideTab) => void; p
   }, [shownId, pendingId, blocked, restUntil, wake]);
 
   // A tip marked seen some other way (a loaded save, a replay) closes instead of lingering.
-  const shownSeen = useGameState(useCallback((s: GameState) => (shownId ? !!s.tutorialsSeen[shownId] : false), [shownId]));
+  const shownSeen = useGameState((s) => (shownId ? !!s.tutorialsSeen[shownId] : false));
   useEffect(() => {
     if (shownSeen) setShownId(null);
   }, [shownSeen]);
@@ -128,7 +127,7 @@ export const OnboardingManager: React.FC<{ onOpenTab: (tab: GuideTab) => void; p
   };
   const Icon = ICONS[step.id] ?? Sparkles;
   const tab = step.tab;
-  const where = tab && MORE_TABS.includes(tab) ? `${TAB_LABEL[tab]} (MORE)` : tab ? TAB_LABEL[tab] : '';
+  const where = tab && `${TAB_LABEL[tab]}${MORE_TABS.includes(tab) ? ' (MORE)' : ''}`;
 
   return (
     <Modal open onClose={() => finish()} title={step.title} icon={<Icon size={16} className="text-neon" aria-hidden />}>
@@ -144,20 +143,16 @@ export const OnboardingManager: React.FC<{ onOpenTab: (tab: GuideTab) => void; p
           ))}
         </div>
       </div>
-      {tab ? (
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
+        {tab && (
           <Button variant="solid" size="lg" block disabled={!armed} onClick={() => finish(tab)}>
             OPEN {where}
           </Button>
-          <Button variant="ghost" size="md" block disabled={!armed} onClick={() => finish()}>
-            GOT IT
-          </Button>
-        </div>
-      ) : (
-        <Button variant="solid" size="lg" block disabled={!armed} onClick={() => finish()}>
+        )}
+        <Button variant={tab ? 'ghost' : 'solid'} size={tab ? 'md' : 'lg'} block disabled={!armed} onClick={() => finish()}>
           GOT IT
         </Button>
-      )}
+      </div>
       <p className="text-[10px] font-tech text-dim text-center">Read any tip again in Settings → GUIDE.</p>
     </Modal>
   );

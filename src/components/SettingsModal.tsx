@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   BarChart2,
   BookOpen,
@@ -23,6 +23,7 @@ import { GUIDE, TAB_HELP, TAB_LABEL, reachedGuideSteps, type GuideTab } from '..
 import type { GameState } from '../game/state';
 import { shallowEqual, useControls, useDispatch, useGameState } from '../hooks/useGame';
 import { usePrivacyOptionsRequired, useRestorePurchases, useStore } from '../hooks/useMonetization';
+import { useMountedRef } from '../hooks/useMountedRef';
 import { ads } from '../services/ads';
 import { audio } from '../services/audio';
 import type { GameSettings } from '../types/game';
@@ -33,17 +34,6 @@ const PRIVACY_URL = 'https://kidriqrif.github.io/Vanta-Eclipse/privacy-policy.ht
 
 type Tab = 'SETTINGS' | 'GUIDE' | 'STATS';
 type Message = { text: string; tone: 'ok' | 'warn' };
-
-function useMountedRef() {
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  return mounted;
-}
 
 const Section: React.FC<{ title: string; icon: React.ReactNode; danger?: boolean; children: React.ReactNode }> = ({
   title,
@@ -66,21 +56,17 @@ const Hint: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-[10px] font-tech text-dim leading-tight">{children}</p>
 );
 
-const StatusLine: React.FC<{ message: Message | null }> = ({ message }) =>
-  message ? (
-    <p
-      role="status"
-      aria-live="polite"
-      className={`text-[10px] font-tech leading-tight flex items-start gap-1 ${message.tone === 'warn' ? 'text-gold' : 'text-toxic'}`}
-    >
-      {message.tone === 'warn' ? (
-        <Info size={11} className="shrink-0 mt-px" aria-hidden />
-      ) : (
-        <Check size={11} className="shrink-0 mt-px" aria-hidden />
-      )}
+const StatusLine: React.FC<{ message: Message | null }> = ({ message }) => {
+  if (!message) return null;
+  const warn = message.tone === 'warn';
+  const Icon = warn ? Info : Check;
+  return (
+    <p role="status" aria-live="polite" className={`text-[10px] font-tech leading-tight flex items-start gap-1 ${warn ? 'text-gold' : 'text-toxic'}`}>
+      <Icon size={11} className="shrink-0 mt-px" aria-hidden />
       {message.text}
     </p>
-  ) : null;
+  );
+};
 
 // ---------------------------------------------------------------- audio & feedback
 
@@ -220,16 +206,12 @@ const AudioSection: React.FC = () => {
 
 const PrivacySection: React.FC = () => {
   const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
   const mounted = useMountedRef();
   const open = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
     setBusy(true);
     try {
       await ads.showPrivacyOptions();
     } finally {
-      busyRef.current = false;
       if (mounted.current) setBusy(false);
     }
   };
@@ -248,12 +230,9 @@ const PurchasesSection: React.FC = () => {
   const restorePurchases = useRestorePurchases();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  const busyRef = useRef(false);
   const mounted = useMountedRef();
 
   const restore = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
     setBusy(true);
     setMessage(null);
     let next: Message;
@@ -265,8 +244,6 @@ const PurchasesSection: React.FC = () => {
           : { text: 'Nothing to restore', tone: 'warn' };
     } catch {
       next = { text: 'Could not reach Google Play. Please try again later.', tone: 'warn' };
-    } finally {
-      busyRef.current = false;
     }
     if (!mounted.current) return;
     setBusy(false);
@@ -294,17 +271,17 @@ const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [importText, setImportText] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
   const importId = useId();
+  const saveBox = 'w-full bg-void border border-line text-[10px] font-mono-code text-ink p-1.5 break-all resize-none select-text outline-none focus:border-neon';
 
   const exportSave = async () => {
     const text = controls.exportSave();
     let copied = false;
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      }
+      // Throws too when there is no clipboard at all.
+      await navigator.clipboard.writeText(text);
+      copied = true;
     } catch {
-      copied = false;
+      // Fall through to the copy-by-hand box.
     }
     if (!mounted.current) return;
     if (copied) {
@@ -312,13 +289,12 @@ const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       setMessage({ text: 'Save copied to the clipboard. Paste it somewhere safe.', tone: 'ok' });
     } else {
       setManualExport(text);
-      setMessage({ text: 'Could not copy automatically. Select the text below and copy it.', tone: 'warn' });
+      setMessage({ text: 'Could not copy automatically. Select the text under EXPORT SAVE and copy it.', tone: 'warn' });
     }
   };
 
   const importSave = () => {
-    const ok = controls.importSave(importText);
-    if (ok) {
+    if (controls.importSave(importText)) {
       setImportText('');
       setManualExport(null);
       setMessage({ text: 'Save loaded.', tone: 'ok' });
@@ -341,7 +317,7 @@ const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             rows={3}
             aria-label="Your save. Select all and copy it."
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full bg-void border border-line text-[10px] font-mono-code text-ink p-1.5 break-all resize-none select-text outline-none focus:border-neon"
+            className={saveBox}
           />
         )}
 
@@ -357,7 +333,7 @@ const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           autoCapitalize="off"
           autoCorrect="off"
           onChange={(e) => setImportText(e.target.value)}
-          className="w-full bg-void border border-line text-[10px] font-mono-code text-ink p-1.5 break-all resize-none select-text outline-none placeholder:text-faint focus:border-neon"
+          className={`${saveBox} placeholder:text-faint`}
         />
         <TwoTapButton
           size="md"
