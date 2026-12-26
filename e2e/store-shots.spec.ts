@@ -117,19 +117,21 @@ const QUEST_PATCH = `
     sequence_echo: 9, rune_sweeper: 71 };
 `;
 
+/** The mid-game save, its quests and its Arcade, as a state patch. */
+const savePatch = () => `Object.assign(s, ${JSON.stringify(midGame(Date.now()))}); ${QUEST_PATCH}`;
+
 /**
- * A fresh game with the mid-game save on top. `damageNumbers: false` is the real Settings
- * toggle; the panel shots use it so a half-faded auto-attack number never sits on the enemy.
+ * A fresh game with the mid-game save on top. Damage numbers (the real Settings toggle) are off,
+ * so a half-faded auto-attack number never sits on the enemy; only the fight shots turn them on.
  * `window.__roll` pins Math.random: 0 makes a tap crit, 0.999 keeps a shuffle in order.
  */
-async function seed(page: Page, damageNumbers: boolean) {
+async function seed(page: Page) {
   await page.addInitScript(() => {
     const random = Math.random;
     Math.random = () => (window as unknown as { __roll?: number }).__roll ?? random();
   });
   await freshGame(page);
-  const save = JSON.stringify(midGame(Date.now()));
-  await patchState(page, `Object.assign(s, ${save}); ${QUEST_PATCH} s.settings.damageNumbers = ${damageNumbers};`);
+  await patchState(page, `${savePatch()} s.settings.damageNumbers = false;`);
 }
 
 /**
@@ -172,6 +174,8 @@ async function fightShot(
     game.__vanta.dispatch = (a) => (a.type === 'TICK' ? { ok: true } : dispatch(a));
     game.__roll = 0;
   });
+  // Seeded again now the clock is held: what auto-attack earned or dropped since is not shown.
+  await patchState(page, `${savePatch()} s.settings.damageNumbers = true;`);
   for (const [i, [x, y]] of taps.entries()) {
     await setFight(page, fight.level, fight.enemy, { boss: fight.boss, combo: fight.combo + i });
     await page.waitForTimeout(200);
@@ -209,7 +213,7 @@ async function scrollPanelTo(target: Locator, gap: number) {
  */
 function panel(name: string, tab: RegExp, level: number, enemy: string, hpFrac: number, prepare?: (page: Page) => Promise<void>) {
   test(name, async ({ page }) => {
-    await seed(page, false);
+    await seed(page);
     await openTab(page, tab);
     await prepare?.(page);
     await setFight(page, level, enemy, { hpFrac });
@@ -222,14 +226,14 @@ function panel(name: string, tab: RegExp, level: number, enemy: string, hpFrac: 
 
 // Home: the climb mid-fight, with the hit jolt, a combo and two crits on screen.
 test('01-combat', async ({ page }) => {
-  await seed(page, true);
+  await seed(page);
   await page.waitForTimeout(300);
-  await fightShot(page, '01-combat', { level: 66, enemy: 'hollow_sentinel', combo: 17 }, [[84, 196], [68, 228]]);
+  await fightShot(page, '01-combat', { level: 66, enemy: 'hollow_sentinel', combo: 17 }, [[84, 196], [330, 205]]);
 });
 
 // A gate boss with its 30-second timer running, over the cards every boss drops.
 test('02-boss', async ({ page }) => {
-  await seed(page, true);
+  await seed(page);
   await openTab(page, /cards/i);
   // The cards themselves, not the rules above them (06 shows the companion they feed).
   await scrollPanelTo(page.getByText('Elder Comet Drifter').locator('xpath=ancestor::div[contains(@class, "border-l-4")][1]'), 4);
@@ -245,7 +249,7 @@ panel('04-arcade', /arcade/i, 64, 'frost_shade', 0.77);
 
 // Memory Match mid-run: three pairs found, a fourth card turned.
 test('05-memory', async ({ page }) => {
-  await seed(page, false);
+  await seed(page);
   await openTab(page, /arcade/i);
   await page.evaluate(() => void ((window as unknown as { __roll: number }).__roll = 0.999));
   await page.getByTestId('minigame-card-memory_match').getByRole('button', { name: /play/i }).click();
