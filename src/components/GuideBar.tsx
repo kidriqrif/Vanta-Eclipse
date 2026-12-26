@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, CircleHelp, Flag } from 'lucide-react';
 import { QUESTS } from '../data/definitions';
 import { TAB_HELP, TAB_LABEL, tabHelpKey, type GuideTab } from '../game/guide';
@@ -29,7 +29,7 @@ const selectGoal = (s: GameState) => {
 export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ tab, onOpenGoal }) => {
   const dispatch = useDispatch();
   const goal = useGameState(selectGoal, shallowEqual);
-  const helpSeen = useGameState(useCallback((s: GameState) => !!s.tutorialsSeen[tabHelpKey(tab)], [tab]));
+  const helpSeen = useGameState((s) => !!s.tutorialsSeen[tabHelpKey(tab)]);
   /** The tab whose card the player reopened with ?, if any. */
   const [reopened, setReopened] = useState<GuideTab | null>(null);
   const helpOpen = !helpSeen || reopened === tab;
@@ -39,7 +39,6 @@ export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ 
     if (!helpSeen) dispatch({ type: 'MARK_TUTORIAL_SEEN', id: tabHelpKey(tab) });
     setReopened(null);
   };
-  const toggleHelp = () => (helpOpen ? closeHelp() : setReopened(tab));
 
   return (
     <div className="shrink-0 flex flex-col bg-void">
@@ -75,9 +74,9 @@ export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ 
         )}
         <button
           type="button"
-          onClick={toggleHelp}
+          onClick={() => (helpOpen ? closeHelp() : setReopened(tab))}
           aria-expanded={helpOpen}
-          aria-label={helpOpen ? `Hide how ${TAB_LABEL[tab]} works` : `How this screen works`}
+          aria-label={helpOpen ? `Hide how ${TAB_LABEL[tab]} works` : 'How this screen works'}
           className={`shrink-0 w-10 min-h-[32px] flex items-center justify-center border-l border-line transition-colors ${
             helpOpen ? 'bg-active text-neon' : 'text-dim hover:text-ink hover:bg-panel'
           }`}
@@ -94,11 +93,7 @@ export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ 
         >
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[11px] font-display font-bold text-neon">{help.title}</h3>
-            <button
-              type="button"
-              onClick={closeHelp}
-              className="hud-btn shrink-0 min-h-[32px] px-3 text-[10px]"
-            >
+            <button type="button" onClick={closeHelp} className="hud-btn shrink-0 min-h-[32px] px-3 text-[10px]">
               GOT IT
             </button>
           </div>
