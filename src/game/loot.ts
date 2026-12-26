@@ -2,13 +2,9 @@ import { AFFIXES, CARD_RARITIES, LOOT_TABLES, RARITY_AFFIX_MULT, SLOTS } from '.
 import type { Card, Item, ItemRarity } from '../types/game';
 import { pick, shuffled, weightedIndex, type Rng } from './rng';
 
-export type LootSource = keyof typeof LOOT_TABLES;
+type LootSource = keyof typeof LOOT_TABLES;
 
-export const EQUIPPABLE_SLOTS = SLOTS.filter((s) => !s.sealed).map((s) => s.id);
-
-export function rollRarity(rng: Rng, source: LootSource): ItemRarity {
-  return weightedIndex(rng, LOOT_TABLES[source]) as ItemRarity;
-}
+const EQUIPPABLE_SLOTS = SLOTS.filter((s) => !s.sealed).map((s) => s.id);
 
 /**
  * One item. Rarity decides how many distinct affixes it carries (rarity + 1). Percent affixes
@@ -18,7 +14,7 @@ export function rollItem(
   rng: Rng,
   opts: { id: number; level: number; source: LootSource; slot?: string; seen?: boolean },
 ): Item {
-  const rarity = rollRarity(rng, opts.source);
+  const rarity = weightedIndex(rng, LOOT_TABLES[opts.source]) as ItemRarity;
   const slot = opts.slot ?? pick(rng, EQUIPPABLE_SLOTS);
   const mult = RARITY_AFFIX_MULT[rarity];
   const affixes: Record<string, number> = {};

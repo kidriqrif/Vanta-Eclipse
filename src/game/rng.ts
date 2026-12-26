@@ -13,7 +13,7 @@ export function seededRng(seed: number): Rng {
   };
 }
 
-export function randInt(rng: Rng, maxExclusive: number): number {
+function randInt(rng: Rng, maxExclusive: number): number {
   return Math.min(maxExclusive - 1, Math.floor(rng() * maxExclusive));
 }
 

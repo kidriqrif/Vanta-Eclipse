@@ -51,7 +51,7 @@ export const TAB_LABEL: Record<GuideTab, string> = {
   SHOP: 'BAZAAR',
 };
 
-export interface GuideStep {
+interface GuideStep {
   /** Stable save key. Never rename one: old saves remember it. */
   id: string;
   title: string;
@@ -184,7 +184,7 @@ export const GUIDE: GuideStep[] = [
     title: 'THE ARCADE IS OPEN',
     lines: [
       `Short minigames that pay essence. Each costs a token; tokens refill 1 every ${formatNumber(TOKEN_REGEN_MS / 60_000)} minutes, up to ${formatNumber(TOKEN_CAP)}.`,
-      `A loss still pays ${pct(LOSS_FLOOR)} of what a win would. More games open at levels ${joinLevels(laterGames)}.`,
+      `A loss still pays, up to ${pct(LOSS_FLOOR)} of a full win. More games open at levels ${joinLevels(laterGames)}.`,
     ],
     tab: 'ARCADE',
     due: (s) => s.lifetimePeakLevel >= ARCADE_UNLOCK_LEVEL,
@@ -260,7 +260,7 @@ export function isGuideBlocked(s: GameState): boolean {
 
 /** Whether a tip still has something to teach: it is due, unseen, and not already learned. */
 export function isGuidePending(s: GameState, step: GuideStep): boolean {
-  return !s.tutorialsSeen[step.id] && step.due(s) && !(step.known?.(s) ?? false);
+  return !s.tutorialsSeen[step.id] && step.due(s) && !step.known?.(s);
 }
 
 /** The tip to show next, or null. Ignores blocking; see isGuideBlocked. */
@@ -312,7 +312,7 @@ export function isEclipseTabOpen(s: GameState): boolean {
   );
 }
 
-export interface TabHelp {
+interface TabHelp {
   title: string;
   lines: string[];
 }
@@ -378,7 +378,7 @@ export const TAB_HELP: Record<GuideTab, TabHelp> = {
     title: 'HOW THE ARCADE WORKS',
     lines: [
       `Each game costs a token. Tokens refill 1 every ${formatNumber(TOKEN_REGEN_MS / 60_000)} minutes up to ${formatNumber(TOKEN_CAP)}, even while the game is closed.`,
-      `Payouts follow your current essence rate and how well you play. A loss still pays ${pct(LOSS_FLOOR)} of what a win would.`,
+      `Payouts follow your current essence rate and how well you play. A loss still pays, up to ${pct(LOSS_FLOOR)} of a full win.`,
       'QUIT forfeits the run and its token.',
     ],
   },

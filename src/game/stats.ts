@@ -2,13 +2,13 @@ import { ENEMIES, PETS, RELICS, SKILLS, UPGRADES, WORLDS } from '../data/definit
 import type { OwnedPet, WorldDefinition } from '../types/game';
 import { AUTO_ATTACK_UNLOCK_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from './state';
 
-export const CRIT_CHANCE_MIN = 0.05;
-export const CRIT_CHANCE_CAP = 0.5;
-export const CRIT_DAMAGE_MIN = 1.5;
-export const BASE_AUTO_INTERVAL = 1.0;
+const CRIT_CHANCE_MIN = 0.05;
+const CRIT_CHANCE_CAP = 0.5;
+const CRIT_DAMAGE_MIN = 1.5;
+const BASE_AUTO_INTERVAL = 1.0;
 export const PET_XP_PER_LEVEL = 60;
 export const PET_ABSORB_CAP = 0.5;
-export const BOSS_HP_MULT = 4.5;
+const BOSS_HP_MULT = 4.5;
 
 export function worldForLevel(level: number): WorldDefinition {
   return level >= WORLD_TWO_FIRST_LEVEL ? WORLDS[1] : WORLDS[0];
@@ -29,7 +29,7 @@ export function bossEssence(level: number, essenceMult: number): number {
 }
 
 /** Sum of an upgrade-shop stat, read from the definitions rather than hard-coded. */
-export function upgradeStat(state: GameState, stat: string, type: 'ADDITIVE' | 'PERCENT'): number {
+function upgradeStat(state: GameState, stat: string, type: 'ADDITIVE' | 'PERCENT'): number {
   let sum = 0;
   for (const u of UPGRADES) {
     if (u.stat === stat && u.modifierType === type) sum += (state.upgrades[u.id] || 0) * u.valuePerLevel;
@@ -37,7 +37,7 @@ export function upgradeStat(state: GameState, stat: string, type: 'ADDITIVE' | '
   return sum;
 }
 
-export function affixSum(state: GameState, stat: string): number {
+function affixSum(state: GameState, stat: string): number {
   let sum = 0;
   for (const item of Object.values(state.equipped)) {
     const v = item?.affixes?.[stat];
@@ -61,8 +61,10 @@ export function relicEffect(state: GameState, effectId: string): number {
   return relic && relic.effectId === effectId ? relic.effectValue : 0;
 }
 
+const petDef = (id: string) => PETS.find((p) => p.id === id);
+
 export function petLevelFromXp(petId: string, xp: number): number {
-  const def = PETS.find((p) => p.id === petId);
+  const def = petDef(petId);
   if (!def) return 1;
   return Math.min(def.maxLevel, 1 + Math.floor(Math.max(0, xp) / PET_XP_PER_LEVEL));
 }
@@ -74,35 +76,35 @@ export function petLevel(state: GameState, petId: string): number {
 
 /** 0 for the base form, 1 after the first evolution, and so on. */
 export function petStage(petId: string, level: number): number {
-  const def = PETS.find((p) => p.id === petId);
+  const def = petDef(petId);
   if (!def) return 0;
   return def.evolutionLevels.filter((l) => level >= l).length;
 }
 
 export function petDisplayName(petId: string, level: number): string {
-  const def = PETS.find((p) => p.id === petId);
+  const def = petDef(petId);
   if (!def) return petId;
   return def.stageNames[Math.min(petStage(petId, level), def.stageNames.length - 1)];
 }
 
 export function petSprite(petId: string, level: number): string {
-  const def = PETS.find((p) => p.id === petId);
+  const def = petDef(petId);
   if (!def) return '';
   return def.stageSprites[Math.min(petStage(petId, level), def.stageSprites.length - 1)];
 }
 
 /** The total bonus a pet gives to its stat: level × per-level plus absorbed card vigor. */
 export function petBonusValue(petId: string, pet: OwnedPet): number {
-  const def = PETS.find((p) => p.id === petId);
+  const def = petDef(petId);
   if (!def) return 0;
   const lvl = petLevelFromXp(petId, pet.xp);
   return lvl * def.bonusPerLevel + Math.min(PET_ABSORB_CAP, pet.absorbed || 0);
 }
 
-export function activePetBonus(state: GameState, stat: string): number {
+function activePetBonus(state: GameState, stat: string): number {
   const id = state.activePetId;
   if (!id || !state.pets[id]) return 0;
-  const def = PETS.find((p) => p.id === id);
+  const def = petDef(id);
   if (!def || def.bonusStat !== stat) return 0;
   return petBonusValue(id, state.pets[id]);
 }
@@ -174,11 +176,10 @@ function compute(state: GameState): Stats {
 
   // Expected damage per auto-attack includes crits, so the rate reflects what the player really earns.
   const expectedHit = tapDamage * (1 + critChance * (critDamage - 1));
-  const autoDps = expectedHit / autoAttackInterval;
   const level = state.combat.level;
-  const hpAtLevel = 10 * Math.pow(level, 1.45);
-  const killTime = Math.max(0.5, hpAtLevel / autoDps);
-  const rewardRate = Math.max(1, essencePerKill(level, essenceMultiplier) / killTime);
+  // A hit kills one enemy at most and overkill is lost, so a kill takes a whole number of hits.
+  const hitsPerKill = Math.max(1, Math.ceil((10 * Math.pow(level, 1.45)) / expectedHit));
+  const rewardRate = Math.max(1, essencePerKill(level, essenceMultiplier) / (hitsPerKill * autoAttackInterval));
 
   return {
     tapDamage,
@@ -188,7 +189,7 @@ function compute(state: GameState): Stats {
     bossDamageMultiplier,
     autoAttackUnlocked,
     autoAttackInterval,
-    dps: autoAttackUnlocked ? autoDps : 0,
+    dps: autoAttackUnlocked ? expectedHit / autoAttackInterval : 0,
     liveEssenceRate: autoAttackUnlocked ? rewardRate : 0,
     rewardRate,
   };
