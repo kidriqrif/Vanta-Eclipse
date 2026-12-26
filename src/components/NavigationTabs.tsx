@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   BookOpen,
   Ellipsis,
@@ -173,8 +173,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
   const wrapRef = useRef<HTMLDivElement>(null);
   const sheetId = useId();
 
-  const close = useCallback(() => setOpen(false), []);
-  useBackHandler(open, close);
+  useBackHandler(open, () => setOpen(false));
 
   // A tab change from anywhere (the back button, a shop link) closes the sheet.
   useEffect(() => {
@@ -219,7 +218,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
           id={sheetId}
           role="group"
           aria-label="More tabs"
-          className="absolute bottom-full right-0 z-[58] w-60 max-w-full bg-panel border-2 border-line border-b-0 shadow-hard-lg flex flex-col animate-fade-in"
+          className="absolute bottom-full right-0 z-[58] w-60 max-w-full max-h-[calc(100dvh-10rem)] overflow-y-auto bg-panel border-2 border-line border-b-0 shadow-hard-lg flex flex-col animate-fade-in"
         >
           {SECONDARY.map((id) => {
             const t = tabs[id];
@@ -232,7 +231,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                 onClick={() => select(id)}
                 aria-label={spokenLabel(t)}
                 aria-current={active ? 'page' : undefined}
-                className={`min-h-[48px] px-3 flex items-center gap-2.5 border-b border-line border-l-2 text-left transition-colors active:bg-abyss ${
+                className={`shrink-0 min-h-[48px] px-3 flex items-center gap-2.5 border-b border-line border-l-2 text-left transition-colors active:bg-abyss ${
                   active ? 'bg-abyss text-neon border-l-amber' : 'text-ink border-l-transparent hover:bg-panel2'
                 }`}
               >

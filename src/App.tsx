@@ -48,16 +48,16 @@ const GameShell: React.FC = () => {
   const [noAdsOpen, setNoAdsOpen] = useState(false);
   /** Bumped to remount the open tab, so a link into it lands where it points even when it is already open. */
   const [deckKey, setDeckKey] = useState(0);
-  const openShop = useCallback(() => {
+  const openShop = () => {
     setNoAdsOpen(false);
     setActiveTab('SHOP');
-  }, []);
+  };
   // The goal strip opens CODEX on its CHAIN page, even when CODEX is already open on another page.
-  const openGoal = useCallback(() => {
+  const openGoal = () => {
     preferCodexSection('CHAIN');
     setActiveTab('JOURNAL');
     setDeckKey((k) => k + 1);
-  }, []);
+  };
 
   // Android back: from any other tab, back returns home; from home it minimizes the app.
   useBackHandler(activeTab !== HOME_TAB, () => setActiveTab(HOME_TAB));
@@ -81,8 +81,10 @@ const GameShell: React.FC = () => {
   const ActivePanel = TABS[activeTab];
 
   return (
-    // The native frame: fixed to the screen, never scrolling, inside the cutout and gesture-bar insets.
-    <div ref={shellRef} className="fixed inset-0 overflow-hidden select-none bg-abyss text-ink flex justify-center font-tech safe-top safe-bottom safe-x">
+    // The native frame: fills the screen, never scrolling, inside the cutout and gesture-bar insets.
+    // Absolute, not fixed (like #root): a fixed frame is its own stacking context, and dialogs
+    // portaled to the body would then cover the toasts and the full-screen overlays inside it.
+    <div ref={shellRef} className="absolute inset-0 overflow-hidden select-none bg-abyss text-ink flex justify-center font-tech safe-top safe-bottom safe-x">
       <div className="relative w-full max-w-md h-full flex flex-col bg-void sm:border-x-2 sm:border-line">
         {/* Three fixed zones: the arena (45%), the data ticker (5%) and the tab deck (50%). */}
         <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-[minmax(0,45fr)_minmax(36px,5fr)_minmax(0,50fr)]">
@@ -91,10 +93,11 @@ const GameShell: React.FC = () => {
             <CombatArena />
           </section>
           <Ticker />
-          {/* Only the active tab's body scrolls; containment keeps its redraws inside the deck. */}
-          <section aria-label="Tabs" className="min-h-0 flex flex-col bg-void [contain:layout_paint]">
+          <section aria-label="Tabs" className="min-h-0 flex flex-col bg-void">
             <GuideBar tab={activeTab} onOpenGoal={openGoal} />
-            <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {/* Only the active tab's body scrolls; containment keeps its redraws in here. Not on the
+                section: it would clip the MORE menu, which opens upward past the deck. */}
+            <main className="flex-1 min-h-0 flex flex-col overflow-hidden [contain:layout_paint]">
               <ActivePanel key={`${activeTab}:${deckKey}`} />
             </main>
             <NavigationTabs activeTab={activeTab} onSelectTab={setActiveTab} />
@@ -103,8 +106,8 @@ const GameShell: React.FC = () => {
         <BannerSlot />
 
         <ToastHost />
-        {/* Player-opened dialogs first, game-triggered ones after: a dialog the game opens later
-            then draws on top AND is the one the Android back button closes. */}
+        {/* Dialogs portal to the body, so the one opened last draws on top AND is the one the
+            Android back button closes. */}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
         <NoAdsModal isOpen={noAdsOpen} onClose={() => setNoAdsOpen(false)} onOpenShop={openShop} />
         <OfflineRewardsModal />

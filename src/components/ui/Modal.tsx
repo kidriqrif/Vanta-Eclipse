@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useBackHandler } from '../../hooks/useBackHandler';
 import { useBannerHeight } from '../../hooks/useMonetization';
@@ -12,12 +13,11 @@ export const Modal: React.FC<{
   onClose?: () => void;
   title: React.ReactNode;
   icon?: React.ReactNode;
-  tone?: 'neon' | 'gold' | 'crimson';
+  tone?: 'neon' | 'gold';
   /** A border class in place of `tone`'s, e.g. a rarity token's `border-r3`. */
   frameClass?: string;
   children: React.ReactNode;
-  className?: string;
-}> = ({ open, onClose, title, icon, tone = 'neon', frameClass, children, className = '' }) => {
+}> = ({ open, onClose, title, icon, tone = 'neon', frameClass, children }) => {
   useBackHandler(open && !!onClose, () => onClose?.());
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -26,10 +26,11 @@ export const Modal: React.FC<{
     if (open) panelRef.current?.focus();
   }, [open]);
   if (!open) return null;
-  const border = frameClass ?? (tone === 'gold' ? 'border-gold' : tone === 'crimson' ? 'border-crimson' : 'border-neon');
-  return (
+  const border = frameClass ?? (tone === 'gold' ? 'border-gold' : 'border-neon');
+  // Portaled: a contained or transformed ancestor would trap the fixed backdrop inside itself.
+  return createPortal(
     <div
-      className="fixed inset-0 z-[60] bg-abyss/85 flex items-center justify-center p-4 animate-fade-in"
+      className="fixed inset-0 z-[60] bg-abyss/85 flex items-center justify-center p-4 font-tech animate-fade-in"
       role="presentation"
       // The native banner is drawn above the WebView; no dialog content may sit under it.
       style={{ paddingBottom: `calc(1rem + env(safe-area-inset-bottom) + ${bannerHeight}px)` }}
@@ -40,7 +41,7 @@ export const Modal: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`bg-panel border-2 ${border} w-full max-w-sm max-h-full flex flex-col outline-none shadow-hard-lg ${className}`}
+        className={`bg-panel border-2 ${border} w-full max-w-sm max-h-full flex flex-col outline-none shadow-hard-lg`}
       >
         <div className="flex items-center justify-between gap-2 px-3 py-2 bg-panel2 border-b border-line">
           <div className="flex items-center gap-2 min-w-0">
@@ -62,6 +63,7 @@ export const Modal: React.FC<{
         </div>
         <div className="p-3 overflow-y-auto flex flex-col gap-3">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { Gem, Mountain, PawPrint, Skull, TrendingUp, type LucideIcon } from 'lucide-react';
 import { WORLDS } from '../data/definitions';
 import { WORLD_TWO_FIRST_LEVEL, type GameState } from '../game/state';
@@ -36,9 +36,7 @@ export const WorldUnlockModal: React.FC = () => {
   const arcadeOpen = useArcadeOverlayOpen();
   const waiting = stateWaiting || arcadeOpen;
   const firstVisit = useGameState(selectFirstVisit);
-  const close = useCallback(() => {
-    dispatch({ type: 'CLOSE_WORLD_MODAL' });
-  }, [dispatch]);
+  const close = () => dispatch({ type: 'CLOSE_WORLD_MODAL' });
 
   if (!worldId || waiting) return null;
 

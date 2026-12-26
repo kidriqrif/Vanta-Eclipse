@@ -60,6 +60,10 @@
     overflow: hidden;
     overscroll-behavior: none;
   }
+  /* Absolute, so #root is no stacking context: see the frame in src/App.tsx. */
+  #root {
+    position: absolute;
+  }
   body {
     background-color: var(--color-abyss);
     color: var(--color-ink);

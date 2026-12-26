@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Anchor, ChevronsUp, CirclePause, Gem, Ghost, Skull, Swords, Timer, Undo2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Anchor, ChevronsUp, CirclePause, Crown, Gem, Ghost, Skull, Swords, Timer, Undo2 } from 'lucide-react';
 import { ENEMIES, RELICS } from '../data/definitions';
 import { comboBonus } from '../game/reducer';
 import { rgbaFromUnit, selectActiveCosmetic } from '../game/selectors';
@@ -7,6 +7,7 @@ import { BOSS_FIGHT_SECONDS, WORLD_BOSS_EVERY } from '../game/state';
 import { petDisplayName, petLevel, petSprite } from '../game/stats';
 import { useDispatch, useFx, useGameState, useNow, useStats } from '../hooks/useGame';
 import { formatDuration, formatNumber, formatPercent } from '../utils/numberFormat';
+import { clamp } from './minigames/types';
 import { Button, TwoTapButton } from './ui';
 
 /** Damage numbers on screen at once; the oldest goes first. */
@@ -34,8 +35,6 @@ interface Ripple {
 }
 
 type HitKind = 'hit' | 'crit';
-
-const clampPct = (v: number) => Math.max(0, Math.min(100, v));
 
 /** Keeps controls from registering as taps on the arena underneath. */
 const stopTap = (e: React.PointerEvent) => e.stopPropagation();
@@ -88,7 +87,7 @@ const TapLockOverlay: React.FC<{ until: number }> = ({ until }) => {
 };
 
 const BossTimer: React.FC<{ seconds: number }> = ({ seconds }) => {
-  const pct = clampPct((seconds / BOSS_FIGHT_SECONDS) * 100);
+  const pct = clamp((seconds / BOSS_FIGHT_SECONDS) * 100, 0, 100);
   const urgent = seconds < URGENT_SECONDS;
   return (
     <div className={`flex-1 min-w-0 flex flex-col gap-0.5 ${urgent ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
@@ -113,13 +112,19 @@ const BossTimer: React.FC<{ seconds: number }> = ({ seconds }) => {
 
 /**
  * The stage path: the ten levels of the current stage, cleared ones filled, the current one lit,
- * and the boss gate at the end (gold for a world boss). Reads like a map of where the climb is.
+ * and the boss gate at the end (a gold crown for a world boss). Reads like a map of where the climb is.
  */
 const StageTrack: React.FC<{ level: number; bossFight: boolean }> = React.memo(({ level, bossFight }) => {
   const first = Math.floor((level - 1) / 10) * 10 + 1;
   const stage = Math.ceil(level / 10);
+  const last = first + 9;
+  const worldGate = last % WORLD_BOSS_EVERY === 0 ? `, world boss at level ${last}` : '';
   return (
-    <div className="shrink-0 flex items-center gap-1.5 pointer-events-none" aria-label={`Stage ${stage}, level ${level} of ${first + 9}`}>
+    <div
+      className="shrink-0 flex items-center gap-1.5 pointer-events-none"
+      role="img"
+      aria-label={`Stage ${stage}, level ${level} of ${last}${worldGate}`}
+    >
       <span className="shrink-0 w-12 flex flex-col leading-none">
         <span className="text-[8px] font-tech text-dim tracking-widest">STAGE</span>
         <span className="text-sm font-mono-code font-black text-ink">{formatNumber(stage)}</span>
@@ -131,7 +136,7 @@ const StageTrack: React.FC<{ level: number; bossFight: boolean }> = React.memo((
           const world = lv % WORLD_BOSS_EVERY === 0;
           const current = lv === level;
           const cleared = lv < level;
-          let cls = 'bg-panel border-line text-faint';
+          let cls = 'bg-panel border-line text-dim';
           if (cleared) cls = 'bg-neon/25 border-neon/50 text-neon';
           if (gate && !current) cls = world ? 'bg-abyss border-gold text-gold' : 'bg-abyss border-crimson text-crimson';
           if (current) cls = bossFight || gate ? 'bg-crimson border-crimson text-abyss' : 'bg-amber border-amber text-abyss';
@@ -140,7 +145,7 @@ const StageTrack: React.FC<{ level: number; bossFight: boolean }> = React.memo((
               key={lv}
               className={`h-6 border flex items-center justify-center shadow-hard ${cls} ${current ? 'scale-110 z-10' : ''}`}
             >
-              {gate ? <Skull size={11} /> : <span className="text-[9px] font-mono-code font-bold">{String(lv).slice(-3)}</span>}
+              {world ? <Crown size={11} /> : gate ? <Skull size={11} /> : <span className="text-[9px] font-mono-code font-bold">{String(lv).slice(-3)}</span>}
             </li>
           );
         })}
@@ -183,7 +188,7 @@ export const CombatArena: React.FC = () => {
   const [hit, setHit] = useState<{ kind: HitKind | null; n: number }>({ kind: null, n: 0 });
   const [brokenTexture, setBrokenTexture] = useState<string | null>(null);
 
-  const hpPct = enemy.maxHp > 0 ? clampPct((enemy.hp / enemy.maxHp) * 100) : 0;
+  const hpPct = enemy.maxHp > 0 ? clamp((enemy.hp / enemy.maxHp) * 100, 0, 100) : 0;
   const [ghostPct, setGhostPct] = useState(hpPct);
 
   // The ghost trail catches up after a short pause; a fresh enemy refills it at once (max below).
@@ -241,8 +246,8 @@ export const CombatArena: React.FC = () => {
     setNumbers((prev) => [...prev.slice(Math.max(0, prev.length - (MAX_NUMBERS - 1))), entry]);
   });
 
-  const removeNumber = useCallback((id: number) => setNumbers((prev) => prev.filter((n) => n.id !== id)), []);
-  const removeRipple = useCallback((id: number) => setRipples((prev) => prev.filter((r) => r.id !== id)), []);
+  const removeNumber = (id: number) => setNumbers((prev) => prev.filter((n) => n.id !== id));
+  const removeRipple = (id: number) => setRipples((prev) => prev.filter((r) => r.id !== id));
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -265,6 +270,7 @@ export const CombatArena: React.FC = () => {
   const viewScale = def?.viewScale ?? 1;
   const isBossFight = mode === 'BOSS_FIGHT';
   const isBoss = enemy.isBoss;
+  const BossIcon = level % WORLD_BOSS_EVERY === 0 ? Crown : Skull;
   const lv = formatNumber(level);
   const gateNext = (level + 1) % 10 === 0;
   const nextLv = formatNumber(level + 1);
@@ -357,7 +363,7 @@ export const CombatArena: React.FC = () => {
                 isBoss ? 'border-crimson text-crimson' : 'border-line text-ink'
               }`}
             >
-              {isBossFight && <Skull size={10} className="inline -mt-0.5 mr-1" aria-hidden />}
+              {isBossFight && <BossIcon size={10} className="inline -mt-0.5 mr-1" aria-hidden />}
               {enemyName}
             </span>
           </div>
@@ -384,7 +390,7 @@ export const CombatArena: React.FC = () => {
 
           {/* Controls: above the tap-lock overlay, and never counted as taps. */}
           <div className="relative z-40 shrink-0 flex items-center gap-2 min-h-[36px]">
-            {mode === 'BOSS_FIGHT' && (
+            {isBossFight && (
               <>
                 <BossTimer seconds={bossTimeLeft} />
                 <TwoTapButton
