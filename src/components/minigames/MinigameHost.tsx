@@ -62,11 +62,12 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
   }, [armed]);
 
   /** The game's decided result, waiting out its pause before the banner. */
-  const decided = useRef<{ result: MinigameResult; delayMs: number } | null>(null);
+  const decided = useRef<MinigameResult | null>(null);
   const [pauseMs, setPauseMs] = useState<number | null>(null);
   const handleFinish = useCallback((result: MinigameResult, delayMs = 0) => {
     if (decided.current) return;
-    decided.current = { result, delayMs };
+    decided.current = result;
+    setArmed(false); // a tap now pays, so the forfeit warning must go
     setPauseMs(delayMs);
   }, []);
 
@@ -76,7 +77,6 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
       latched.current = true;
       const recordBefore = recordRef.current;
       const r = dispatch({ type: 'ARCADE_FINISH', runId, won: result.won, performance: result.performance, score: result.score });
-      setArmed(false);
       setBanner({
         paid: r.ok,
         won: result.won,
@@ -91,7 +91,7 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
 
   useEffect(() => {
     if (pauseMs === null) return;
-    const t = setTimeout(() => settle(decided.current!.result), pauseMs);
+    const t = setTimeout(() => settle(decided.current!), pauseMs);
     return () => clearTimeout(t);
   }, [pauseMs, settle]);
 
@@ -103,7 +103,7 @@ export const MinigameHost: React.FC<{ gameId: string; runId: number; onClose: ()
   }, [dispatch, runId, onClose]);
 
   const pressQuit = () => {
-    if (decided.current) settle(decided.current.result);
+    if (decided.current) settle(decided.current);
     else if (armed) forfeit();
     else setArmed(true);
   };
