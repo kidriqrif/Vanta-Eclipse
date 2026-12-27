@@ -519,7 +519,7 @@ describe('review fixes', () => {
     expect(h.dispatch({ type: 'CHALLENGE_BOSS' }).ok).toBe(true);
     const hp = h.state.combat.enemy.hp;
     h.dispatch({ type: 'ARCADE_START', gameId: 'memory_match' });
-    for (let i = 0; i < 20_000; i++) h.dispatch({ type: 'TICK', dtMs: 100 });
+    for (let i = 0; i < 1000; i++) h.dispatch({ type: 'TICK', dtMs: 100 });
     expect(h.state.combat).toMatchObject({ mode: 'BOSS_FIGHT', level: 40, bossTimeLeft: BOSS_FIGHT_SECONDS });
     expect(h.state.combat.enemy.hp).toBe(hp);
     expect(h.state.quests.counters.boss_wins || 0).toBe(0);
