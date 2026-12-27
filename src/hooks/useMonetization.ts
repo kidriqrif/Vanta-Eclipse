@@ -1,4 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
+import { PRODUCTS } from '../data/definitions';
 import { isPurchaseSaved, localStorageAdapter } from '../game/save';
 import { selectAdOffer, selectHasRemovedAds } from '../game/selectors';
 import type { Action, ActionResult } from '../game/actions';
@@ -40,10 +41,13 @@ export async function restoreOwned(dispatch: Dispatch, productId: string): Promi
     return { status: 'failed', message: 'You already own this, but Google Play could not be reached to restore it. Please try again later.' };
   }
   const held = synced.filter((s) => s.purchase.productId === productId);
-  if (held.length === 0) return { status: 'failed', message: PENDING_MESSAGE };
+  if (PRODUCTS.find((p) => p.id === productId)?.consumable) {
+    if (held.some((s) => s.granted)) return { status: 'owned' };
+    // A sync on resume may have added and consumed it first, which looks the same as a pending payment.
+    return { status: 'failed', message: 'Your earlier pack was already added or is waiting for Google. Check your shards, then try again.' };
+  }
   // An entitlement on the list is in the save, even if a sync on resume granted it first.
-  if (held.some((s) => s.granted || !s.purchase.consumable)) return { status: 'owned' };
-  return { status: 'failed', message: 'Your earlier pack was already added. Please try again to buy another.' };
+  return held.length > 0 ? { status: 'owned' } : { status: 'failed', message: PENDING_MESSAGE };
 }
 
 const subscribeAds = (l: () => void) => ads.subscribe(l);

@@ -291,8 +291,10 @@ function leaveBoss(d: D, c: Ctx, timedOut: boolean) {
 function trimStorage(d: D): Set<number> {
   const excess = d.inventory.length - GEAR_STORAGE_CAP;
   if (excess <= 0) return new Set();
+  // Storage is newest first, so reversed, ties go to the oldest. Loading a save renumbers ids.
   const weakest = [...d.inventory]
-    .sort((a, b) => a.rarity - b.rarity || a.itemLevel - b.itemLevel || a.id - b.id)
+    .reverse()
+    .sort((a, b) => a.rarity - b.rarity || a.itemLevel - b.itemLevel)
     .slice(0, excess);
   for (const i of weakest) addCurrency(d, 'void_scraps', RARITIES[i.rarity].salvageYield);
   const gone = new Set(weakest.map((i) => i.id));

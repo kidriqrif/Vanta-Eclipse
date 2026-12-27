@@ -5,6 +5,7 @@ import { minigamePayout } from '../arcade';
 import { eclipsePayout } from '../reducer';
 import { BOSS_FIGHT_SECONDS, GEAR_STORAGE_CAP, TOKEN_CAP, TOKEN_REGEN_MS, type GameState } from '../state';
 import type { ItemRarity } from '../../types/game';
+import { deserialize, serialize } from '../save';
 import { selectStats } from '../stats';
 import { getQuestProgress } from '../quests';
 import { harness, newGame, overpowered, T0 } from './helpers';
@@ -222,6 +223,18 @@ describe('gear', () => {
     const toasts = h.fx.flatMap((f) => (f.type === 'toast' ? [f.text] : []));
     expect(toasts.some((t) => t.startsWith('STORAGE FULL'))).toBe(true);
     expect(toasts.some((t) => t.endsWith('acquired'))).toBe(false);
+  });
+
+  it('equally weak items go oldest first, also after a save and reload', () => {
+    const h = fullStorage(0, GEAR_STORAGE_CAP, (d) => {
+      d.inventory[GEAR_STORAGE_CAP - 1].affixes = { tap_flat: 1 }; // Marks the oldest.
+      d.inventory[0].affixes = { tap_flat: 2 }; // Marks the newest.
+    });
+    h.state = deserialize(serialize(h.state, T0), T0, () => 0.5)!.state;
+    beatBoss(h);
+    const marks = h.state.inventory.filter((i) => i.slot === 'ring' && i.itemLevel === 5).map((i) => i.affixes.tap_flat);
+    expect(marks).toContain(2);
+    expect(marks).not.toContain(1);
   });
 
   it('an oversized old save is trimmed on the next drop; taking gear off at the cap keeps it', () => {

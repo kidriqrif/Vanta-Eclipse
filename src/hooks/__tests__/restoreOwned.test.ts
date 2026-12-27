@@ -49,6 +49,12 @@ it('says pending when only another product was restored', async () => {
   expect(await restoreOwned(h.dispatch, 'remove_ads')).toEqual({ status: 'failed', message: PENDING_MESSAGE });
 });
 
+it('does not call a pack pending when a sync on resume added and consumed it first', async () => {
+  const h = play([]);
+  const res = await restoreOwned(h.dispatch, 'shards_small');
+  expect(res).toMatchObject({ status: 'failed', message: expect.stringContaining('already added') });
+});
+
 it('restores a paid shard pack once, and never calls a pack already added restored', async () => {
   const h = play([paid('shards_small', true)]);
   expect((await restoreOwned(h.dispatch, 'shards_small')).status).toBe('owned');
