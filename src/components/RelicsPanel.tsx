@@ -19,7 +19,7 @@ const OwnedRelicCard: React.FC<{ def: RelicDefinition; active: boolean; isNew: b
   return (
     <div className={`bg-panel border p-2.5 flex items-center gap-2.5 ${active ? 'border-gold' : 'border-line'}`}>
       <div className="w-14 h-14 shrink-0 bg-panel2 border border-line flex items-center justify-center p-1.5">
-        <img src={def.sigil} alt={def.displayName} className="w-full h-full object-contain pixelated" />
+        <img src={def.sigil} alt={def.displayName} className="w-full h-full object-contain pixelated anim-bob" />
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">

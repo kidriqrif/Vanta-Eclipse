@@ -70,8 +70,9 @@ same; re-check the page whenever the SDK version changes.
   shades, a red four-legged shade stalker, a robot-like sentinel, and round
   sun- or orb-like bosses such as the Hollow Sovereign and the Silent Colossus;
   see `public/art/enemies/`), and each has a health bar. A hit makes the sprite
-  flash and shake (`src/index.css`). A defeated enemy is replaced by the next
-  one. There is no player avatar, no human character and no blood on screen.
+  flash white and jolt. A defeated enemy breaks into square pieces of its own
+  picture, which fade within a second (`src/components/arena/motion.ts`), and the
+  next one drops in. There is no player avatar, no human character and no blood on screen.
   The text says "kill" and "slay" ("Every kill pays essence",
   `src/game/guide.ts`), the first chain quest is called "First Blood" ("Slay
   10 enemies in the Dark Forest", `src/data/definitions.ts`, QUESTS), and a

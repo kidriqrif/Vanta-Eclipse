@@ -16,6 +16,21 @@ describe('combat and boss gates', () => {
     expect(h.state.quests.counters.kills).toBe(1);
   });
 
+  it('tells the arena about a hit, the kill, the loot and the next enemy, in that order', () => {
+    const h = harness(newGame((d) => { overpowered(d); d.combat.level = 9; d.peakRunLevel = 9; }));
+    const arena = () => h.fx.filter((f) => ['hit', 'kill', 'drop', 'spawn'].includes(f.type));
+    h.killEnemy(); // level 9: the boss gate is next
+    expect(arena().slice(-2)).toEqual([{ type: 'kill', isBoss: false }, { type: 'spawn', isBoss: true }]);
+    h.fx.length = 0;
+    h.killEnemy(); // a boss always drops an item
+    expect(arena()).toMatchObject([
+      { type: 'hit' },
+      { type: 'kill', isBoss: true },
+      { type: 'drop', rarity: h.state.inventory[0].rarity },
+      { type: 'spawn', isBoss: false },
+    ]);
+  });
+
   it('starts a timed boss on reaching a gate and drops to farm below it on timeout', () => {
     const h = harness(newGame((d) => { overpowered(d); }));
     for (let i = 0; i < 9; i++) h.killEnemy();

@@ -228,6 +228,7 @@ function spawnEnemy(d: D, c: Ctx, level: number, isBoss: boolean) {
   const hp = enemyHpFor(level, defId, isBoss);
   d.combat.enemy = { defId, level, maxHp: hp, hp, isBoss };
   d.combat.bossTimeLeft = BOSS_FIGHT_SECONDS;
+  c.fx.push({ type: 'spawn', isBoss });
 }
 
 function startBoss(d: D, c: Ctx, gateLevel: number) {
@@ -289,6 +290,7 @@ function dropItem(d: D, c: Ctx, source: 'enemy' | 'boss' | 'world_boss', level: 
   const item = rollItem(c.rng, { id: d.nextId++, level, source });
   d.inventory.unshift(item);
   bumpCounter(d, 'items_dropped', 1);
+  c.fx.push({ type: 'drop', rarity: item.rarity });
   const rarity = RARITIES[item.rarity];
   const slot = SLOTS.find((s) => s.id === item.slot)?.displayName ?? item.slot;
   toast(c, `${rarity.displayName.toUpperCase()} ${slot.toUpperCase()} acquired`, item.rarity >= 3 ? 'rare' : 'loot');
@@ -321,6 +323,7 @@ function unlockFrozenRuins(d: D, c: Ctx) {
 function onKill(d: D, c: Ctx) {
   const enemy = d.combat.enemy;
   const level = enemy.level;
+  c.fx.push({ type: 'kill', isBoss: enemy.isBoss });
   sound(c, 'enemy_death');
   bumpCounter(d, 'kills', 1);
   if (d.activePetId) givePetXp(d, c, d.activePetId, PET_XP_PER_KILL);
@@ -381,10 +384,7 @@ function applyHit(d: D, c: Ctx, opts: { auto: boolean; x?: number; y?: number; c
 
   c.fx.push({ type: 'hit', amount, crit, auto: opts.auto, x: opts.x, y: opts.y });
   sound(c, crit ? 'crit_hit' : 'tap_hit');
-  if (crit && !opts.auto) {
-    if (d.settings.screenShake) c.fx.push({ type: 'shake' });
-    haptic(d, c, 'light');
-  }
+  if (crit && !opts.auto) haptic(d, c, 'light');
 
   d.combat.enemy.hp -= amount;
   if (d.combat.enemy.hp <= 0) {

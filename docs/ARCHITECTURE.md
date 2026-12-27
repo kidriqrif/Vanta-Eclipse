@@ -18,7 +18,7 @@ It never keeps its own copy of game state and never changes it.
                                   │
  useGameState(selector) ◀─────────┤ notify subscribers, then deliver fx:
                                   │   GameProvider → audio, haptics, save
-                                  │   useFx        → damage numbers, shake, toasts, flash
+                                  │   useFx        → arena motion, damage numbers, toasts, flash
 ```
 
 ## The files in `src/game/`
@@ -64,8 +64,8 @@ The reducer never performs a side effect. It pushes `FxEvent`s instead:
 | `sound` | GameProvider → `audio.play(id)` |
 | `haptic` | GameProvider → `impact(strength)` (the reducer only emits it when haptics are on) |
 | `save` | GameProvider → writes the save immediately |
-| `hit` | CombatArena → hit animation, and a damage number at the tap position when Damage Numbers is on (auto-attack hits carry no position and appear near the enemy) |
-| `shake` | CombatArena (only emitted when Screen Shake is on) |
+| `hit` | CombatArena → the strike, and a damage number at the tap position when Damage Numbers is on (auto-attack hits carry no position and appear near the enemy) |
+| `kill`, `spawn`, `drop` | CombatArena → the old enemy bursts, the next one drops in, loot pops out. In a kill they follow `hit` in that order |
 | `toast` | ToastHost |
 | `tapLocked` | No listener needs it today: the arena's lockout overlay reads `ui.tapGuard.lockedUntil` from state |
 | `eclipse` | EclipseOverlay |
@@ -110,9 +110,8 @@ store, not the game store: that one is `useGameStore`), `useRestorePurchases`,
    multiplier if the enemy spawned as a boss. Manual taps also get the combo
    bonus: +2% per 3 consecutive taps, capped at +25%. Damage is
    `max(1, round(tapDamage × crit × boss × (1 + combo)))`. It pushes `hit` and
-   `tap_hit` or `crit_hit`. A manual crit also pushes `shake` and a light
-   haptic. Then the enemy loses HP.
-5. **Kill.** At 0 HP, `onKill` plays `enemy_death`, bumps `kills` and gives the
+   `tap_hit` or `crit_hit`. A manual crit also pushes a light haptic. Then the enemy loses HP.
+5. **Kill.** At 0 HP, `onKill` pushes `kill`, plays `enemy_death`, bumps `kills` and gives the
    active pet XP.
    - A normal enemy pays `essencePerKill`, sometimes drops an item
      (`ENEMY_DROP_CHANCE`), then climbs a level, or respawns the same level in
@@ -127,10 +126,29 @@ store, not the game store: that one is `useGameStore`), `useRestorePurchases`,
    selected slice changed re-renders: HP bar, essence, level.
 7. **Effects.** GameProvider plays the sounds through `src/services/audio.ts`.
    That service drops rapid repeats of the same sound, so auto-attack never
-   machine-guns. It also fires haptics if they are enabled. CombatArena plays
-   the hit animation and, if Damage Numbers is on, draws the number at
+   machine-guns. It also fires haptics if they are enabled. CombatArena moves
+   the arena and, if Damage Numbers is on, draws the number at
    `(x, y)`. ToastHost shows any drop toasts.
 8. **Result.** `dispatch` returns `{ ok: true }`, or the failure reason.
+
+## Arena motion
+
+Everything that moves in the arena lives in `src/components/arena/`:
+
+- `src/components/arena/motion.ts` is the model, stepped once per frame: camera, shake, the
+  enemy's body, particles, loot, motes. Pure maths with its own random numbers,
+  so it is unit-tested and never uses up one of the game's rolls.
+- `src/components/arena/paint.ts` draws scenery and particles as flat squares on two canvases,
+  one behind the enemy and one in front.
+- `src/components/arena/useArenaMotion.ts` runs the frame loop. It writes transforms directly,
+  so React renders nothing per frame. The loop stops behind a minigame, runs at
+  30 fps when only the ambient motion is on, and never starts under the system's
+  reduced-motion setting. Hits that arrive meanwhile are dropped.
+
+The motion follows the rules and never feeds back into them. The 40 ms freeze on a
+heavy hit stops the picture, not the tick: auto-attack and the boss timer run on.
+Only the grid, the canvases and the target frame move with the camera. Texts and
+buttons stay put, apart from the short shake.
 
 ## The tick and the two clocks
 

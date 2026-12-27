@@ -186,7 +186,7 @@ const AudioSection: React.FC = () => {
         />
         <ToggleRow
           label="Screen shake"
-          detail="A short shake on your critical hits."
+          detail="Shakes the arena on your hits, kills and boss landings."
           on={settings.screenShake}
           onToggle={() => update({ screenShake: !settings.screenShake })}
         />
