@@ -125,6 +125,17 @@ describe('arena motion', () => {
     expect(m.gems.length).toBeLessThanOrEqual(8);
   });
 
+  it('clears every effect at once', () => {
+    const { m, run } = arena();
+    m.hit({ x: 100, y: 150 }, CRIT, LOOK);
+    m.drop('gem');
+    run(0.1);
+    m.clear();
+    expect(m.white).toBe(false);
+    expect(m.body.x).toBe(0);
+    expect(m.calm).toBe(true);
+  });
+
   it('lands loot on the ground, lets it bob, then clears it', () => {
     const { m, run } = arena();
     m.drop('gem');

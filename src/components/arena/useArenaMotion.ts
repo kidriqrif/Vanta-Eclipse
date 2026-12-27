@@ -140,6 +140,8 @@ export function useArenaMotion(fight: Fight) {
   latest.current = frame;
 
   useEffect(() => {
+    // An effect cut off here must not finish on whichever enemy is there afterwards.
+    if (covered || still) motion.clear();
     if (covered) return;
     if (still) {
       const resized = new ResizeObserver(() => latest.current(0));
@@ -162,11 +164,6 @@ export function useArenaMotion(fight: Fight) {
   // Reduced motion: the scenery is drawn, but it stands still.
   useEffect(() => {
     if (!still) return;
-    motion.trauma = 0;
-    motion.flash = 0;
-    motion.particles = [];
-    motion.strikes = [];
-    motion.gems = [];
     motion.travel = NaN;
     latest.current(0);
   });

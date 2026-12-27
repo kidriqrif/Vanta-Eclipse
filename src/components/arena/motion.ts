@@ -270,6 +270,17 @@ export class ArenaMotion {
     if (this.gems.length > 8) this.gems.shift();
   }
 
+  /** Ends every effect at once and puts the enemy at rest. */
+  clear() {
+    this.particles = [];
+    this.strikes = [];
+    this.gems = [];
+    this.knock = { x: 0, y: 0, vx: 0, vy: 0 };
+    this.height = this.rise = this.squash = this.squashV = this.sight = this.sightV = 0;
+    this.trauma = this.flash = this.freeze = this.gust = 0;
+    this.frozeNow = false;
+  }
+
   /** Moves everything on by `dt` seconds. `level` is where the climb is, `rise` how fast motes climb. */
   step(dt: number, level: number, moteRise: number) {
     // A jump of many levels (an Eclipse, an import) is a cut, not a ride.
