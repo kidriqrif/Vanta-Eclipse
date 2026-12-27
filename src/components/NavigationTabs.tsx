@@ -13,13 +13,8 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import {
-  selectHasClaimableQuest,
-  selectUnseenItemCount,
-  selectUnseenPetCount,
-  selectUnseenRelicCount,
-} from '../game/selectors';
-import { isEclipseTabOpen, isTabNew, type GuideTab } from '../game/guide';
+import { MORE_TABS, TAB_LABEL, isEclipseTabOpen, isTabNew, type GuideTab } from '../game/guide';
+import { hasClaimableQuest } from '../game/quests';
 import { ARCADE_UNLOCK_LEVEL, ECLIPSE_UNLOCK_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from '../game/state';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { shallowEqual, useGameState } from '../hooks/useGame';
@@ -43,7 +38,6 @@ interface Badge {
 }
 
 interface TabSpec {
-  label: string;
   icon: LucideIcon;
   badge: Badge | null;
   /** Why the feature is still locked, or null. Locked tabs still open: their panels explain. */
@@ -51,7 +45,6 @@ interface TabSpec {
 }
 
 const PRIMARY: TabType[] = ['UPGRADES', 'GEAR', 'ARCADE', 'JOURNAL'];
-const SECONDARY: TabType[] = ['CARDS', 'PETS', 'RELICS', 'ECLIPSE', 'SHOP'];
 
 const BADGE_TONE: Record<BadgeTone, string> = {
   neon: 'bg-neon text-abyss border border-abyss',
@@ -59,11 +52,13 @@ const BADGE_TONE: Record<BadgeTone, string> = {
   info: 'bg-panel2 text-ink border border-line',
 };
 
+const countUnseen = (list: { seen?: boolean }[]) => list.filter((x) => !x.seen).length;
+
 const selectNav = (s: GameState) => ({
-  unseenItems: selectUnseenItemCount(s),
-  unseenRelics: selectUnseenRelicCount(s),
-  unseenPets: selectUnseenPetCount(s),
-  claimable: selectHasClaimableQuest(s),
+  unseenItems: countUnseen(s.inventory),
+  unseenRelics: countUnseen(s.relics),
+  unseenPets: countUnseen(Object.values(s.pets)),
+  claimable: hasClaimableQuest(s),
   tokens: s.arcade.tokens,
   arcadeOpen: s.lifetimePeakLevel >= ARCADE_UNLOCK_LEVEL,
   cards: s.cards.length,
@@ -96,10 +91,9 @@ const RUINS_LOCK = {
 
 function buildTabs(n: NavState): Record<TabType, TabSpec> {
   return {
-    UPGRADES: { label: 'UPGRADES', icon: Zap, badge: null, locked: null },
-    GEAR: { label: 'ARMOR', icon: Shield, badge: countBadge(n.unseenItems, 'new item', 'neon'), locked: null },
+    UPGRADES: { icon: Zap, badge: null, locked: null },
+    GEAR: { icon: Shield, badge: countBadge(n.unseenItems, 'new item', 'neon'), locked: null },
     ARCADE: {
-      label: 'ARCADE',
       icon: Gamepad2,
       badge: withNew(n.newArcade, n.arcadeOpen ? countBadge(n.tokens, 'token', 'info') : null),
       locked: n.arcadeOpen
@@ -107,26 +101,22 @@ function buildTabs(n: NavState): Record<TabType, TabSpec> {
         : { short: `LV ${formatNumber(ARCADE_UNLOCK_LEVEL)}`, long: `unlocks at level ${formatNumber(ARCADE_UNLOCK_LEVEL)}` },
     },
     JOURNAL: {
-      label: 'CODEX',
       icon: BookOpen,
       badge: n.claimable ? { text: '!', spoken: 'rewards ready to claim', tone: 'gold' } : null,
       locked: null,
     },
-    CARDS: { label: 'CARDS', icon: Layers, badge: withNew(n.newCards, countBadge(n.cards, 'card', 'info')), locked: null },
+    CARDS: { icon: Layers, badge: withNew(n.newCards, countBadge(n.cards, 'card', 'info')), locked: null },
     PETS: {
-      label: 'BEAST',
       icon: PawPrint,
       badge: withNew(n.newPets, countBadge(n.unseenPets, 'new companion', 'neon')),
       locked: n.relicsAwakened ? null : RUINS_LOCK,
     },
     RELICS: {
-      label: 'RELICS',
       icon: Gem,
       badge: withNew(n.newRelics, countBadge(n.unseenRelics, 'new relic', 'neon')),
       locked: n.relicsAwakened ? null : RUINS_LOCK,
     },
     ECLIPSE: {
-      label: 'ECLIPSE',
       icon: Moon,
       badge: withNew(n.newEclipse, null),
       locked: n.eclipseOpen
@@ -136,12 +126,12 @@ function buildTabs(n: NavState): Record<TabType, TabSpec> {
             long: `unlocks when a run reaches level ${formatNumber(ECLIPSE_UNLOCK_LEVEL)}`,
           },
     },
-    SHOP: { label: 'BAZAAR', icon: ShoppingBag, badge: withNew(n.newShop, null), locked: null },
+    SHOP: { icon: ShoppingBag, badge: withNew(n.newShop, null), locked: null },
   };
 }
 
-function spokenLabel(t: TabSpec): string {
-  return [t.label, t.badge?.spoken, t.locked ? `locked, ${t.locked.long}` : null].filter(Boolean).join(', ');
+function spokenLabel(id: TabType, t: TabSpec): string {
+  return [TAB_LABEL[id], t.badge?.spoken, t.locked ? `locked, ${t.locked.long}` : null].filter(Boolean).join(', ');
 }
 
 const BadgeChip: React.FC<{ badge: Badge; className?: string }> = ({ badge, className = '' }) => (
@@ -197,15 +187,15 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
     onSelectTab(id);
   };
 
-  const secondaryActive = SECONDARY.includes(activeTab);
-  const moreNews = SECONDARY.some((id) => {
+  const moreActive = MORE_TABS.includes(activeTab);
+  const moreNews = MORE_TABS.some((id) => {
     const b = tabs[id].badge;
     return !!b && b.tone !== 'info';
   });
   const moreLabel = [
     'More tabs',
     // Names no tab, so finding a tab by its name never lands on MORE.
-    secondaryActive ? 'the open tab is in this list' : null,
+    moreActive ? 'the open tab is in this list' : null,
     moreNews ? 'something new inside' : null,
   ]
     .filter(Boolean)
@@ -220,7 +210,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
           aria-label="More tabs"
           className="absolute bottom-full right-0 z-[58] w-60 max-w-full max-h-[calc(100dvh-10rem)] overflow-y-auto bg-panel border-2 border-line border-b-0 shadow-hard-lg flex flex-col animate-fade-in"
         >
-          {SECONDARY.map((id) => {
+          {MORE_TABS.map((id) => {
             const t = tabs[id];
             const Icon = t.icon;
             const active = id === activeTab;
@@ -229,14 +219,14 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                 key={id}
                 type="button"
                 onClick={() => select(id)}
-                aria-label={spokenLabel(t)}
+                aria-label={spokenLabel(id, t)}
                 aria-current={active ? 'page' : undefined}
                 className={`shrink-0 min-h-[48px] px-3 flex items-center gap-2.5 border-b border-line border-l-2 text-left transition-colors active:bg-abyss ${
                   active ? 'bg-abyss text-neon border-l-amber' : 'text-ink border-l-transparent hover:bg-panel2'
                 }`}
               >
                 <Icon size={16} aria-hidden className={active ? 'text-neon' : 'text-dim'} />
-                <span className="flex-1 text-xs font-tech font-bold uppercase tracking-wider">{t.label}</span>
+                <span className="flex-1 text-xs font-tech font-bold uppercase tracking-wider">{TAB_LABEL[id]}</span>
                 {t.locked && (
                   <span aria-hidden className="flex items-center gap-1 text-[9px] font-mono-code text-dim">
                     <Lock size={10} />
@@ -260,7 +250,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
               key={id}
               type="button"
               onClick={() => select(id)}
-              aria-label={spokenLabel(t)}
+              aria-label={spokenLabel(id, t)}
               aria-current={active ? 'page' : undefined}
               className={slotClass(active)}
             >
@@ -273,7 +263,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                 )}
                 {t.badge && <BadgeChip badge={t.badge} className="absolute -top-2 left-3" />}
               </span>
-              <SlotLabel>{t.label}</SlotLabel>
+              <SlotLabel>{TAB_LABEL[id]}</SlotLabel>
             </button>
           );
         })}
@@ -284,7 +274,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
           aria-label={moreLabel}
           aria-expanded={open}
           aria-controls={open ? sheetId : undefined}
-          className={slotClass(secondaryActive || open)}
+          className={slotClass(moreActive || open)}
         >
           <span className="relative">
             <Ellipsis size={18} aria-hidden />

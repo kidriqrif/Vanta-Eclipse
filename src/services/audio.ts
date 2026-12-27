@@ -1,23 +1,7 @@
-import type { SoundId } from '../game/actions';
+import { SOUND_IDS, type SoundId } from '../game/actions';
+import { DEFAULT_SETTINGS } from '../game/state';
 import type { GameSettings } from '../types/game';
 
-const SFX: SoundId[] = [
-  'tap_hit',
-  'crit_hit',
-  'enemy_death',
-  'boss_defeat',
-  'boss_warn',
-  'loot',
-  'fanfare',
-  'levelup',
-  'click',
-  'confirm',
-  'claim',
-  'goal',
-  'eclipse',
-  'fail',
-  'whoosh',
-];
 const MUSIC_URL = '/audio/music/ambient_void.wav';
 /** Rapid repeats of the same sound inside this window are dropped, so auto-attack never machine-guns. */
 const MIN_GAP_MS: Partial<Record<SoundId, number>> = { tap_hit: 45, crit_hit: 60, enemy_death: 60 };
@@ -38,12 +22,7 @@ class AudioService {
   private loading = false;
   private musicSource: AudioBufferSourceNode | null = null;
   private lastPlayed = new Map<SoundId, number>();
-  private settings: Volumes = {
-    sfxVolume: 0.8,
-    bgmVolume: 0.5,
-    sfxMuted: false,
-    bgmMuted: false,
-  };
+  private settings: Volumes = DEFAULT_SETTINGS;
   private suspendedByApp = false;
 
   private ensureContext(): AudioContext | null {
@@ -79,7 +58,7 @@ class AudioService {
     if (this.loading) return;
     this.loading = true;
     void Promise.all([
-      ...SFX.map((id) => this.loadBuffer(ctx, id, `/audio/sfx/${id}.wav`)),
+      ...SOUND_IDS.map((id) => this.loadBuffer(ctx, id, `/audio/sfx/${id}.wav`)),
       this.loadBuffer(ctx, 'music', MUSIC_URL),
     ]).then(() => this.syncMusic());
   }

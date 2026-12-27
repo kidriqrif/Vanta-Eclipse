@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Anchor, ChevronsUp, CirclePause, Crown, Gem, Ghost, Skull, Swords, Timer, Undo2 } from 'lucide-react';
 import { ENEMIES, RELICS } from '../data/definitions';
 import { comboBonus } from '../game/reducer';
-import { rgbaFromUnit, selectActiveCosmetic } from '../game/selectors';
+import { selectActiveCosmetic } from '../game/selectors';
 import { BOSS_FIGHT_SECONDS, WORLD_BOSS_EVERY } from '../game/state';
 import { petDisplayName, petLevel, petSprite } from '../game/stats';
 import { useDispatch, useFx, useGameState, useNow, useStats } from '../hooks/useGame';
@@ -169,7 +169,7 @@ export const CombatArena: React.FC = () => {
   const combo = useGameState((s) => s.ui.combo.count);
   const lockedUntil = useGameState((s) => s.ui.tapGuard.lockedUntil);
   const showNumbers = useGameState((s) => s.settings.damageNumbers);
-  const cosmetic = useGameState(selectActiveCosmetic);
+  const { trailColor } = useGameState(selectActiveCosmetic);
   const petId = useGameState((s) => s.activePetId);
   const petLvl = useGameState((s) => (s.activePetId ? petLevel(s, s.activePetId) : 0));
   const relicId = useGameState((s) => s.activeRelicId);
@@ -275,9 +275,6 @@ export const CombatArena: React.FC = () => {
   const gateNext = (level + 1) % 10 === 0;
   const nextLv = formatNumber(level + 1);
   const frameTone = isBoss ? 'border-crimson' : 'border-neon';
-
-  const numberColor = rgbaFromUnit(cosmetic.numberColor);
-  const trailColor = rgbaFromUnit(cosmetic.trailColor);
 
   const relic = relicId ? RELICS.find((r) => r.id === relicId) : undefined;
   const petName = petId ? petDisplayName(petId, petLvl) : '';
@@ -467,9 +464,9 @@ export const CombatArena: React.FC = () => {
             <span
               key={n.id}
               className={`absolute anim-damage font-mono-code font-black whitespace-nowrap [text-shadow:2px_2px_0_var(--color-abyss)] ${
-                n.crit ? 'text-lg text-gold' : n.auto ? 'text-xs opacity-85' : 'text-base'
+                n.crit ? 'text-lg text-gold' : n.auto ? 'text-xs text-hit opacity-85' : 'text-base text-hit'
               }`}
-              style={{ left: n.x, top: n.y - 14, ...(n.crit ? null : { color: numberColor }) }}
+              style={{ left: n.x, top: n.y - 14 }}
               onAnimationEnd={() => removeNumber(n.id)}
             >
               {n.crit ? `CRIT ${formatNumber(n.amount)}` : formatNumber(n.amount)}

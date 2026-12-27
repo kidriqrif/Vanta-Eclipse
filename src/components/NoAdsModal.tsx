@@ -3,7 +3,6 @@ import { Ban, Check, Clock, Info, Loader2, RotateCcw, ShieldCheck, ShoppingBag, 
 import { selectHasRemovedAds } from '../game/selectors';
 import { useGameState } from '../hooks/useGame';
 import { useStore } from '../hooks/useMonetization';
-import { useMountedRef } from '../hooks/useMountedRef';
 import { Button, Modal } from './ui';
 
 interface NoAdsModalProps {
@@ -34,16 +33,13 @@ const NoAdsBody: React.FC<{ onOpenShop: () => void }> = ({ onOpenShop }) => {
   const [buying, setBuying] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const buyingRef = useRef(false);
-  const mounted = useMountedRef();
 
   const buy = async () => {
     if (buyingRef.current) return;
     buyingRef.current = true;
     setBuying(true);
     setMessage(null);
-    const say = (text: string, tone: 'ok' | 'warn') => {
-      if (mounted.current) setMessage({ text, tone });
-    };
+    const say = (text: string, tone: 'ok' | 'warn') => setMessage({ text, tone });
     try {
       const outcome = await store.buy(PRODUCT_ID);
       // 'purchased': the owned banner above confirms it.
@@ -55,7 +51,7 @@ const NoAdsBody: React.FC<{ onOpenShop: () => void }> = ({ onOpenShop }) => {
       say('Something went wrong with the store. Please try again later.', 'warn');
     } finally {
       buyingRef.current = false;
-      if (mounted.current) setBuying(false);
+      setBuying(false);
     }
   };
 

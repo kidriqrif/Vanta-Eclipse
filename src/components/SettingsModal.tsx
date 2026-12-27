@@ -23,7 +23,6 @@ import { GUIDE, TAB_HELP, TAB_LABEL, reachedGuideSteps, type GuideTab } from '..
 import type { GameState } from '../game/state';
 import { shallowEqual, useControls, useDispatch, useGameState } from '../hooks/useGame';
 import { usePrivacyOptionsRequired, useRestorePurchases, useStore } from '../hooks/useMonetization';
-import { useMountedRef } from '../hooks/useMountedRef';
 import { ads } from '../services/ads';
 import { audio } from '../services/audio';
 import type { GameSettings } from '../types/game';
@@ -206,13 +205,12 @@ const AudioSection: React.FC = () => {
 
 const PrivacySection: React.FC = () => {
   const [busy, setBusy] = useState(false);
-  const mounted = useMountedRef();
   const open = async () => {
     setBusy(true);
     try {
       await ads.showPrivacyOptions();
     } finally {
-      if (mounted.current) setBusy(false);
+      setBusy(false);
     }
   };
   return (
@@ -230,7 +228,6 @@ const PurchasesSection: React.FC = () => {
   const restorePurchases = useRestorePurchases();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  const mounted = useMountedRef();
 
   const restore = async () => {
     setBusy(true);
@@ -245,7 +242,6 @@ const PurchasesSection: React.FC = () => {
     } catch {
       next = { text: 'Could not reach Google Play. Please try again later.', tone: 'warn' };
     }
-    if (!mounted.current) return;
     setBusy(false);
     setMessage(next);
   };
@@ -266,7 +262,6 @@ const PurchasesSection: React.FC = () => {
 
 const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const controls = useControls();
-  const mounted = useMountedRef();
   const [manualExport, setManualExport] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
@@ -283,7 +278,6 @@ const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     } catch {
       // Fall through to the copy-by-hand box.
     }
-    if (!mounted.current) return;
     if (copied) {
       setManualExport(null);
       setMessage({ text: 'Save copied to the clipboard. Paste it somewhere safe.', tone: 'ok' });

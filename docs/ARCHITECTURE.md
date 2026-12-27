@@ -35,9 +35,9 @@ It never keeps its own copy of game state and never changes it.
 | `src/game/arcade.ts` | Wall-clock token regen, unlock checks, payout, and record direction. |
 | `src/game/offline.ts` | The offline reward. |
 | `src/game/save.ts` | Load, save, the v1 → v2 migration, `sanitize`, backups, and the storage adapter. |
-| `src/game/store.ts` | A small external store: `getState`, `dispatch`, `subscribe`, `onFx`, `replace`. |
+| `src/game/store.ts` | A small external store: `getState`, `dispatch`, `subscribe`, `onFx`, `emit`, `replace`. |
 | `src/game/guide.ts` | The onboarding guide: every tip with the state that makes it due and the state that shows it is already learned (`nextGuideStep`, `isGuideBlocked`), the NEW markers on tabs (`isTabNew`) and each tab's "how it works" card (`TAB_HELP`). Seen flags live in `state.tutorialsSeen`. |
-| `src/game/selectors.ts` | Derived values for screens (unseen counts, ad offer availability, forge cost, next token). |
+| `src/game/selectors.ts` | Derived values for screens (Remove Ads owned, the equipped trail, ad offer availability). |
 | `src/game/rng.ts` | The `Rng` type, `seededRng` for tests, and `pick`, `weightedIndex`, `shuffled`. |
 
 ## Reducer, store and fx
@@ -440,8 +440,8 @@ plus an icon in `OnboardingManager`; give it a `known` test so veterans skip it.
 ## Adding content
 
 All content is data in `src/data/definitions.ts`. The types are in
-`src/types/game.ts`. Screens render whatever is in the lists, so most additions
-need no component change.
+`src/types/game.ts`. Screens render whatever is in the lists, in list order, so
+most additions need no component change.
 
 | To add | Edit | Watch for |
 | --- | --- | --- |
@@ -449,13 +449,13 @@ need no component change.
 | Enemy or boss | `ENEMIES`, plus the id in a world's `enemyIds` or `bossIds` in `WORLDS` | Bosses rotate by gate: index floor((level − 1) ÷ 10) mod the list length. Sprites go in `public/art/enemies/`. |
 | Relic | `RELICS` | `effectId` must be one the code reads: `offline_mult`, `essence_mult`, `crit_dmg`, `boss_pct`, `attack_speed`. |
 | Pet | `PETS` | It needs a way to be granted. Today only Ember (Frozen Ruins unlock) and the Frostling (World 2 boss drop) are, both in `src/game/reducer.ts`. |
-| Skill | `SKILLS` | `effectStat` only does something if code in `src/game/` reads it, usually through `skillStat(...)`. Eternal Reflex is checked by id instead. |
+| Skill | `SKILLS` | `effectStat` only does something if code in `src/game/` reads it, usually through `skillStat(...)`. Eternal Reflex is checked by id instead. `src/components/EclipsePanel.tsx` shows the value as a percentage; name the stat in its `STAT_NOUN`. |
 | Quest | `QUESTS` | `metric` must be a counter that `bumpCounter` feeds, or one of the computed metrics in `getQuestProgress`. Daily metrics are `daily_<counter>`, and a new daily must also be added to a pool in `getDailyQuestIdsForDate`, and to `isDailyPossible` in `src/game/quests.ts` if some players cannot do it. |
 | Gear affix | `AFFIXES` | Its `stat` must be read through `affixSum(...)` in `src/game/stats.ts`. |
 | Product | `PRODUCTS` | `storeId` must match the Play Console product, `consumable` must match how it is sold, and there is no price field. |
 | Cosmetic | `COSMETICS` | Colours here are content, not theme. |
 | Ad placement | `ADS` | A new `rewardKind` needs a branch in the `AD_REWARD` handler. |
-| Sound | `SoundId` in `src/game/actions.ts`, the list in `src/services/audio.ts`, and a WAV in `public/audio/sfx/` | |
+| Sound | `SOUND_IDS` in `src/game/actions.ts`, and a WAV with that name in `public/audio/sfx/` | |
 
 Removing or renaming an id is safe for old saves: `sanitize` drops ids it no
 longer knows.
@@ -480,8 +480,7 @@ Any new rule goes in `src/game/` with a test, never in a component.
    - `unlockLevel` (against the lifetime peak), `rewardSeconds` and
      `tokenCost`;
    - `lowerIsBetter` and `scoreUnit`, which set the record direction and its
-     label;
-   - `sortOrder`.
+     label.
 
 `ArcadeHub` dispatches `ARCADE_START`. The minigame host
 (`src/components/minigames/MinigameHost.tsx`) owns everything after that: the

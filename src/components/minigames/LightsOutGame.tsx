@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Sun } from 'lucide-react';
 import { formatNumber } from '../../utils/numberFormat';
-import { clamp, type MinigameProps, type MinigameResult } from './types';
+import { clamp, shuffle, type MinigameProps, type MinigameResult } from './types';
 import { useFinishOnce } from './useFinishOnce';
 
 const SIZE = 4;
@@ -9,8 +9,6 @@ const PANES = SIZE * SIZE;
 const MOVE_CAP = 20;
 const MIN_PRESSES = 5;
 const MAX_PRESSES = 8;
-/** A known unsolved 5-press start, used only if every random roll somehow came out already dark. */
-const FALLBACK_PRESSES: readonly number[] = [0, 5, 6, 10, 15];
 const NEIGHBOURS: readonly (readonly [number, number])[] = [
   [0, 0],
   [1, 0],
@@ -51,17 +49,9 @@ function pressAll(presses: readonly number[]): boolean[] {
  * in k moves or fewer. Re-rolls the rare start that comes out already dark.
  */
 function newGame(): PanesState {
-  for (let attempt = 0; attempt < 32; attempt++) {
-    const k = MIN_PRESSES + Math.floor(Math.random() * (MAX_PRESSES - MIN_PRESSES + 1));
-    const order = Array.from({ length: PANES }, (_, i) => i);
-    for (let i = order.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [order[i], order[j]] = [order[j], order[i]];
-    }
-    const lit = pressAll(order.slice(0, k));
-    if (lit.some(Boolean)) return { lit, presses: k, moves: 0, result: null };
-  }
-  return { lit: pressAll(FALLBACK_PRESSES), presses: FALLBACK_PRESSES.length, moves: 0, result: null };
+  const k = MIN_PRESSES + Math.floor(Math.random() * (MAX_PRESSES - MIN_PRESSES + 1));
+  const lit = pressAll(shuffle(Array.from({ length: PANES }, (_, i) => i)).slice(0, k));
+  return lit.some(Boolean) ? { lit, presses: k, moves: 0, result: null } : newGame();
 }
 
 /** Pure: one tap, then the cleared check and the move-cap check. */

@@ -21,12 +21,13 @@ import { applyTokenRegen, isBetterScore, isMinigameUnlocked, minigameDef, miniga
 import { rollCard, rollItem } from './loot';
 import { computeOfflineReward } from './offline';
 import { bumpCounter, canClaimAllClear, canClaimQuest, canPetAbsorb, replaceImpossibleDailies } from './quests';
-import { pick, weightedIndex, type Rng } from './rng';
+import { pick, type Rng } from './rng';
 import {
   AUTO_ATTACK_UNLOCK_LEVEL,
   BOSS_FIGHT_SECONDS,
   CARD_COLLECTION_CAP,
   ECLIPSE_UNLOCK_LEVEL,
+  PROCESSED_TRANSACTIONS_KEPT,
   TOKEN_CAP,
   WORLD_BOSS_EVERY,
   WORLD_TWO_FIRST_LEVEL,
@@ -72,7 +73,6 @@ const BOSS_TOKEN_CHANCE = 0.1;
 /** Each point of card vigor adds this much to the absorbing pet's bonus. */
 export const VIGOR_TO_BONUS = 0.002;
 const ECLIPSE_COMMIT_GUARD_MS = 3000;
-const PROCESSED_TRANSACTIONS_KEPT = 200;
 const DAY_MS = 24 * 3600 * 1000;
 
 /** The immer draft of the state: handlers mutate it. */
@@ -144,7 +144,7 @@ export function skillBlocker(state: GameState, id: string): string | null {
   const def = SKILLS.find((s) => s.id === id);
   if (!def) return 'unknown';
   if ((state.skills[id] || 0) >= def.maxLevel) return 'max_level';
-  if (def.prereqId && (state.skills[def.prereqId] || 0) < (def.prereqLevel || 1)) return 'prereq';
+  if (def.prereqId && !state.skills[def.prereqId]) return 'prereq';
   if (state.currencies.void_crystals < skillCost(state, id)) return 'not_enough';
   return null;
 }
@@ -346,7 +346,7 @@ function onKill(d: D, c: Ctx) {
     if (level >= WORLD_TWO_FIRST_LEVEL && d.relicsAwakened && c.rng() < RELIC_DROP_CHANCE) {
       const unowned = RELICS.filter((r) => !d.relics.some((o) => o.id === r.id));
       if (unowned.length > 0) {
-        const relic = unowned[weightedIndex(c.rng, unowned.map((r) => r.dropWeight))];
+        const relic = pick(c.rng, unowned);
         d.relics.unshift({ id: relic.id, seen: false });
         toast(c, `RELIC FOUND: ${relic.displayName.toUpperCase()}`, 'rare');
         sound(c, 'loot');
@@ -488,8 +488,6 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       const idx = d.inventory.findIndex((i) => i.id === a.itemId);
       if (idx < 0) return fail('missing');
       const item = d.inventory[idx];
-      const slot = SLOTS.find((s) => s.id === item.slot);
-      if (!slot || slot.sealed) return fail('sealed');
       d.inventory.splice(idx, 1);
       const prev = d.equipped[item.slot];
       if (prev) d.inventory.unshift({ ...prev, seen: true });
@@ -530,8 +528,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
     }
 
     case 'FORGE_ITEM': {
-      const slot = SLOTS.find((s) => s.id === a.slot);
-      if (!slot || slot.sealed) return fail('sealed');
+      if (!SLOTS.some((s) => s.id === a.slot)) return fail('unknown');
       const level = d.combat.level;
       if (!spend(d, 'void_scraps', getForgeCost(level))) return fail('not_enough');
       const item = rollItem(c.rng, { id: d.nextId++, level, source: 'forge', slot: a.slot, seen: true });
@@ -676,10 +673,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
 
     case 'CLAIM_ALL_CLEAR': {
       if (!canClaimAllClear(d)) return fail('not_ready');
-      addCurrency(d, 'void_crystals', DAILY_ALL_CLEAR_REWARDS.crystals);
-      addCurrency(d, 'astral_shards', DAILY_ALL_CLEAR_REWARDS.shards);
-      addCurrency(d, 'essence', DAILY_ALL_CLEAR_REWARDS.essence);
-      grantTokens(d, DAILY_ALL_CLEAR_REWARDS.tokens, false);
+      for (const reward of DAILY_ALL_CLEAR_REWARDS) grantQuestReward(d, reward);
       d.quests.daily.allClearClaimed = true;
       sound(c, 'fanfare');
       return OK;
@@ -707,38 +701,26 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       return OK;
     }
 
-    case 'PURCHASE_GRANTED':
-    case 'RESTORE_ENTITLEMENTS': {
-      const ids = a.type === 'PURCHASE_GRANTED' ? [a.productId] : a.productIds;
-      if (a.type === 'PURCHASE_GRANTED' && a.transactionId) {
+    case 'PURCHASE_GRANTED': {
+      const product = PRODUCTS.find((p) => p.id === a.productId);
+      if (!product) return fail('unknown');
+      if (a.transactionId) {
         if (d.shop.processedTransactions.includes(a.transactionId)) return fail('already_granted');
         d.shop.processedTransactions = [...d.shop.processedTransactions, a.transactionId].slice(-PROCESSED_TRANSACTIONS_KEPT);
       }
-      let granted = 0;
-      for (const id of ids) {
-        const product = PRODUCTS.find((p) => p.id === id || p.storeId === id);
-        if (!product) continue;
-        if (product.consumable) {
-          if (a.type === 'RESTORE_ENTITLEMENTS') continue;
-          addCurrency(d, 'astral_shards', product.shards ?? 0);
-          addCurrency(d, 'void_crystals', product.crystals ?? 0);
-          granted++;
-          continue;
-        }
-        if (d.shop.entitlements.includes(product.id)) continue;
+      if (!product.consumable) {
+        if (d.shop.entitlements.includes(product.id)) return fail('already_owned');
         d.shop.entitlements.push(product.id);
-        addCurrency(d, 'void_crystals', product.crystals ?? 0);
-        if (product.tokens) grantTokens(d, product.tokens, false);
-        if (product.cosmeticId && !d.shop.ownedCosmetics.includes(product.cosmeticId)) {
-          d.shop.ownedCosmetics.push(product.cosmeticId);
-        }
-        granted++;
       }
-      if (granted > 0) {
-        sound(c, 'fanfare');
-        c.fx.push({ type: 'save' });
+      addCurrency(d, 'astral_shards', product.shards ?? 0);
+      addCurrency(d, 'void_crystals', product.crystals ?? 0);
+      grantTokens(d, product.tokens ?? 0, false);
+      if (product.cosmeticId && !d.shop.ownedCosmetics.includes(product.cosmeticId)) {
+        d.shop.ownedCosmetics.push(product.cosmeticId);
       }
-      return { ok: granted > 0, value: granted };
+      sound(c, 'fanfare');
+      c.fx.push({ type: 'save' });
+      return OK;
     }
 
     case 'BUY_COSMETIC': {

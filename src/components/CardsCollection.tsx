@@ -1,16 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { AlertTriangle, Check, Layers } from 'lucide-react';
 import { CARD_RARITIES, PETS } from '../data/definitions';
 import type { Card } from '../types/game';
 import { CARD_COLLECTION_CAP, WORLD_TWO_FIRST_LEVEL } from '../game/state';
 import { PET_ABSORB_CAP, petBonusValue, petDisplayName, petLevelFromXp, petSprite } from '../game/stats';
+import { canPetAbsorb } from '../game/quests';
 import { VIGOR_TO_BONUS } from '../game/reducer';
 import { useDispatch, useGameState, useGameStore } from '../hooks/useGame';
+import { useNotice } from '../hooks/useNotice';
 import { formatNumber, formatPercent } from '../utils/numberFormat';
 import { bonusNoun } from './PetsPanel';
 import { Button, PanelHeader, TabBody } from './ui';
-
-const NOTICE_MS = 3500;
 
 const REFUSALS: Record<string, string> = {
   no_pet: `Choose an active companion first (they awaken at level ${WORLD_TWO_FIRST_LEVEL})`,
@@ -87,12 +87,7 @@ export const CardsCollection: React.FC = () => {
   const activePetId = useGameState((s) => s.activePetId);
   const activePet = useGameState((s) => (s.activePetId ? s.pets[s.activePetId] ?? null : null));
 
-  const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(t);
-  }, [notice]);
+  const [notice, setNotice] = useNotice<{ text: string; ok: boolean }>(3500);
 
   const absorb = useCallback(
     (card: Card) => {
@@ -116,7 +111,7 @@ export const CardsCollection: React.FC = () => {
       if (bonusGain > 0) parts.push(`${pct(bonusGain)} ${def ? bonusNoun(def.bonusStat) : 'bonus'}`);
       setNotice({ text: `${petDisplayName(petId, lvAfter)} absorbed the card: ${parts.join(', ')}`, ok: true });
     },
-    [store, dispatch],
+    [store, dispatch, setNotice],
   );
 
   // Newest first. The reducer already stores them that way; the stable sort also orders migrated saves
@@ -129,8 +124,8 @@ export const CardsCollection: React.FC = () => {
   const absorbed = Math.min(PET_ABSORB_CAP, activePet?.absorbed || 0);
   const levelMaxed = !!petDef && petLevel >= petDef.maxLevel;
   const bonusCapped = absorbed >= PET_ABSORB_CAP;
-  // Why ABSORB would be refused right now, matching the reducer's ABSORB_CARD rules.
-  const block: Block = !activePet ? 'no_pet' : levelMaxed && bonusCapped ? 'no_gain' : null;
+  // Why ABSORB would be refused right now.
+  const block: Block = !activePetId || !activePet ? 'no_pet' : canPetAbsorb(activePetId, activePet) ? null : 'no_gain';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">

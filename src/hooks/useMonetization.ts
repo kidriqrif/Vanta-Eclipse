@@ -5,7 +5,6 @@ import type { Action, ActionResult } from '../game/actions';
 import { ads } from '../services/ads';
 import { billing, type PaidPurchase, type PurchaseOutcome } from '../services/billing';
 import { useDispatch, useGameState, useToday, shallowEqual } from './useGame';
-import { useMountedRef } from './useMountedRef';
 
 type Dispatch = (a: Action) => ActionResult;
 
@@ -57,7 +56,6 @@ export function useAdOffer(placementId: string): AdOffer {
   useSyncExternalStore(subscribeAds, () => ads.canOfferRewarded());
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const mounted = useMountedRef();
 
   const claim = async () => {
     if (busyRef.current || !offer.available) return false;
@@ -69,7 +67,7 @@ export function useAdOffer(placementId: string): AdOffer {
       return dispatch({ type: 'AD_REWARD', placementId }).ok;
     } finally {
       busyRef.current = false;
-      if (mounted.current) setBusy(false);
+      setBusy(false);
     }
   };
 

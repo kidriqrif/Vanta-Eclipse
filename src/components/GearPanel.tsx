@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Hammer, Package, Shield } from 'lucide-react';
-import { AFFIXES, LOOT_TABLES, RARITIES, SLOTS } from '../data/definitions';
+import { AFFIXES, LOOT_TABLES, RARITIES, SLOTS, getForgeCost } from '../data/definitions';
 import type { AffixDefinition, Item, RarityDefinition, SlotDefinition } from '../types/game';
 import type { GameState } from '../game/state';
-import { selectForgeCost } from '../game/selectors';
 import { useDispatch, useGameState } from '../hooks/useGame';
+import { useNotice } from '../hooks/useNotice';
 import { formatNumber } from '../utils/numberFormat';
 import { clamp } from './minigames/types';
 import { Button, Modal, Panel, PanelHeader, TabBody, TwoTapButton } from './ui';
@@ -25,26 +25,14 @@ const GEAR_IMAGES: Record<string, string> = {
   ring: ringImg,
 };
 
-/** The six worn slots. The sealed relic slot is not gear: relics are attuned in RELICS. */
-const FORGE_SLOTS = SLOTS.filter((s) => !s.sealed).sort((a, b) => a.sortOrder - b.sortOrder);
 const AFFIX_BY_STAT: Record<string, AffixDefinition> = Object.fromEntries(AFFIXES.map((a) => [a.stat, a]));
-/** Short labels for the one-line key stat on tiles and rows ("+14 TAP", "+9.0% CRIT"). */
-const SHORT_LABEL: Record<string, string> = {
-  tap_flat: 'TAP',
-  tap_pct: 'TAP',
-  crit_chance: 'CRIT',
-  crit_damage: 'CRIT DMG',
-  essence: 'ESSENCE',
-  boss: 'BOSS',
-};
 const PIP_COUNT = RARITIES.length;
 const COMMON_YIELD = RARITIES[0].salvageYield;
 const FORGE_BEAT_MS = 600;
-const NOTICE_MS = 2500;
 const FORGE_ODDS = LOOT_TABLES.forge.map((w, r) => `${RARITIES[r]?.displayName ?? r} ${formatNumber(Math.round(w * 1000) / 10)}%`).join(' · ');
 
 /** The last slot forged, preselected next time this session. */
-let lastForgeSlot = FORGE_SLOTS[0].id;
+let lastForgeSlot = SLOTS[0].id;
 
 const selectEquipped = (s: GameState) => s.equipped;
 const selectInventory = (s: GameState) => s.inventory;
@@ -70,16 +58,7 @@ function affixValue(stat: string, v: number): string {
   return AFFIX_BY_STAT[stat]?.isPercent ? `${(v * 100).toFixed(1)}%` : formatNumber(v);
 }
 
-/** "Tap Damage" from "Tap Damage +{value}". */
-function affixLabel(stat: string): string {
-  const def = AFFIX_BY_STAT[stat];
-  return def ? def.displayTemplate.replace(/\s*\+?\{value\}/, '').trim() : stat;
-}
-
-function affixLine(stat: string, v: number): string {
-  const def = AFFIX_BY_STAT[stat];
-  return def ? def.displayTemplate.replace('{value}', affixValue(stat, v)) : `${stat} +${affixValue(stat, v)}`;
-}
+const affixLabel = (stat: string) => AFFIX_BY_STAT[stat]?.label ?? stat;
 
 /** The item's affixes in definition order, unknown stats (old saves) last. */
 function affixEntries(item: Item): [string, number][] {
@@ -105,7 +84,7 @@ function keyStat(item: Item): string {
     }
   }
   if (!best) return '—';
-  return `+${affixValue(best, item.affixes[best])} ${SHORT_LABEL[best] ?? AFFIX_BY_STAT[best].displayName.toUpperCase()}`;
+  return `+${affixValue(best, item.affixes[best])} ${AFFIX_BY_STAT[best].short}`;
 }
 
 // ------------------------------------------------------------------ pieces
@@ -286,7 +265,7 @@ const ItemDialog: React.FC<{
       <ul className="flex flex-col gap-1 bg-void border border-line p-2">
         {affixEntries(item).map(([stat, v]) => (
           <li key={stat} className="text-xs font-mono-code font-bold text-neon">
-            ▸ {affixLine(stat, v)}
+            ▸ {`${affixLabel(stat)} +${affixValue(stat, v)}`}
           </li>
         ))}
       </ul>
@@ -338,8 +317,8 @@ const ItemDialog: React.FC<{
 const ForgeSection: React.FC<{ onForged: (item: Item) => void; onNotice: (text: string) => void }> = ({ onForged, onNotice }) => {
   const dispatch = useDispatch();
   const scraps = useGameState(selectScraps);
-  const cost = useGameState(selectForgeCost);
   const level = useGameState(selectLevel);
+  const cost = getForgeCost(level);
   const [slot, setSlot] = useState(lastForgeSlot);
   const [forging, setForging] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -385,7 +364,7 @@ const ForgeSection: React.FC<{ onForged: (item: Item) => void; onNotice: (text: 
       </p>
 
       <div className="grid grid-cols-3 gap-1" role="group" aria-label="Slot to forge">
-        {FORGE_SLOTS.map((s) => {
+        {SLOTS.map((s) => {
           const active = s.id === slot;
           return (
             <button
@@ -430,8 +409,7 @@ export const GearPanel: React.FC = () => {
 
   const [filter, setFilter] = useState<string>('ALL');
   const [target, setTarget] = useState<InspectTarget | null>(null);
-  // An object, so the same message again restarts its timer.
-  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const [notice, setNotice] = useNotice<{ text: string }>(2500);
   // Items unseen when the tab opened keep their NEW label for the whole visit.
   const [newAtEntry] = useState(() => new Set(inventory.filter((i) => !i.seen).map((i) => i.id)));
 
@@ -442,12 +420,6 @@ export const GearPanel: React.FC = () => {
     },
     [dispatch],
   );
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(t);
-  }, [notice]);
 
   const flash = (text: string) => setNotice({ text });
   const openSlot = (slot: string) => setTarget({ kind: 'slot', slot });
@@ -525,7 +497,7 @@ export const GearPanel: React.FC = () => {
       <TabBody className="!gap-1 !p-1.5">
         {/* Worn gear: six small squares in a row. Relics are not worn; they are attuned in RELICS. */}
         <section aria-label="Equipped" className="flex items-center justify-between gap-1">
-          {FORGE_SLOTS.map((slot) => (
+          {SLOTS.map((slot) => (
             <EquipSquare key={slot.id} slot={slot} item={equipped[slot.id]} onOpen={openSlot} />
           ))}
         </section>
@@ -534,7 +506,7 @@ export const GearPanel: React.FC = () => {
         <div className="flex items-stretch gap-1">
           <div className="flex-1 min-w-0 grid grid-cols-7 gap-1" role="group" aria-label="Filter storage">
             {chip('ALL', 'All', inventory.length)}
-            {FORGE_SLOTS.map((s) => chip(s.id, s.displayName, slotCounts[s.id] || 0))}
+            {SLOTS.map((s) => chip(s.id, s.displayName, slotCounts[s.id] || 0))}
           </div>
           <TwoTapButton
             variant="ghost"

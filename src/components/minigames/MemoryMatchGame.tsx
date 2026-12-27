@@ -1,7 +1,7 @@
 import React, { useEffect, useReducer, useRef } from 'react';
 import { audio } from '../../services/audio';
 import { formatNumber } from '../../utils/numberFormat';
-import { clamp, type MinigameProps, type MinigameResult } from './types';
+import { clamp, shuffle, type MinigameProps, type MinigameResult } from './types';
 import { useFinishOnce } from './useFinishOnce';
 
 const FACES = ['circle', 'cross', 'diamond', 'hexagon', 'square', 'triangle'] as const;
@@ -27,16 +27,6 @@ interface MatchState {
 }
 
 type MatchAction = { type: 'flip'; index: number } | { type: 'hide' };
-
-/** Fisher–Yates: every order equally likely. */
-function shuffle<T>(items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 function newGame(): MatchState {
   const deck = shuffle([...FACES, ...FACES]);
