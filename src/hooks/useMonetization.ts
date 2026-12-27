@@ -3,7 +3,7 @@ import { isPurchaseSaved, localStorageAdapter } from '../game/save';
 import { selectAdOffer, selectHasRemovedAds } from '../game/selectors';
 import type { Action, ActionResult } from '../game/actions';
 import { ads } from '../services/ads';
-import { billing, type PaidPurchase, type PurchaseOutcome } from '../services/billing';
+import { billing, PENDING_MESSAGE, type PaidPurchase, type PurchaseOutcome } from '../services/billing';
 import { useDispatch, useGameState, useToday, shallowEqual } from './useGame';
 
 type Dispatch = (a: Action) => ActionResult;
@@ -22,13 +22,28 @@ async function grantPurchase(dispatch: Dispatch, p: PaidPurchase): Promise<boole
 
 /**
  * Grants every paid purchase Google Play holds that the save has not seen yet. Safe to run any
- * number of times: grants are idempotent per transaction. Returns how many purchases were newly
- * granted; throws if Play is unreachable.
+ * number of times: grants are idempotent per transaction. Returns every paid purchase and whether
+ * it was newly granted; throws if Play is unreachable.
  */
-export async function syncPurchases(dispatch: Dispatch): Promise<number> {
-  let granted = 0;
-  for (const p of await billing.reconcile()) if (await grantPurchase(dispatch, p)) granted++;
-  return granted;
+export async function syncPurchases(dispatch: Dispatch): Promise<{ purchase: PaidPurchase; granted: boolean }[]> {
+  const out = [];
+  for (const purchase of await billing.reconcile()) out.push({ purchase, granted: await grantPurchase(dispatch, purchase) });
+  return out;
+}
+
+/** Play says this is already owned. Restores it, and answers 'owned' only if the player now has it. */
+export async function restoreOwned(dispatch: Dispatch, productId: string): Promise<PurchaseOutcome> {
+  let synced;
+  try {
+    synced = await syncPurchases(dispatch);
+  } catch {
+    return { status: 'failed', message: 'You already own this, but Google Play could not be reached to restore it. Please try again later.' };
+  }
+  const held = synced.filter((s) => s.purchase.productId === productId);
+  if (held.length === 0) return { status: 'failed', message: PENDING_MESSAGE };
+  // An entitlement on the list is in the save, even if a sync on resume granted it first.
+  if (held.some((s) => s.granted || !s.purchase.consumable)) return { status: 'owned' };
+  return { status: 'failed', message: 'Your earlier pack was already added. Please try again to buy another.' };
 }
 
 const subscribeAds = (l: () => void) => ads.subscribe(l);
@@ -95,16 +110,16 @@ export function useStore(): StoreState {
     const outcome = await billing.purchase(productId);
     if (outcome.status === 'purchased') await grantPurchase(dispatch, outcome.purchase);
     // Already bought on this Google account (e.g. a reinstall): restore it instead.
-    else if (outcome.status === 'owned') await syncPurchases(dispatch).catch(() => 0);
+    else if (outcome.status === 'owned') return restoreOwned(dispatch, productId);
     return outcome;
   };
   return { available, priceOf: (id) => billing.priceOf(id), buy };
 }
 
-/** Re-reads purchases from Google Play and grants anything owned but missing. Throws if Play is unreachable. */
+/** Re-reads purchases from Google Play and counts those newly granted. Throws if Play is unreachable. */
 export function useRestorePurchases(): () => Promise<number> {
   const dispatch = useDispatch();
-  return () => syncPurchases(dispatch);
+  return async () => (await syncPurchases(dispatch)).filter((s) => s.granted).length;
 }
 
 export function useBannerHeight(): number {

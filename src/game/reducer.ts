@@ -26,6 +26,7 @@ import {
   AUTO_ATTACK_UNLOCK_LEVEL,
   BOSS_FIGHT_SECONDS,
   CARD_COLLECTION_CAP,
+  GEAR_STORAGE_CAP,
   ECLIPSE_UNLOCK_LEVEL,
   PROCESSED_TRANSACTIONS_KEPT,
   TOKEN_CAP,
@@ -286,6 +287,19 @@ function leaveBoss(d: D, c: Ctx, timedOut: boolean) {
   );
 }
 
+/** Salvages the weakest stored gear beyond the cap, for its normal scraps. Returns the ids that went. */
+function trimStorage(d: D): Set<number> {
+  const excess = d.inventory.length - GEAR_STORAGE_CAP;
+  if (excess <= 0) return new Set();
+  const weakest = [...d.inventory]
+    .sort((a, b) => a.rarity - b.rarity || a.itemLevel - b.itemLevel || a.id - b.id)
+    .slice(0, excess);
+  for (const i of weakest) addCurrency(d, 'void_scraps', RARITIES[i.rarity].salvageYield);
+  const gone = new Set(weakest.map((i) => i.id));
+  d.inventory = d.inventory.filter((i) => !gone.has(i.id));
+  return gone;
+}
+
 function dropItem(d: D, c: Ctx, source: 'enemy' | 'boss' | 'world_boss', level: number) {
   const item = rollItem(c.rng, { id: d.nextId++, level, source });
   d.inventory.unshift(item);
@@ -293,7 +307,12 @@ function dropItem(d: D, c: Ctx, source: 'enemy' | 'boss' | 'world_boss', level: 
   c.fx.push({ type: 'drop', rarity: item.rarity });
   const rarity = RARITIES[item.rarity];
   const slot = SLOTS.find((s) => s.id === item.slot)?.displayName ?? item.slot;
-  toast(c, `${rarity.displayName.toUpperCase()} ${slot.toUpperCase()} acquired`, item.rarity >= 3 ? 'rare' : 'loot');
+  const name = `${rarity.displayName.toUpperCase()} ${slot.toUpperCase()}`;
+  if (trimStorage(d).has(item.id)) {
+    toast(c, `STORAGE FULL: ${name} salvaged`, 'info');
+    return;
+  }
+  toast(c, `${name} acquired`, item.rarity >= 3 ? 'rare' : 'loot');
   if (item.rarity >= 2) haptic(d, c, item.rarity >= 4 ? 'heavy' : 'light');
 }
 

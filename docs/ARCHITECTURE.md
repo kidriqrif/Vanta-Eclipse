@@ -114,7 +114,8 @@ store, not the game store: that one is `useGameStore`), `useRestorePurchases`,
 5. **Kill.** At 0 HP, `onKill` pushes `kill`, plays `enemy_death`, bumps `kills` and gives the
    active pet XP.
    - A normal enemy pays `essencePerKill`, sometimes drops an item
-     (`ENEMY_DROP_CHANCE`), then climbs a level, or respawns the same level in
+     (`ENEMY_DROP_CHANCE`; past `GEAR_STORAGE_CAP` the weakest stored item is
+     salvaged), then climbs a level, or respawns the same level in
      farm mode.
    - A boss pays boss essence and always drops a card and an item from the boss
      loot table. It may also drop a relic or the Frostling (World 2 only), or an
@@ -359,7 +360,8 @@ the bot, and AdMob treats that as invalid traffic.
   stored save holds its transaction (`isPurchaseSaved`). `PURCHASE_GRANTED`
   is idempotent: the last 200 transaction ids are kept in
   `shop.processedTransactions`, and a repeat grants nothing. Play's "already
-  owned" answer (`'owned'`) runs a restore instead.
+  owned" answer (`'owned'`) runs a restore instead, and the shop says "restored"
+  only if the player now has the item.
 - **Restoring.** `syncPurchases()` in `src/hooks/useMonetization.ts` asks
   `reconcile()` for every paid purchase Play still holds, grants each through
   `PURCHASE_GRANTED`, then finalizes it. It runs at launch, on resume (at most

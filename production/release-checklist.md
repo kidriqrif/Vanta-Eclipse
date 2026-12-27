@@ -42,7 +42,6 @@ These are what a long-lived release would normally have. None stops a launch.
 | **No crash or error reporting.** JavaScript errors inside the WebView never reach Play's Android vitals. | You are blind to bugs players hit. | A crash reporter (it changes the Data safety form and the privacy policy), or at minimum watch Android vitals for ANRs. |
 | **No cloud save.** The save is local; Android Auto Backup may restore it, and Export/Import in Settings is manual. | A lost or replaced phone can lose all progress. | Play Games Services Saved Games. |
 | **No server-side receipt validation; refunds are not revoked.** | A rooted device can edit its entitlements; a refunded Remove Ads stays. Acceptable for three cheap products. | A backend holding a Play service-account key. |
-| **Unbounded gear storage.** Drops pile up in ARMOR until salvaged. | Very long sessions make the list long and the save larger. | A storage cap with auto-salvage of the oldest Commons. |
 | **English only.** Every string is inline. | Limits the markets the listing reaches. | Extract strings before translating. |
 | **Uncompressed audio.** The music track is a 1 MB WAV and the effects another 0.7 MB. | Download size. | Re-encode to OGG and change the two paths in `src/services/audio.ts`. |
 | **No in-game Reduce Motion or text-size setting.** The OS reduced-motion setting stills the arena, except tap marks and damage numbers. | Accessibility beyond the committed tier. | See `design/game-design.md`. |
