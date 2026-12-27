@@ -136,8 +136,9 @@ The committed tier is **Enhanced**. Every UI change is reviewed against it.
 - **Motion:** ambient motion is slow and small, impacts are short, and neither
   ever blocks or delays input. Texts and buttons do not drift. White flashes
   stay on the enemy, never the whole screen. The OS reduced-motion setting
-  stills the whole arena (`src/components/arena/useArenaMotion.ts`) and the
-  bobbing companions and relics; Settings has Screen shake and Damage numbers
+  stills the camera, enemy, scenery and particles
+  (`src/components/arena/useArenaMotion.ts`) and the bobbing companions and
+  relics; tap marks and damage numbers still play; Settings has Screen shake and Damage numbers
   toggles. An in-game Reduce Motion setting does not exist yet.
 - **Colour vision:** the non-colour signal alone must carry the state under
   red-green and blue-yellow deficiencies.

@@ -120,6 +120,8 @@ export class ArenaMotion {
   private sightV = 0;
   private freeze = 0;
   private lastFreeze = -1;
+  /** The freeze has begun but no frame has shown it yet. */
+  private frozeNow = false;
   private blow = { x: 0, y: -1 };
   private quiet = true;
   private bossBody = false;
@@ -273,6 +275,11 @@ export class ArenaMotion {
     // A jump of many levels (an Eclipse, an import) is a cut, not a ride.
     if (!(Math.abs(level * STRIDE - this.travel) < STRIDE * 10)) this.travel = level * STRIDE;
     this.trauma = this.shakeOn ? Math.max(0, this.trauma - TRAUMA_DECAY * dt) : 0;
+    if (this.frozeNow) {
+      // This frame's time passed before the hit: it does not count toward the freeze.
+      this.frozeNow = false;
+      return;
+    }
     const frozen = Math.min(this.freeze, dt);
     this.freeze -= frozen;
     for (let left = dt - frozen; left > 1e-9; left -= SUBSTEP_S) this.tick(Math.min(left, SUBSTEP_S), level, moteRise);
@@ -300,6 +307,7 @@ export class ArenaMotion {
     if (this.time - this.lastFreeze < HITSTOP_GAP_S) return;
     this.lastFreeze = this.time;
     this.freeze = HITSTOP_S;
+    this.frozeNow = true;
   }
 
   private puff(x: number, y: number, count: number, speed: number) {
@@ -380,8 +388,7 @@ export class ArenaMotion {
     this.strikes = this.strikes.filter((s) => s.age < STRIKE_S);
 
     for (const g of this.gems) {
-      g.age += dt;
-      g.x -= passed;
+      g.age += dt; // it keeps up with the camera, or a level-up would carry it off screen
       g.squash = damp(g.squash, 0, 9, dt);
       if (g.landed) continue;
       g.vy += 620 * dt;

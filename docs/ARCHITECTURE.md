@@ -65,7 +65,7 @@ The reducer never performs a side effect. It pushes `FxEvent`s instead:
 | `haptic` | GameProvider → `impact(strength)` (the reducer only emits it when haptics are on) |
 | `save` | GameProvider → writes the save immediately |
 | `hit` | CombatArena → the strike, and a damage number at the tap position when Damage Numbers is on (auto-attack hits carry no position and appear near the enemy) |
-| `kill`, `spawn`, `drop` | CombatArena → the old enemy bursts, the next one drops in, loot pops out. In a kill they follow `hit` in that order |
+| `kill`, `drop`, `spawn` | CombatArena → the old enemy bursts, loot pops out, the next one drops in. In a kill they follow `hit` in that order |
 | `toast` | ToastHost |
 | `tapLocked` | No listener needs it today: the arena's lockout overlay reads `ui.tapGuard.lockedUntil` from state |
 | `eclipse` | EclipseOverlay |

@@ -67,6 +67,7 @@ describe('arena motion', () => {
     const { m } = arena();
     m.hit({ x: 100, y: 150 }, CRIT, LOOK);
     const { time, body } = m;
+    m.step(0.033, 5, 0); // time from before the hit does not shorten the freeze
     m.step(HITSTOP_S, 5, 0);
     expect(m.time).toBe(time);
     expect(m.body).toEqual(body);
@@ -127,8 +128,9 @@ describe('arena motion', () => {
   it('lands loot on the ground, lets it bob, then clears it', () => {
     const { m, run } = arena();
     m.drop('gem');
-    run(1);
+    run(1, 6); // even while the climb moves on, it lands on a 360-wide screen
     expect(m.gems).toMatchObject([{ landed: true, y: 240 }]);
+    expect(Math.abs(m.gems[0].x - 200)).toBeLessThan(170);
     run(1);
     expect(m.gems).toEqual([]);
   });

@@ -140,7 +140,12 @@ export function useArenaMotion(fight: Fight) {
   latest.current = frame;
 
   useEffect(() => {
-    if (covered || still) return;
+    if (covered) return;
+    if (still) {
+      const resized = new ResizeObserver(() => latest.current(0));
+      if (refs.layer.current) resized.observe(refs.layer.current);
+      return () => resized.disconnect();
+    }
     let last = performance.now();
     const run = (now: number) => {
       id = requestAnimationFrame(run);
@@ -152,7 +157,7 @@ export function useArenaMotion(fight: Fight) {
     };
     let id = requestAnimationFrame(run);
     return () => cancelAnimationFrame(id);
-  }, [covered, still, motion]);
+  }, [covered, still, motion, refs.layer]);
 
   // Reduced motion: the scenery is drawn, but it stands still.
   useEffect(() => {
