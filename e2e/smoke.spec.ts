@@ -51,7 +51,7 @@ test.describe('core loop', () => {
     const box = (await arena(page).boundingBox())!;
     for (let i = 0; i < 30; i++) {
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(40); // the guard needs 20 taps in 4 s, also on a busy machine
     }
     await expect(page.getByText(/tapping paused/i).first()).toBeVisible();
     const before = (await getState(page)).quests.counters.taps;
