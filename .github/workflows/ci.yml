@@ -49,9 +49,30 @@ jobs:
       - run: |
           keytool -genkeypair -keystore ci.jks -alias ci -storepass ci-only -keypass ci-only -keyalg RSA -dname CN=ci
           printf 'storeFile=ci.jks\nstorePassword=ci-only\nkeyAlias=ci\nkeyPassword=ci-only\n' > key.properties
-          ./gradlew assembleDebug bundleRelease
+          ./gradlew bundleRelease
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q 'jar verified'
         working-directory: android
+      # The test app for phones: its own id and name, so it installs beside the Play version, and one debug
+      # key kept in the cache, so a newer build installs over an older one and keeps its save.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore
+      - run: |
+          sed -i 's/applicationId = "com.vantrexagames.vantaeclipse"/applicationId = "com.vantrexagames.vantaeclipse.test"/' app/build.gradle.kts
+          sed -i 's/>Vanta Eclipse</>Vanta Test</' app/src/main/res/values/strings.xml
+          ANDROID_USER_HOME="$HOME/.android" ./gradlew assembleDebug
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk > badging.txt
+          grep -q "name='com.vantrexagames.vantaeclipse.test'" badging.txt
+          grep -q "application-label:'Vanta Test'" badging.txt
+          test -f ~/.android/debug.keystore
+          mv app/build/outputs/apk/debug/app-debug.apk ../vanta-test.apk
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vanta-test-apk
+          path: vanta-test.apk
+          retention-days: 30
       # Play needs native libraries aligned to 16 KB pages. There are none; if this fails, check the new one.
       - run: "! unzip -l app/build/outputs/bundle/release/app-release.aab | grep '\\.so$'"
         working-directory: android

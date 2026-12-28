@@ -117,6 +117,14 @@ It builds with compileSdk 36, targetSdk 36 and minSdk 24.
 
 ### Command-line build
 
+**Without any Android tools:** every CI run on GitHub builds a test app. Sign in,
+open Actions, pick the newest green run on `main`, and download
+**vanta-test-apk** under Artifacts (kept for 30 days). Unzip it on the phone, open
+vanta-test.apk and allow the install. It is called Vanta Test and sits beside the
+Play version with its own save. If a newer build refuses to install over it,
+export the save in Settings, uninstall and install again: GitHub had dropped the
+cached signing key.
+
 The same build runs without Android Studio, which is how it was checked on
 2026-10-06. You need JDK 21 and an Android SDK with `platform-tools`,
 `platforms;android-36` and `build-tools;36.0.0`, with `ANDROID_HOME` pointing at
