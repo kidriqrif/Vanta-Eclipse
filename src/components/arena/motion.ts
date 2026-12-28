@@ -358,7 +358,9 @@ export class ArenaMotion {
 
   /** A kill pays: essence leaves the enemy and every crystal, and flies to the counter at `to`. */
   pay(to: Point, color: string, colors: string[]) {
-    const send = (from: Point, tint: string) =>
+    const send = (from: Point, tint: string) => {
+      // Full: the ones on their way must still arrive.
+      if (this.shards.length >= MAX_SHARDS) return;
       this.shards.push({
         from,
         via: { x: from.x + (this.rand() - 0.5) * 120, y: from.y - 20 - this.rand() * 50 },
@@ -367,11 +369,11 @@ export class ArenaMotion {
         life: 0.5 + this.rand() * 0.25,
         color: tint,
       });
+    };
     for (let i = 0; i < 4; i++) send({ ...this.centre }, color);
     this.engines.forEach((e, i) => {
       for (let k = Math.ceil(e.tier / 2); k > 0; k--) send(this.enginePoint(e), colors[i]);
     });
-    if (this.shards.length > MAX_SHARDS) this.shards.splice(0, this.shards.length - MAX_SHARDS);
   }
 
   /** A tap's shove reaches near things first and far things later and weaker. */

@@ -53,6 +53,8 @@ export function usePanelSprings() {
       });
     };
     const onLeave = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
       for (const el of leaning) el.style.translate = '';
       leaning.clear();
     };
@@ -62,7 +64,6 @@ export function usePanelSprings() {
     document.addEventListener('pointermove', onMove);
     document.documentElement.addEventListener('pointerleave', onLeave);
     return () => {
-      cancelAnimationFrame(frame);
       onLeave();
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('pointermove', onMove);

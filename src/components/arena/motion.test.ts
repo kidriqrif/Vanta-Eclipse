@@ -156,8 +156,15 @@ describe('arena motion', () => {
     run(1.2);
     expect(m.shards).toHaveLength(0);
     expect(m.banked).toBe(8);
-    for (let i = 0; i < 40; i++) m.pay({ x: 60, y: 300 }, 'e', ['a', 'b', 'c']);
-    expect(m.shards.length).toBeLessThanOrEqual(MAX_SHARDS);
+    // Ten kills a second, more than fit at once: essence still keeps arriving.
+    m.setTiers([5, 5, 5, 5, 5], ['a', 'b', 'c', 'd', 'f']);
+    m.banked = 0;
+    for (let i = 0; i < 30; i++) {
+      m.pay({ x: 60, y: 300 }, 'e', ['a', 'b', 'c', 'd', 'f']);
+      expect(m.shards.length).toBeLessThanOrEqual(MAX_SHARDS);
+      run(0.1);
+    }
+    expect(m.banked).toBeGreaterThan(100);
   });
 
   it('pops a crystal that evolves, but not the ones already there when the game opens', () => {

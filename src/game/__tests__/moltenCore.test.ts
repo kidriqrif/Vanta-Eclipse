@@ -44,6 +44,17 @@ describe('the Molten Core', () => {
     h.dispatch({ type: 'CLOSE_WORLD_MODAL' });
     expect(deserialize(serialize(h.state, T0), T0, () => 0.5)!.state.ui.worldUnlockModal).toBeNull();
   });
+
+  it('takes a run from before this world to its first level, keeps its best level, and celebrates once', () => {
+    const old = at(160);
+    old.state = { ...old.state, combat: { ...old.state.combat, mode: 'FARM_MODE' } };
+    const { state } = deserialize(serialize(old.state, T0), T0, () => 0.5)!;
+    expect(state.combat).toMatchObject({ level: 101, mode: 'NORMAL', enemy: { level: 101 } });
+    expect(state).toMatchObject({ peakRunLevel: 160, lifetimePeakLevel: 160, ui: { worldUnlockModal: 'molten_core' } });
+    // The next climb past 101 loads where it was.
+    const later = { ...state, combat: { ...state.combat, level: 135, mode: 'NORMAL' as const } };
+    expect(deserialize(serialize(later, T0), T0, () => 0.5)!.state.combat.level).toBe(135);
+  });
 });
 
 describe('tempering', () => {

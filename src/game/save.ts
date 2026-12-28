@@ -4,6 +4,7 @@ import { withFreshEnemy } from './reducer';
 import type { Rng } from './rng';
 import {
   CARD_COLLECTION_CAP,
+  WORLD_THREE_FIRST_LEVEL,
   DEFAULT_CURRENCIES,
   DEFAULT_SETTINGS,
   PROCESSED_TRANSACTIONS_KEPT,
@@ -221,8 +222,8 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
   const activeRelicId = relics.find((r) => r.id === raw.activeRelicId)?.id ?? null;
 
   const combatRaw = isObj(raw.combat) ? raw.combat : {};
-  const mode: CombatMode = combatRaw.mode === 'FARM_MODE' || combatRaw.mode === 'BOSS_FIGHT' ? combatRaw.mode : 'NORMAL';
-  const level = int(combatRaw.level, 1, 1);
+  let mode: CombatMode = combatRaw.mode === 'FARM_MODE' || combatRaw.mode === 'BOSS_FIGHT' ? combatRaw.mode : 'NORMAL';
+  let level = int(combatRaw.level, 1, 1);
   const peakRunLevel = Math.max(level, int(raw.peakRunLevel, 1, 1));
   const lifetimePeakLevel = Math.max(peakRunLevel, int(raw.lifetimePeakLevel, 1, 1));
 
@@ -273,6 +274,15 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
   }
 
   const unlockedWorlds = uniq(['dark_forest', ...strArr(raw.unlockedWorlds).filter((w) => WORLDS.some((x) => x.id === w))]);
+  // A run from before the Molten Core existed can be deep inside it. Start it at the first level: the
+  // enemies there are far tougher now. The best level stays, and so does what an Eclipse pays.
+  if (peakRunLevel >= WORLD_THREE_FIRST_LEVEL && !unlockedWorlds.includes('molten_core')) {
+    unlockedWorlds.push('molten_core');
+    if (level > WORLD_THREE_FIRST_LEVEL) {
+      level = WORLD_THREE_FIRST_LEVEL;
+      mode = 'NORMAL';
+    }
+  }
 
   const state: GameState = {
     ...base,

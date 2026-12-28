@@ -41,6 +41,7 @@ export const WorldUnlockModal: React.FC = () => {
   if (!worldId || waiting) return null;
 
   const world = WORLDS.find((w) => w.id === worldId);
+  const next = WORLDS.find((w) => world && w.firstLevel > world.firstLevel);
   const name = world?.displayName ?? worldId.replace(/_/g, ' ');
   // Companions and relics awaken with the second world (see unlockWorlds in the reducer).
   const awakens = world?.firstLevel === WORLD_TWO_FIRST_LEVEL;
@@ -57,7 +58,9 @@ export const WorldUnlockModal: React.FC = () => {
         <span className="text-[10px] font-display font-bold text-dim uppercase">You have reached</span>
         <span className="text-xl font-display font-black text-gold uppercase">{name}</span>
         {world && (
-          <span className="text-[10px] font-tech text-dim">From level {formatNumber(world.firstLevel)} onward</span>
+          <span className="text-[10px] font-tech text-dim">{next
+              ? `Levels ${formatNumber(world.firstLevel)} to ${formatNumber(next.firstLevel - 1)}`
+              : `From level ${formatNumber(world.firstLevel)} onward`}</span>
         )}
       </div>
 

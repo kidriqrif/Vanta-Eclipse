@@ -249,13 +249,12 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
             <button
               key={id}
               type="button"
-              data-spring
               onClick={() => select(id)}
               aria-label={spokenLabel(id, t)}
               aria-current={active ? 'page' : undefined}
               className={slotClass(active)}
             >
-              <span className="relative">
+              <span data-spring className="relative">
                 <Icon size={18} aria-hidden />
                 {t.locked && (
                   <span aria-hidden className="absolute -bottom-1 -left-2 bg-void text-dim leading-none">

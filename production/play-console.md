@@ -404,7 +404,7 @@ No mechanic is behind a paywall, and there is no way to buy power. A small banne
 
 Plays in portrait, one-handed, and offline.
 ```
-`[2093]`
+`[2120]`
 
 #### FAIR BY DESIGN, once billing is on
 
@@ -423,7 +423,7 @@ Every cosmetic can be earned by playing.
 
 Plays in portrait, one-handed, and offline.
 ```
-`[2402 with the rest of the description]`
+`[2429 with the rest of the description]`
 
 #### What the copy claims, and where it comes from
 
