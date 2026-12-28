@@ -38,12 +38,11 @@ These are what a long-lived release would normally have. None stops a launch.
 
 | Gap | Why it matters | Smallest fix |
 | --- | --- | --- |
-| **Two worlds of content.** Levels 51 and up are the Frozen Ruins forever, with 14 enemies in all (6 regular, 8 bosses). The roadmap in `design/game-design.md` names three more worlds. | Retention after the first few Eclipses. | Worlds are data: a new entry in `WORLDS` and `ENEMIES` in `src/data/definitions.ts` plus sprites. |
+| **Three worlds of content.** Levels 101 and up are the Molten Core forever, with 21 enemies in all (9 regular, 12 bosses). The roadmap in `design/game-design.md` names two more worlds. | Retention after the first few Eclipses. | Worlds are data: a new entry in `WORLDS` and `ENEMIES` in `src/data/definitions.ts` plus sprites. |
 | **No crash or error reporting.** JavaScript errors inside the WebView never reach Play's Android vitals. | You are blind to bugs players hit. | A crash reporter (it changes the Data safety form and the privacy policy), or at minimum watch Android vitals for ANRs. |
 | **No cloud save.** The save is local; Android Auto Backup may restore it, and Export/Import in Settings is manual. | A lost or replaced phone can lose all progress. | Play Games Services Saved Games. |
 | **No server-side receipt validation; refunds are not revoked.** | A rooted device can edit its entitlements; a refunded Remove Ads stays. Acceptable for three cheap products. | A backend holding a Play service-account key. |
 | **English only.** Every string is inline. | Limits the markets the listing reaches. | Extract strings before translating. |
-| **Uncompressed audio.** The music track is a 1 MB WAV and the effects another 0.7 MB. | Download size. | Re-encode to OGG and change the two paths in `src/services/audio.ts`. |
 | **No in-game Reduce Motion or text-size setting.** The OS reduced-motion setting stills the arena, except tap marks and damage numbers. | Accessibility beyond the committed tier. | See `design/game-design.md`. |
 | **The device clock is trusted.** Setting it back a day grants nothing. Setting it forward pays up to the offline and token caps. Setting it back two or more days renews the dailies and ad caps. | Minor cheating in a single-player game. | Needs a server; not worth it now. |
 

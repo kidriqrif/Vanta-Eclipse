@@ -2,7 +2,7 @@ import type { GameSettings, Item } from '../types/game';
 import type { TapSignal } from './tapGuard';
 import type { DigFind } from './state';
 
-/** Every sound effect: a WAV of the same name in public/audio/sfx/. */
+/** Every sound effect: an OGG of the same name in public/audio/sfx/. */
 export const SOUND_IDS = [
   'tap_hit',
   'crit_hit',
