@@ -51,6 +51,14 @@ describe('the Molten Core', () => {
     const { state } = deserialize(serialize(old.state, T0), T0, () => 0.5)!;
     expect(state.combat).toMatchObject({ level: 101, mode: 'NORMAL', enemy: { level: 101 } });
     expect(state).toMatchObject({ peakRunLevel: 160, lifetimePeakLevel: 160, ui: { worldUnlockModal: 'molten_core' } });
+    // With the Ruins still to celebrate too, one follows the other.
+    const both = harness(deserialize(serialize({ ...old.state, tutorialsSeen: {} }, T0), T0, () => 0.5)!.state);
+    const shown = [0, 1, 2].map(() => {
+      const world = both.state.ui.worldUnlockModal;
+      both.dispatch({ type: 'CLOSE_WORLD_MODAL' });
+      return world;
+    });
+    expect(shown).toEqual(['frozen_ruins', 'molten_core', null]);
     // The next climb past 101 loads where it was.
     const later = { ...state, combat: { ...state.combat, level: 135, mode: 'NORMAL' as const } };
     expect(deserialize(serialize(later, T0), T0, () => 0.5)!.state.combat.level).toBe(135);

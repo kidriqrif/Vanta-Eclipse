@@ -48,6 +48,7 @@ import {
   selectStats,
   skillStat,
   selectCanTemper,
+  uncelebratedWorld,
   worldForLevel,
   type Stats,
 } from './stats';
@@ -824,7 +825,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
     case 'CLOSE_WORLD_MODAL':
       // Remembered, so a celebration interrupted by closing the app plays again on the next launch.
       if (d.ui.worldUnlockModal) d.tutorialsSeen[`world:${d.ui.worldUnlockModal}`] = true;
-      d.ui.worldUnlockModal = null;
+      d.ui.worldUnlockModal = uncelebratedWorld(d);
       return OK;
 
     case 'MARK_TUTORIAL_SEEN':

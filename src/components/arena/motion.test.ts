@@ -146,6 +146,15 @@ describe('arena motion', () => {
     expect(m.gems).toEqual([]);
   });
 
+  it('does not pass a killing crit\'s leap on to the next enemy', () => {
+    const { m, run } = arena();
+    m.hit({ x: 100, y: 150 }, CRIT, LOOK);
+    m.spawn(false, 'c');
+    const before = m.body.y;
+    run(0.08); // past the freeze
+    expect(m.body.y).toBeGreaterThan(before); // it falls
+  });
+
   it('sends essence from the enemy and every crystal to the counter, once each', () => {
     const { m, run } = arena();
     m.width = 400;

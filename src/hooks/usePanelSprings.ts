@@ -63,11 +63,13 @@ export function usePanelSprings() {
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('pointermove', onMove);
     document.documentElement.addEventListener('pointerleave', onLeave);
+    still.addEventListener('change', onLeave);
     return () => {
       onLeave();
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
+      still.removeEventListener('change', onLeave);
     };
   }, []);
 }

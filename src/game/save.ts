@@ -18,7 +18,7 @@ import {
   type GameState,
   type ShopSlice,
 } from './state';
-import { PET_ABSORB_CAP } from './stats';
+import { PET_ABSORB_CAP, uncelebratedWorld } from './stats';
 
 /** The key predates the versioned format; a `version` field inside tells the formats apart. */
 export const SAVE_KEY = 'vanta_eclipse_save_v1';
@@ -322,11 +322,7 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
     ui: {
       ...freshUi(),
       // A world unlocked but never celebrated (the app closed before CONTINUE) is celebrated now.
-      // Saves from before this flag existed count it as celebrated once its tip was seen.
-      worldUnlockModal:
-        unlockedWorlds.find(
-          (w) => w !== 'dark_forest' && !tutorialsSeen[`world:${w}`] && !(w === 'frozen_ruins' && tutorialsSeen['ruins']),
-        ) ?? null,
+      worldUnlockModal: uncelebratedWorld({ unlockedWorlds, tutorialsSeen }),
     },
   };
   return withFreshEnemy(state, rng);

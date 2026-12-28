@@ -699,7 +699,7 @@ export const QUESTS: QuestDefinition[] = [
   {
     id: 'q_tyrant',
     displayName: 'The Forge Tyrant',
-    description: 'Defeat the boss of Level 150.',
+    description: 'Climb past Level 150, the gate it guards.',
     kind: 'CHAIN',
     metric: 'enemy_level',
     targetValue: 151,

@@ -35,6 +35,12 @@ export function bossEssence(level: number, essenceMult: number): number {
   return Math.max(10, Math.round(Math.pow(level, 1.35) * essenceMult * 5));
 }
 
+/** An open world whose celebration has not been seen. Saves from before that was tracked count the Ruins as seen by their tip. */
+export const uncelebratedWorld = (s: Pick<GameState, 'unlockedWorlds' | 'tutorialsSeen'>): string | null =>
+  s.unlockedWorlds.find(
+    (w) => w !== WORLDS[0].id && !s.tutorialsSeen[`world:${w}`] && !(w === 'frozen_ruins' && s.tutorialsSeen['ruins']),
+  ) ?? null;
+
 /** Tempering comes with the Molten Core and stays through every Eclipse. */
 export const selectCanTemper = (s: GameState) => s.lifetimePeakLevel >= WORLD_THREE_FIRST_LEVEL;
 

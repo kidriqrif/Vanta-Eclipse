@@ -311,7 +311,7 @@ export class ArenaMotion {
     this.flash = 0;
     this.knock = { x: 0, y: 0, vx: 0, vy: 0 };
     this.height = boss ? 90 : 30;
-    this.rise = 0;
+    this.rise = this.leap = 0;
     this.squash = 0.18;
     this.squashV = 0;
   }
