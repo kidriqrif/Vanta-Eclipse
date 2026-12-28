@@ -160,7 +160,7 @@ async function shot(page: Page, name: string) {
 
 /**
  * A constructed fight frame: the game clock held so auto-attack never lands, two crits beside the
- * target frame, and every animation paused just after the second.
+ * target frame, and every animation stopped just after the second.
  */
 async function fightShot(
   page: Page,
@@ -176,7 +176,7 @@ async function fightShot(
     game.__roll = 0;
   });
   // Seeded again now the clock is held: what auto-attack earned or dropped since is not shown.
-  await patchState(page, `${savePatch()} s.settings.damageNumbers = true;`);
+  await patchState(page, `${savePatch()} s.settings.damageNumbers = true; s.settings.screenShake = false;`);
   for (const [i, [x, y]] of taps.entries()) {
     await setFight(page, fight.level, fight.enemy, { boss: fight.boss, combo: fight.combo + i });
     await page.waitForTimeout(200);
@@ -184,16 +184,14 @@ async function fightShot(
   }
   await page.evaluate(async () => {
     await new Promise((done) => setTimeout(done, 80));
+    // The arena draws itself frame by frame; without a next frame it holds still.
+    window.requestAnimationFrame = () => 0;
     for (const anim of document.getAnimations()) {
-      // The shake is finished so the arena lines up with the header, and tap ripples too, since on
-      // a phone the finger covers the spot. Transitions (the HP bar) land on the value shown. The
-      // sprite's hit flash is caught late: back to its own colours but still jolted.
+      // Tap ripples are finished, since on a phone the finger covers the spot. Transitions (the HP
+      // bar) land on the value shown.
       const id = (anim as CSSAnimation).animationName;
-      if (anim instanceof CSSTransition || id === 'screenShake' || id === 'tapRipple') anim.finish();
-      else {
-        if (/(Hit|Crit)Shake$/.test(id)) anim.currentTime = Number(anim.effect!.getTiming().duration) * 0.7;
-        anim.pause();
-      }
+      if (anim instanceof CSSTransition || id === 'tapRipple') anim.finish();
+      else anim.pause();
     }
   });
   await expect(page.getByTestId('combat-arena').getByText(/^CRIT [\d.]+K?$/)).toHaveCount(2);

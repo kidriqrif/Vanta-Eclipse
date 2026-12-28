@@ -276,94 +276,6 @@
   }
 }
 
-/* Sprites sit on a hard offset shadow; hits flash white-hot and jolt. No soft glows. */
-@keyframes enemyIdleFloat {
-  0%, 100% {
-    transform: translateY(0px);
-    filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-  50% {
-    transform: translateY(-3px);
-    filter: drop-shadow(3px 6px 0 rgba(0, 0, 0, 0.5));
-  }
-}
-
-@keyframes enemyHitShake {
-  0% {
-    transform: scale(0.9) translate(0, 0);
-    filter: brightness(3) contrast(1.3) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-  35% {
-    transform: scale(0.95) translate(-3px, 1px);
-    filter: brightness(1.8) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-  70% {
-    transform: scale(1.01) translate(2px, -1px);
-    filter: brightness(1.2) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-  100% {
-    transform: scale(1) translate(0, 0);
-    filter: brightness(1) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-}
-
-@keyframes enemyCritShake {
-  0% {
-    transform: scale(0.86) translate(0, 0);
-    filter: brightness(4) contrast(1.5) sepia(0.6) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-  30% {
-    transform: scale(0.93) translate(-4px, 2px);
-    filter: brightness(2.4) sepia(0.4) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-  65% {
-    transform: scale(1.02) translate(3px, -2px);
-    filter: brightness(1.4) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-  100% {
-    transform: scale(1) translate(0, 0);
-    filter: brightness(1) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
-  }
-}
-
-@keyframes bossIdleFloat {
-  0%, 100% {
-    transform: translateY(0px) scale(1);
-    filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.7));
-  }
-  50% {
-    transform: translateY(-4px) scale(1.02);
-    filter: drop-shadow(4px 8px 0 rgba(0, 0, 0, 0.6));
-  }
-}
-
-@keyframes bossHitShake {
-  0% {
-    transform: scale(0.88) translate(0, 0);
-    filter: brightness(3.2) contrast(1.5) drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.7));
-  }
-  35% {
-    transform: scale(0.94) translate(-4px, 2px);
-    filter: brightness(2) drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.7));
-  }
-  70% {
-    transform: scale(1.02) translate(3px, -2px);
-    filter: brightness(1.3) drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.7));
-  }
-  100% {
-    transform: scale(1) translate(0, 0);
-    filter: brightness(1) drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.7));
-  }
-}
-
-@keyframes screenShake {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-3px, 2px); }
-  40% { transform: translate(3px, -2px); }
-  60% { transform: translate(-2px, -1px); }
-  80% { transform: translate(2px, 1px); }
-}
-
 @keyframes tapRipple {
   0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.3); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
@@ -386,10 +298,6 @@
   100% { opacity: 0; background: #000; }
 }
 
-.anim-shake {
-  animation: screenShake 0.22s ease-out;
-}
-
 .anim-ripple {
   animation: tapRipple 0.45s ease-out forwards;
 }
@@ -406,40 +314,31 @@
   animation: eclipseFlash 2.4s ease-in-out forwards;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .anim-shake,
-  .anim-enemy-idle,
-  .anim-boss-idle,
-  .anim-enemy-hit,
-  .anim-boss-hit,
-  .anim-enemy-crit {
-    animation: none !important;
-  }
-}
-
 .anim-damage {
   animation: floatUpFade 0.8s ease-out forwards;
 }
 
-.anim-enemy-idle {
-  animation: enemyIdleFloat 2.8s ease-in-out infinite;
+/* Companions and relics breathe on a sine, wherever they are shown. */
+@keyframes bob {
+  0%, 100% { transform: translateY(1px) scale(1.02, 0.97); }
+  50% { transform: translateY(-1px) scale(0.98, 1.03); }
+}
+.anim-bob {
+  animation: bob 2.6s ease-in-out infinite;
+  transform-origin: bottom;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-bob {
+    animation: none;
+  }
 }
 
-.anim-enemy-hit {
-  animation: enemyHitShake 0.18s ease-out;
+/* The enemy sits on a hard offset shadow and goes pure white for two frames when hit. Everything
+   else about how it moves is in src/components/arena/. */
+.sprite {
+  filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
+  transform-origin: bottom;
 }
-
-.anim-enemy-crit {
-  animation: enemyCritShake 0.22s ease-out;
+.sprite-white {
+  filter: brightness(0) invert(1) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
 }
-
-.anim-boss-idle {
-  animation: bossIdleFloat 1.8s ease-in-out infinite;
-}
-
-.anim-boss-hit {
-  animation: bossHitShake 0.2s ease-out;
-}
-
-
-

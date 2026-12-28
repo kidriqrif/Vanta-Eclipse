@@ -48,7 +48,7 @@ const OwnedPetCard: React.FC<{ def: PetDefinition; pet: OwnedPet; active: boolea
     <div className={`bg-panel border p-2.5 flex flex-col gap-2 ${active ? 'border-neon' : 'border-line'}`}>
       <div className="flex items-center gap-2.5">
         <div className="relative w-14 h-14 shrink-0 bg-panel2 border border-line flex items-center justify-center p-1">
-          <img src={petSprite(def.id, level)} alt={name} className="w-full h-full object-contain pixelated" />
+          <img src={petSprite(def.id, level)} alt={name} className="w-full h-full object-contain pixelated anim-bob" />
           {stage > 0 && (
             <span className="absolute -top-1.5 -right-1.5 bg-purple text-void text-[9px] font-tech font-black px-1 leading-4">EVO</span>
           )}

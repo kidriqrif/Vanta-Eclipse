@@ -31,7 +31,11 @@ export type FxEvent =
   | { type: 'sound'; id: SoundId }
   | { type: 'haptic'; strength: 'light' | 'medium' | 'heavy' }
   | { type: 'hit'; amount: number; crit: boolean; auto: boolean; x?: number; y?: number }
-  | { type: 'shake' }
+  /** An enemy fell. The next one is already in place when this is delivered. */
+  | { type: 'kill'; isBoss: boolean }
+  /** A new enemy stepped in, after a kill, a challenge, a retreat or an Eclipse. */
+  | { type: 'spawn'; isBoss: boolean }
+  | { type: 'drop'; rarity: number }
   | { type: 'toast'; text: string; tone: ToastTone }
   | { type: 'tapLocked'; until: number; signal: TapSignal }
   | { type: 'eclipse'; crystals: number }

@@ -70,8 +70,9 @@ same; re-check the page whenever the SDK version changes.
   shades, a red four-legged shade stalker, a robot-like sentinel, and round
   sun- or orb-like bosses such as the Hollow Sovereign and the Silent Colossus;
   see `public/art/enemies/`), and each has a health bar. A hit makes the sprite
-  flash and shake (`src/index.css`). A defeated enemy is replaced by the next
-  one. There is no player avatar, no human character and no blood on screen.
+  flash white and jolt. A defeated enemy breaks into square pieces of its own
+  picture, which fade within a second (`src/components/arena/motion.ts`), and the
+  next one drops in. There is no player avatar, no human character and no blood on screen.
   The text says "kill" and "slay" ("Every kill pays essence",
   `src/game/guide.ts`), the first chain quest is called "First Blood" ("Slay
   10 enemies in the Dark Forest", `src/data/definitions.ts`, QUESTS), and a
@@ -146,7 +147,7 @@ topic, and the wording is (B). Follow-up questions appear only after a Yes.
 | Email | Email for IARC correspondence (G: "used for correspondence with International Age Rating Coalition") | **Owner's call:** your developer email | IARC sends the certificate there. |
 | Category (G) | Select a category | **Game** | It is an idle RPG with minigames. |
 | Violence | Does the game contain violence? | **Yes** | You tap to damage and defeat creatures. |
-| Violence: kind | Is it cartoon or fantasy violence, or realistic? | **Fantasy / cartoon, not realistic** | The enemies are stylised 64×64 pixel creatures (`public/art/enemies/`). A hit is a flash and a shake. |
+| Violence: kind | Is it cartoon or fantasy violence, or realistic? | **Fantasy / cartoon, not realistic** | The enemies are stylised 64×64 pixel creatures (`public/art/enemies/`). A hit is a white flash and a jolt; a defeated enemy breaks into square pieces of its own picture that fade within a second, with no blood. |
 | Violence: targets | Is violence directed at human-looking characters or realistic animals? | **No** | The enemies are wisps, fiends, shades, a red four-legged shade stalker (a stylised beast, not a realistic animal), a robot-like sentinel and round sun- or orb-like bosses. There is no player avatar and no human. |
 | Blood and gore | Does the game show blood or gore? | **No** | Neither appears in any sprite or effect (`src/index.css`). The word appears only in the quest name "First Blood", an idiom for a first kill; nothing is shown. |
 | Fear | Does the game contain content that might frighten young children? | **No** | The palette is dark and a boss fight opens with a short warning sound and a vibration, and the arena turns red (the target frame, name plate and health bar), but there are no horror images or jump scares. If IARC treats this as mildly frightening, the result is PEGI 7 / IARC 7+, which the expected result below already allows for. |

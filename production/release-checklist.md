@@ -45,7 +45,7 @@ These are what a long-lived release would normally have. None stops a launch.
 | **Unbounded gear storage.** Drops pile up in ARMOR until salvaged. | Very long sessions make the list long and the save larger. | A storage cap with auto-salvage of the oldest Commons. |
 | **English only.** Every string is inline. | Limits the markets the listing reaches. | Extract strings before translating. |
 | **Uncompressed audio.** The music track is a 1 MB WAV and the effects another 0.7 MB. | Download size. | Re-encode to OGG and change the two paths in `src/services/audio.ts`. |
-| **No in-game Reduce Motion or text-size setting.** The OS reduced-motion setting turns off the enemy and shake animations. | Accessibility beyond the committed tier. | See `design/game-design.md`. |
+| **No in-game Reduce Motion or text-size setting.** The OS reduced-motion setting stills the arena, except tap marks and damage numbers. | Accessibility beyond the committed tier. | See `design/game-design.md`. |
 | **The device clock is trusted.** Setting it back a day grants nothing. Setting it forward pays up to the offline and token caps. Setting it back two or more days renews the dailies and ad caps. | Minor cheating in a single-player game. | Needs a server; not worth it now. |
 
 ---
