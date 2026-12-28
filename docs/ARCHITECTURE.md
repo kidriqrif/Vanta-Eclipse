@@ -492,7 +492,7 @@ most additions need no component change.
 | Product | `PRODUCTS` | `storeId` must match the Play Console product, `consumable` must match how it is sold, and there is no price field. |
 | Cosmetic | `COSMETICS` | Colours here are content, not theme. |
 | Ad placement | `ADS` | A new `rewardKind` needs a branch in the `AD_REWARD` handler. |
-| Sound | `SOUND_IDS` in `src/game/actions.ts`, and a WAV with that name in `public/audio/sfx/` | |
+| Sound | `SOUND_IDS` in `src/game/actions.ts`, and an OGG with that name in `public/audio/sfx/` | |
 
 Removing or renaming an id is safe for old saves: `sanitize` drops ids it no
 longer knows.

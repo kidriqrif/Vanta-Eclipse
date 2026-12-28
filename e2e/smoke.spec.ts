@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SOUND_IDS } from '../src/game/actions';
 import { SKIP_GUIDE, arena, dispatch, freshGame, getState, humanTaps, openTab, patchState, waitForStore, watchErrors } from './helpers';
 
 test.describe('core loop', () => {
@@ -208,4 +209,28 @@ test.describe('small screen', () => {
     await expect(rows).toHaveCount(6);
     for (const row of await rows.all()) await expect.soft(row).toBeInViewport({ ratio: 1 });
   });
+});
+
+test('every sound decodes, and the music is music: once, half of the track was static', async ({ page }) => {
+  await page.goto('/');
+  const files = [...SOUND_IDS.map((id) => `/audio/sfx/${id}.ogg`), '/audio/music/ambient_void.ogg'];
+  const roughness = await page.evaluate(async (urls) => {
+    const ctx = new OfflineAudioContext(1, 1, 44100);
+    return Promise.all(
+      urls.map(async (url) => {
+        const all = (await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())).getChannelData(0);
+        // The last second: steps between samples against their level. Noise is near 1, the track near 0.01.
+        const s = all.slice(-44100);
+        let steps = 0;
+        let level = 0;
+        for (let i = 1; i < s.length; i++) {
+          steps += Math.abs(s[i] - s[i - 1]);
+          level += Math.abs(s[i]);
+        }
+        return steps / level;
+      }),
+    );
+  }, files);
+  expect(roughness.every(Number.isFinite)).toBe(true);
+  expect(roughness.at(-1)).toBeLessThan(0.1);
 });

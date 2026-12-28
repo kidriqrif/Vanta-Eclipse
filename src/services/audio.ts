@@ -2,7 +2,7 @@ import { SOUND_IDS, type SoundId } from '../game/actions';
 import { DEFAULT_SETTINGS } from '../game/state';
 import type { GameSettings } from '../types/game';
 
-const MUSIC_URL = '/audio/music/ambient_void.wav';
+const MUSIC_URL = '/audio/music/ambient_void.ogg';
 /** Rapid repeats of the same sound inside this window are dropped, so auto-attack never machine-guns. */
 const MIN_GAP_MS: Partial<Record<SoundId, number>> = { tap_hit: 45, crit_hit: 60, enemy_death: 60 };
 const MUSIC_LEVEL = 0.6;
@@ -10,7 +10,7 @@ const MUSIC_LEVEL = 0.6;
 type Volumes = Pick<GameSettings, 'sfxVolume' | 'bgmVolume' | 'sfxMuted' | 'bgmMuted'>;
 
 /**
- * Plays the game's real WAV assets (public/audio) through Web Audio. Browsers only allow
+ * Plays the game's OGG files (public/audio) through Web Audio. Browsers only allow
  * audio after a user gesture, so nothing loads or plays until `unlock()` runs on the first tap.
  * Music pauses whenever the app is backgrounded.
  */
@@ -58,7 +58,7 @@ class AudioService {
     if (this.loading) return;
     this.loading = true;
     void Promise.all([
-      ...SOUND_IDS.map((id) => this.loadBuffer(ctx, id, `/audio/sfx/${id}.wav`)),
+      ...SOUND_IDS.map((id) => this.loadBuffer(ctx, id, `/audio/sfx/${id}.ogg`)),
       this.loadBuffer(ctx, 'music', MUSIC_URL),
     ]).then(() => this.syncMusic());
   }
