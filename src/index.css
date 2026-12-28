@@ -333,6 +333,11 @@
   }
 }
 
+/* See src/hooks/usePanelSprings.ts. */
+[data-spring] {
+  transition: translate 0.25s ease-out;
+}
+
 /* The enemy sits on a hard offset shadow and goes pure white for two frames when hit. Everything
    else about how it moves is in src/components/arena/. */
 .sprite {

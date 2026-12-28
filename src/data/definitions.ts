@@ -241,6 +241,15 @@ export const UPGRADES: UpgradeDefinition[] = [
   },
 ];
 
+/** Upgrade levels at which an upgrade's crystal in the arena, and its mark in the shop, evolve. */
+export const UPGRADE_TIER_LEVELS = [1, 10, 25, 50, 100];
+
+/** 0 when not bought, up to 5. A maxed upgrade is always at the top. */
+export function upgradeTier(def: UpgradeDefinition, level: number): number {
+  if (def.maxLevel > 0 && level >= def.maxLevel) return UPGRADE_TIER_LEVELS.length;
+  return UPGRADE_TIER_LEVELS.filter((l) => level >= l).length;
+}
+
 export const SLOTS: SlotDefinition[] = [
   { id: 'weapon', displayName: 'Weapon' },
   { id: 'helmet', displayName: 'Helmet' },

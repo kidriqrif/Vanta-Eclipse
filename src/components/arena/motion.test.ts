@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ArenaMotion, FLASH_S, HITSTOP_S, MAX_PARTICLES, STRIDE, damp } from './motion';
+import { ArenaMotion, FLASH_S, HITSTOP_S, MAX_PARTICLES, MAX_SHARDS, STRIDE, damp } from './motion';
 
 const LOOK = { strike: 'a', spark: 'b', dust: 'c' };
 const TAP = { crit: false, auto: false, boss: false };
@@ -144,5 +144,58 @@ describe('arena motion', () => {
     expect(Math.abs(m.gems[0].x - 200)).toBeLessThan(170);
     run(1);
     expect(m.gems).toEqual([]);
+  });
+
+  it('sends essence from the enemy and every crystal to the counter, once each', () => {
+    const { m, run } = arena();
+    m.width = 400;
+    m.setTiers([5, 1, 0], ['a', 'b', 'c']);
+    m.pay({ x: 60, y: 300 }, 'e', ['a', 'b', 'c']);
+    expect(m.shards).toHaveLength(4 + 3 + 1);
+    expect(m.calm).toBe(false);
+    run(1.2);
+    expect(m.shards).toHaveLength(0);
+    expect(m.banked).toBe(8);
+    for (let i = 0; i < 40; i++) m.pay({ x: 60, y: 300 }, 'e', ['a', 'b', 'c']);
+    expect(m.shards.length).toBeLessThanOrEqual(MAX_SHARDS);
+  });
+
+  it('pops a crystal that evolves, but not the ones already there when the game opens', () => {
+    const { m, run } = arena();
+    m.width = 400;
+    m.setTiers([2, 0], ['a', 'b']);
+    expect(m.engines.map((e) => e.size)).toEqual([1, 1]);
+    m.setTiers([3, 0], ['a', 'b']);
+    expect(m.engines.map((e) => e.size)).toEqual([0.3, 1]);
+    run(2);
+    expect(m.engines[0].size).toBeCloseTo(1, 1);
+    m.setTiers([0, 0], ['a', 'b']); // an Eclipse resets upgrades
+    expect(m.engines[0]).toMatchObject({ tier: 0 });
+  });
+
+  it('ripples a tap through near things before far ones', () => {
+    const { m, run } = arena();
+    m.width = 400;
+    const [near, , , far] = m.hangers;
+    m.hit({ x: 0, y: 90 }, TAP, LOOK);
+    const before = far.speed;
+    run(0.1);
+    expect(Math.abs(near.speed)).toBeGreaterThan(1);
+    expect(Math.abs(far.speed - before)).toBeLessThan(0.5);
+    run(8);
+    expect(Math.abs(near.angle)).toBeLessThan(0.1);
+  });
+
+  it('hurries the world with the combo and leans toward the mouse, then settles', () => {
+    const [idle, busy] = [arena(), arena()];
+    idle.m.width = busy.m.width = 400;
+    busy.m.drive = 1;
+    busy.m.pointer = { x: 400, y: 150 };
+    idle.run(3);
+    busy.run(3);
+    expect(busy.m.air).toBeGreaterThan(idle.m.air * 1.8);
+    expect(busy.m.look.x).toBeGreaterThan(0.9);
+    busy.m.clear();
+    expect(busy.m).toMatchObject({ energy: 0, look: { x: 0, y: 0 }, shards: [], calm: true });
   });
 });

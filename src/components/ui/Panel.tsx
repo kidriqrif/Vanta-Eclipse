@@ -8,7 +8,7 @@ export const Panel: React.FC<{
 }> = ({ children, className = '', tone = 'default' }) => {
   const border =
     tone === 'neon' ? 'border-neon/60' : tone === 'gold' ? 'border-gold/60' : tone === 'crimson' ? 'border-crimson/70' : 'border-line';
-  return <section className={`bg-panel border ${border} shadow-hard p-2.5 flex flex-col gap-2 ${className}`}>{children}</section>;
+  return <section data-spring className={`bg-panel border ${border} shadow-hard p-2.5 flex flex-col gap-2 ${className}`}>{children}</section>;
 };
 
 /**

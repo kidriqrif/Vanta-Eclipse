@@ -136,9 +136,10 @@ The committed tier is **Enhanced**. Every UI change is reviewed against it.
 
 **Enhanced (required for every feature).**
 - **Motion:** ambient motion is slow and small, impacts are short, and neither
-  ever blocks or delays input. Texts and buttons do not drift. White flashes
+  ever blocks or delays input. Texts and buttons do not drift; a tap ripples
+  them by 3 px at most, and they settle in under half a second. White flashes
   stay on the enemy, never the whole screen. The OS reduced-motion setting
-  stills the camera, enemy, scenery and particles
+  stills the camera, enemy, scenery, particles and ripples
   (`src/components/arena/useArenaMotion.ts`) and the bobbing companions and
   relics; tap marks and damage numbers still play; Settings has Screen shake and Damage numbers
   toggles. An in-game Reduce Motion setting does not exist yet.

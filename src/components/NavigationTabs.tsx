@@ -249,6 +249,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
             <button
               key={id}
               type="button"
+              data-spring
               onClick={() => select(id)}
               aria-label={spokenLabel(id, t)}
               aria-current={active ? 'page' : undefined}

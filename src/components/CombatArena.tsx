@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Anchor, ChevronsUp, CirclePause, Crown, Gem, Ghost, Skull, Swords, Timer, Undo2 } from 'lucide-react';
-import { ENEMIES, RELICS } from '../data/definitions';
+import { ENEMIES, RELICS, UPGRADES, upgradeTier } from '../data/definitions';
 import { comboBonus } from '../game/reducer';
 import { selectActiveCosmetic } from '../game/selectors';
-import { BOSS_FIGHT_SECONDS, WORLD_BOSS_EVERY } from '../game/state';
+import { BOSS_FIGHT_SECONDS, WORLD_BOSS_EVERY, type GameState } from '../game/state';
 import { petDisplayName, petLevel, petSprite } from '../game/stats';
-import { useDispatch, useFx, useGameState, useNow, useStats } from '../hooks/useGame';
+import { shallowEqual, useDispatch, useFx, useGameState, useNow, useStats } from '../hooks/useGame';
 import { formatDuration, formatNumber, formatPercent } from '../utils/numberFormat';
 import { useArenaMotion } from './arena/useArenaMotion';
 import { clamp } from './minigames/types';
@@ -32,6 +32,8 @@ interface Ripple {
   x: number;
   y: number;
 }
+
+const selectTiers = (s: GameState) => UPGRADES.map((u) => upgradeTier(u, s.upgrades[u.id] || 0));
 
 /** Keeps controls from registering as taps on the arena underneath. */
 const stopTap = (e: React.PointerEvent) => e.stopPropagation();
@@ -159,11 +161,12 @@ export const CombatArena: React.FC = () => {
   const relicId = useGameState((s) => s.activeRelicId);
   const locked = useActiveUntil(lockedUntil);
 
+  const tiers = useGameState(selectTiers, shallowEqual);
   const arenaRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
   const def = ENEMIES[enemy.defId];
   const viewScale = def?.viewScale ?? 1;
-  const { refs, ...motion } = useArenaMotion({ level, boss: enemy.isBoss, viewScale, trailColor, shake });
+  const { refs, ...motion } = useArenaMotion({ level, boss: enemy.isBoss, viewScale, trailColor, shake, combo, tiers });
 
   const [numbers, setNumbers] = useState<DamageNumber[]>([]);
   const [ripples, setRipples] = useState<Ripple[]>([]);
@@ -237,6 +240,12 @@ export const CombatArena: React.FC = () => {
     <div
       ref={arenaRef}
       onPointerDown={onPointerDown}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        const box = e.currentTarget.getBoundingClientRect();
+        motion.point({ x: e.clientX - box.left, y: e.clientY - box.top });
+      }}
+      onPointerLeave={() => motion.point(null)}
       onContextMenu={(e) => e.preventDefault()}
       role="region"
       aria-label="Combat. Tap anywhere to attack."

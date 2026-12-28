@@ -150,7 +150,19 @@ Everything that moves in the arena lives in `src/components/arena/`:
 The motion follows the rules and never feeds back into them. The 40 ms freeze on a
 heavy hit stops the picture, not the tick: auto-attack and the boss timer run on.
 Only the grid, the canvases and the target frame move with the camera. Texts and
-buttons stay put, apart from the short shake.
+buttons stay put, apart from the short shake and the ripple below.
+
+- **Upgrades are visible.** Each upgrade is a crystal beside the enemy. Its tier
+  (`upgradeTier` in `src/data/definitions.ts`) sets its shape, and the same tier
+  is marked in the shop. A kill sends essence shards from the enemy and the
+  crystals to the ticker's counter. The essence itself is already banked: the
+  shards only show it.
+- **The combo drives the scene.** `drive` (0 to 1) speeds up `air`, the clock that
+  wind, dust, light and the four-minute day follow.
+- **Ripples.** A tap swings the lanterns and crystals, near before far.
+  `src/hooks/usePanelSprings.ts` does the same for every `data-spring` element,
+  and leans them toward a mouse. Such an element must not carry a transform of
+  its own.
 
 ## The tick and the two clocks
 
