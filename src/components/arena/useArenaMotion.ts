@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { WORLD_TWO_FIRST_LEVEL } from '../../game/state';
+import { WORLD_THREE_FIRST_LEVEL, WORLD_TWO_FIRST_LEVEL } from '../../game/state';
 import { useArcadeOverlayOpen } from '../../hooks/useArcadeOverlay';
 import { ArenaMotion, type Picture, type Point } from './motion';
 import { paintBack, paintFront, type Scene } from './paint';
 
 interface Fight {
+  /** The tap combo: the scene hurries with it. */
+  combo: number;
+  /** One tier per upgrade. Keep it stable between renders. */
+  tiers: number[];
   level: number;
   boss: boolean;
   viewScale: number;
@@ -23,17 +27,30 @@ const tokens: Record<string, string> = {};
 const token = (name: string) => (tokens[name] ??= getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`));
 
 function sceneFor({ level, boss }: Fight): Scene {
-  const frozen = level >= WORLD_TWO_FIRST_LEVEL;
+  const world = level >= WORLD_THREE_FIRST_LEVEL ? 'core' : level >= WORLD_TWO_FIRST_LEVEL ? 'ruins' : 'forest';
   return {
     far: token('panel'),
     near: token('active'),
-    tip: token(frozen ? 'r1' : 'toxic'),
-    // Embers rise around a boss; otherwise spores drift up in the forest and snow falls in the ruins.
-    mote: token(boss ? 'amber' : frozen ? 'ink' : 'toxic'),
-    rise: boss ? 0.09 : frozen ? -0.035 : 0.02,
-    frozen,
+    tip: token({ forest: 'toxic', ruins: 'r1', core: 'amber' }[world]),
+    // Embers rise around a boss and in the core; spores drift up in the forest and snow falls in the ruins.
+    mote: token(boss ? 'amber' : { forest: 'toxic', ruins: 'ink', core: 'crimson' }[world]),
+    sky: ['purple', 'neon', 'amber', 'r1'].map(token),
+    engines: engineColors(),
+    dark: token('abyss'),
+    bright: token('ink'),
+    rise: boss ? 0.09 : { forest: 0.02, ruins: -0.035, core: 0.06 }[world],
+    world,
   };
 }
+
+/** The crystals' colours, in the order of UPGRADES: the same as their icons in the shop. */
+const ENGINE_TONES = ['neon', 'purple', 'gold', 'crimson', 'toxic'];
+const engineColors = () => ENGINE_TONES.map(token);
+/** The combo at which the world is at full speed. */
+const FULL_COMBO = 60;
+
+/** The essence counter in the ticker, right below the arena. */
+const counter = () => document.querySelector<HTMLElement>('[data-essence]');
 
 const pictures = new Map<string, Picture>();
 
@@ -119,7 +136,9 @@ export function useArenaMotion(fight: Fight) {
     motion.centre = { x: box.offsetLeft + box.offsetWidth / 2, y: box.offsetTop + box.offsetHeight / 2 };
     motion.feet = Math.round(motion.centre.y + (box.offsetHeight * 5 * now.viewScale) / 14);
     motion.ground = (refs.hud.current?.offsetTop ?? h) - 1;
+    motion.width = w;
     motion.shakeOn = now.shake;
+    motion.drive = Math.min(1, now.combo / FULL_COMBO);
     const scene = sceneFor(now);
     motion.step(dt, now.level, scene.rise);
 
@@ -133,11 +152,22 @@ export function useArenaMotion(fight: Fight) {
     set(refs.sprite, still ? '' : `translate(${body.x}px, ${body.y}px) rotate(${body.deg}deg) scale(${body.sx}, ${body.sy})`);
     refs.sprite.current?.classList.toggle('sprite-white', white);
     paintBack(back, motion, scene);
-    paintFront(front, motion);
+    paintFront(front, motion, scene);
+    if (motion.banked > 0) {
+      motion.banked = 0;
+      counter()?.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 160, easing: 'ease-out' });
+    }
     motion.drawn(dt);
   };
   const latest = useRef(frame);
   latest.current = frame;
+
+  const off = covered || still;
+  const { tiers } = fight;
+  useEffect(() => {
+    motion.setTiers(tiers, engineColors());
+    if (off) motion.clear();
+  }, [motion, tiers, off]);
 
   useEffect(() => {
     // An effect cut off here must not finish on whichever enemy is there afterwards.
@@ -168,9 +198,12 @@ export function useArenaMotion(fight: Fight) {
     latest.current(0);
   });
 
-  const off = covered || still;
   return {
     refs,
+    /** The mouse, in arena pixels, or null once it leaves. Fingers do not hover, so they are not followed. */
+    point(at: Point | null) {
+      if (!off) motion.pointer = at;
+    },
     /** `from` is in arena pixels. */
     hit(from: Point, crit: boolean, auto: boolean) {
       if (off) return;
@@ -186,6 +219,9 @@ export function useArenaMotion(fight: Fight) {
       const box = refs.box.current;
       const size = ((box?.offsetHeight ?? 0) * 5 * live.current.viewScale) / 7;
       motion.kill(boss, pictureOf(refs.sprite.current?.querySelector('img')), size);
+      const from = refs.layer.current?.getBoundingClientRect();
+      const to = counter()?.getBoundingClientRect();
+      if (from && to) motion.pay({ x: to.left + to.width / 2 - from.left, y: from.height }, token('neon'), engineColors());
     },
     spawn(boss: boolean) {
       if (!off) motion.spawn(boss, token('dim'));

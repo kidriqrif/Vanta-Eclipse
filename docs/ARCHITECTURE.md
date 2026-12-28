@@ -118,9 +118,10 @@ store, not the game store: that one is `useGameStore`), `useRestorePurchases`,
      salvaged), then climbs a level, or respawns the same level in
      farm mode.
    - A boss pays boss essence and always drops a card and an item from the boss
-     loot table. It may also drop a relic or the Frostling (World 2 only), or an
-     arcade token. Then the climb continues. Beating the level-50 boss unlocks
-     the Frozen Ruins, awakens relics, grants Ember and requests a save.
+     loot table. It may also drop a relic or the Frostling (from World 2 on), or an
+     arcade token. Then the climb continues. Beating a world boss opens the
+     next world and requests a save; the Frozen Ruins also awaken relics and
+     grant Ember.
    - Entering a level that is a multiple of 10 starts a boss fight
      (`boss_warn`, 30 s timer).
 6. **Commit.** The store swaps in the new state, and every component whose
@@ -149,7 +150,19 @@ Everything that moves in the arena lives in `src/components/arena/`:
 The motion follows the rules and never feeds back into them. The 40 ms freeze on a
 heavy hit stops the picture, not the tick: auto-attack and the boss timer run on.
 Only the grid, the canvases and the target frame move with the camera. Texts and
-buttons stay put, apart from the short shake.
+buttons stay put, apart from the short shake and the ripple below.
+
+- **Upgrades are visible.** Each upgrade is a crystal beside the enemy. Its tier
+  (`upgradeTier` in `src/data/definitions.ts`) sets its shape, and the same tier
+  is marked in the shop. A kill sends essence shards from the enemy and the
+  crystals to the ticker's counter. The essence itself is already banked: the
+  shards only show it.
+- **The combo drives the scene.** `drive` (0 to 1) speeds up `air`, the clock that
+  wind, dust, light and the four-minute day follow.
+- **Ripples.** A tap swings the lanterns and crystals, near before far.
+  `src/hooks/usePanelSprings.ts` does the same for every `data-spring` element,
+  and leans them toward a mouse. Such an element must not carry a transform of
+  its own.
 
 ## The tick and the two clocks
 
@@ -214,7 +227,7 @@ All of this is in `src/game/save.ts`.
 - **When.** GameProvider saves:
   - every 5 s if anything changed;
   - immediately on a `save` fx, which the reducer requests after the Eclipse,
-    the Frozen Ruins unlock, arcade start and finish (so killing the app
+    a world unlock, arcade start and finish (so killing the app
     mid-game cannot refund a token), ad rewards, and purchases and restores;
   - when the app goes to the background (`visibilitychange`, `pagehide`, and
     the Capacitor `pause` event).
@@ -467,8 +480,9 @@ most additions need no component change.
 | --- | --- | --- |
 | Upgrade | `UPGRADES` | `stat` must be one `compute()` in `src/game/stats.ts` reads (`tap_damage`, `crit_chance`, `crit_damage`, `essence_gain`). `maxLevel: 0` means no cap. A new stat needs a line in `compute()`, and a memo-key entry if it reads a new slice. |
 | Enemy or boss | `ENEMIES`, plus the id in a world's `enemyIds` or `bossIds` in `WORLDS` | Bosses rotate by gate: index floor((level − 1) ÷ 10) mod the list length. Sprites go in `public/art/enemies/`. |
+| World | `WORLDS`, plus its enemies | Everything keys off `firstLevel`. The arena's look is `sceneFor` in `src/components/arena/useArenaMotion.ts` and `src/components/arena/paint.ts`. |
 | Relic | `RELICS` | `effectId` must be one the code reads: `offline_mult`, `essence_mult`, `crit_dmg`, `boss_pct`, `attack_speed`. |
-| Pet | `PETS` | It needs a way to be granted. Today only Ember (Frozen Ruins unlock) and the Frostling (World 2 boss drop) are, both in `src/game/reducer.ts`. |
+| Pet | `PETS` | It needs a way to be granted. Today only Ember (Frozen Ruins unlock) and the Frostling (boss drop from World 2 on) are, both in `src/game/reducer.ts`. |
 | Skill | `SKILLS` | `effectStat` only does something if code in `src/game/` reads it, usually through `skillStat(...)`. Eternal Reflex is checked by id instead. `src/components/EclipsePanel.tsx` shows the value as a percentage; name the stat in its `STAT_NOUN`. |
 | Quest | `QUESTS` | `metric` must be a counter that `bumpCounter` feeds, or one of the computed metrics in `getQuestProgress`. Daily metrics are `daily_<counter>`, and a new daily must also be added to a pool in `getDailyQuestIdsForDate`, and to `isDailyPossible` in `src/game/quests.ts` if some players cannot do it. |
 | Gear affix | `AFFIXES` | Its `stat` must be read through `affixSum(...)` in `src/game/stats.ts`. |

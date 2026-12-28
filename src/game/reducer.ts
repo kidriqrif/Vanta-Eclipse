@@ -12,13 +12,14 @@ import {
   RELICS,
   SKILLS,
   SLOTS,
+  WORLDS,
   UPGRADES,
   getForgeCost,
 } from '../data/definitions';
 import type { CurrencyType, QuestDefinition, UpgradeDefinition } from '../types/game';
 import { OK, fail, type Action, type ActionResult, type FxEvent, type SoundId, type ToastTone } from './actions';
 import { applyTokenRegen, isBetterScore, isMinigameUnlocked, minigameDef, minigamePayout } from './arcade';
-import { rollCard, rollItem } from './loot';
+import { rollCard, rollItem, temperItem } from './loot';
 import { computeOfflineReward } from './offline';
 import { bumpCounter, canClaimAllClear, canClaimQuest, canPetAbsorb, replaceImpossibleDailies } from './quests';
 import { pick, type Rng } from './rng';
@@ -46,6 +47,8 @@ import {
   petStage,
   selectStats,
   skillStat,
+  selectCanTemper,
+  uncelebratedWorld,
   worldForLevel,
   type Stats,
 } from './stats';
@@ -330,15 +333,20 @@ function givePetXp(d: D, c: Ctx, petId: string, xp: number) {
   }
 }
 
-function unlockFrozenRuins(d: D, c: Ctx) {
-  if (d.unlockedWorlds.includes('frozen_ruins')) return;
-  d.unlockedWorlds.push('frozen_ruins');
-  d.relicsAwakened = true;
-  if (!d.pets['ember']) d.pets['ember'] = { xp: 0, seen: false, absorbed: 0 };
-  if (!d.activePetId) d.activePetId = 'ember';
-  d.ui.worldUnlockModal = 'frozen_ruins';
-  sound(c, 'fanfare');
-  c.fx.push({ type: 'save' });
+/** Opens every world that starts at or below `level` and is not open yet this run. */
+function unlockWorlds(d: D, c: Ctx, level: number) {
+  for (const { id, firstLevel } of WORLDS) {
+    if (firstLevel > level || d.unlockedWorlds.includes(id)) continue;
+    d.unlockedWorlds.push(id);
+    if (firstLevel === WORLD_TWO_FIRST_LEVEL) {
+      d.relicsAwakened = true;
+      if (!d.pets['ember']) d.pets['ember'] = { xp: 0, seen: false, absorbed: 0 };
+      if (!d.activePetId) d.activePetId = 'ember';
+    }
+    d.ui.worldUnlockModal = id;
+    sound(c, 'fanfare');
+    c.fx.push({ type: 'save' });
+  }
 }
 
 function onKill(d: D, c: Ctx) {
@@ -384,7 +392,7 @@ function onKill(d: D, c: Ctx) {
     if (c.rng() < BOSS_TOKEN_CHANCE) grantTokens(d, 1, true);
     dropItem(d, c, level % WORLD_BOSS_EVERY === 0 ? 'world_boss' : 'boss', level);
 
-    if (level + 1 >= WORLD_TWO_FIRST_LEVEL) unlockFrozenRuins(d, c);
+    unlockWorlds(d, c, level + 1);
     enterLevel(d, c, level + 1);
     return;
   }
@@ -558,6 +566,23 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       sound(c, 'loot');
       if (item.rarity >= 2) haptic(d, c, item.rarity >= 4 ? 'heavy' : 'light');
       return { ok: true, item };
+    }
+
+    case 'TEMPER_ITEM': {
+      if (!selectCanTemper(d)) return fail('locked');
+      const stored = d.inventory.findIndex((i) => i.id === a.itemId);
+      const item = stored >= 0 ? d.inventory[stored] : Object.values(d.equipped).find((i) => i?.id === a.itemId);
+      if (!item) return fail('missing');
+      const cost = RARITIES[item.rarity].temperCost;
+      if (cost <= 0) return fail('max');
+      if (!spend(d, 'void_scraps', cost)) return fail('not_enough');
+      const better = temperItem(c.rng, item);
+      if (stored >= 0) d.inventory[stored] = better;
+      else d.equipped[item.slot] = better;
+      bumpCounter(d, 'temper', 1);
+      sound(c, 'fanfare');
+      haptic(d, c, 'heavy');
+      return { ok: true, item: better };
     }
 
     case 'MARK_ITEMS_SEEN':
@@ -800,7 +825,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
     case 'CLOSE_WORLD_MODAL':
       // Remembered, so a celebration interrupted by closing the app plays again on the next launch.
       if (d.ui.worldUnlockModal) d.tutorialsSeen[`world:${d.ui.worldUnlockModal}`] = true;
-      d.ui.worldUnlockModal = null;
+      d.ui.worldUnlockModal = uncelebratedWorld(d);
       return OK;
 
     case 'MARK_TUTORIAL_SEEN':

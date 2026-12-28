@@ -112,9 +112,8 @@ It builds with compileSdk 36, targetSdk 36 and minSdk 24.
 2. Open the project with `npx cap open android`, or open the `android/` folder
    in Android Studio.
 3. Use **Build → Generate Signed App Bundle / APK → Android App Bundle**, sign
-   with your upload key, and upload the app bundle to a Play Console track.
-
-   Keystores and key.properties files are gitignored; keep them out of the repo.
+   with your upload key, and upload the app bundle to a Play Console track. Or
+   sign from the command line, below.
 
 ### Command-line build
 
@@ -127,19 +126,53 @@ it (or `sdk.dir` in android/local.properties, which is gitignored):
 npm run android:sync
 cd android
 ./gradlew assembleDebug      # debug APK, signed with the local debug key
-./gradlew bundleRelease      # unsigned release bundle; sign it before upload
+./gradlew bundleRelease      # release bundle for Play, signed if key.properties exists
 ./gradlew lintDebug          # Android lint
 ```
 
-The outputs are under android/app/build/outputs/. The release bundle has no
-signing config on purpose: sign it with your upload key (Android Studio, or
-jarsigner), which stays outside the repo. If Maven Central answers with HTTP
+On Windows, use `gradlew.bat`. The debug APK is
+android/app/build/outputs/apk/debug/app-debug.apk and the bundle is
+android/app/build/outputs/bundle/release/app-release.aab.
+
+To sign the bundle, put your **existing** upload key's details in
+android/key.properties. Play rejects a bundle signed with any other key.
+Keystores and key.properties are gitignored; keep them out of the repo.
+
+```properties
+storeFile=C:/keys/vanta-upload.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Only an app that has never been uploaded needs a new key:
+`keytool -genkeypair -v -keystore vanta-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`.
+
+If Maven Central answers with HTTP
 429 on a cold build, add
 `-Dorg.gradle.internal.network.retry.max.attempts=6 -Dorg.gradle.internal.network.retry.initial.backOff=5000`
 and rerun; downloads are cached, so each run gets further.
 
+### Android project map
+
+| Path | What it is |
+| --- | --- |
+| `android/settings.gradle.kts`, `android/build.gradle.kts` | Modules, build tools |
+| `android/variables.gradle` | SDK levels and library versions |
+| `android/app/build.gradle.kts` | App id, version, signing, dependencies |
+| `android/app/src/main/AndroidManifest.xml` | Permissions, the activity, the AdMob and Play Games ids |
+| `android/app/src/main/java/com/vantrexagames/vantaeclipse/MainActivity.kt` | Hosts the game, full screen |
+| `android/app/src/main/java/com/vantrexagames/vantaeclipse/PlayGamesPlugin.kt` | Play Games placeholder: off until `playGamesId` is set in `android/gradle.properties`, and not called by the game yet |
+
+AdMob and Google Play Billing are not in Kotlin: their Capacitor plugins are
+driven from `src/services/ads.ts` and `src/services/billing.ts`. A second copy
+in Kotlin would start both twice. The app has no C or C++ code, so the 16 KB page
+size and 64-bit rules have nothing to act on; CI fails if a dependency ever adds
+a native library. `npx cap sync` works with the Kotlin build files, but
+`npx cap migrate` (a major Capacitor upgrade) looks for the Groovy names.
+
 To release a new version, bump `versionCode` and `versionName` in
-`android/app/build.gradle` and `version` in `package.json`. `vite.config.ts`
+`android/app/build.gradle.kts` and `version` in `package.json`. `vite.config.ts`
 exposes the `package.json` version to the app as `__APP_VERSION__`.
 
 **Before the production release** the AdMob IDs, `isTesting` and

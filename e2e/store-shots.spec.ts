@@ -66,12 +66,12 @@ function midGame(now: number) {
       item(92, 'weapon', 1, 49, { tap_flat: 2, crit_chance: 0.014 }),
     ],
     cards: [
-      card(210, 'elder_frost_shade', 'Elder Comet Drifter', 'epic', 60, 1088, 23, 60_000),
+      card(210, 'elder_frost_shade', 'Elder Frost Shade', 'epic', 60, 1088, 23, 60_000),
       card(209, 'hollow_sovereign', 'Hollow Sovereign', 'legendary', 50, 1210, 31, 3_600_000),
       card(208, 'elder_shade_stalker', 'Elder Shade Stalker', 'rare', 30, 402, 17, 7_200_000),
       card(207, 'elder_thorn_fiend', 'Elder Thorn Fiend', 'uncommon', 40, 431, 13, 9_000_000),
       card(206, 'elder_gloom_wisp', 'Elder Gloom Wisp', 'common', 10, 79, 10, 12_000_000),
-      card(205, 'elder_rime_fiend', 'Elder Rime Cluster', 'rare', 70, 945, 16, 15_000_000),
+      card(205, 'elder_rime_fiend', 'Elder Rime Fiend', 'rare', 70, 945, 16, 15_000_000),
       card(204, 'elder_thorn_fiend', 'Elder Thorn Fiend', 'common', 20, 158, 9, 20_000_000),
       card(203, 'elder_shade_stalker', 'Elder Shade Stalker', 'uncommon', 30, 299, 14, 30_000_000),
     ],
@@ -273,9 +273,9 @@ test('02-boss', async ({ page }) => {
   await seed(page);
   await openTab(page, /cards/i);
   // The cards themselves, not the rules above them (06 shows the companion they feed).
-  await scrollPanelTo(page.getByText('Elder Comet Drifter').locator('xpath=ancestor::div[contains(@class, "border-l-4")][1]'), 4);
+  await scrollPanelTo(page.getByText('Elder Frost Shade').locator('xpath=ancestor::div[contains(@class, "border-l-4")][1]'), 4);
   await page.waitForTimeout(300);
-  // Level 70 is the Frozen Ruins' second gate: the Elder Rime Cluster.
+  // Level 70 is the Frozen Ruins' second gate: the Elder Rime Fiend.
   await fightShot(page, '02-boss', { level: 70, enemy: 'elder_rime_fiend', boss: true, combo: 22 }, [[330, 196], [75, 200]]);
 });
 

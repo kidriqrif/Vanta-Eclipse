@@ -1,6 +1,6 @@
 import { ENEMIES, PETS, RELICS, SKILLS, UPGRADES, WORLDS } from '../data/definitions';
 import type { OwnedPet, WorldDefinition } from '../types/game';
-import { AUTO_ATTACK_UNLOCK_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from './state';
+import { AUTO_ATTACK_UNLOCK_LEVEL, WORLD_THREE_FIRST_LEVEL, type GameState } from './state';
 
 const CRIT_CHANCE_CAP = 0.5;
 const BASE_AUTO_INTERVAL = 1.0;
@@ -9,11 +9,17 @@ export const PET_ABSORB_CAP = 0.5;
 const BOSS_HP_MULT = 4.5;
 
 export function worldForLevel(level: number): WorldDefinition {
-  return level >= WORLD_TWO_FIRST_LEVEL ? WORLDS[1] : WORLDS[0];
+  return WORLDS.filter((w) => level >= w.firstLevel).pop() ?? WORLDS[0];
 }
 
+/** From the third world on, health also compounds per level: upgrades outrun the plain curve by then. */
+const DEEP_HP_GROWTH = 1.06;
+/** Keeps health a finite number at levels nobody reaches. */
+const DEEP_LEVELS_MAX = 5000;
+
 /** Health of an ordinary enemy. It has to outgrow tap damage, or a run never needs an Eclipse. */
-const baseHp = (level: number) => 10 * Math.pow(level, 1.6);
+const baseHp = (level: number) =>
+  10 * Math.pow(level, 1.6) * Math.pow(DEEP_HP_GROWTH, Math.min(DEEP_LEVELS_MAX, Math.max(0, level - WORLD_THREE_FIRST_LEVEL + 1)));
 
 export function enemyHpFor(level: number, defId: string, isBoss: boolean): number {
   const def = ENEMIES[defId];
@@ -28,6 +34,15 @@ export function essencePerKill(level: number, essenceMult: number): number {
 export function bossEssence(level: number, essenceMult: number): number {
   return Math.max(10, Math.round(Math.pow(level, 1.35) * essenceMult * 5));
 }
+
+/** An open world whose celebration has not been seen. Saves from before that was tracked count the Ruins as seen by their tip. */
+export const uncelebratedWorld = (s: Pick<GameState, 'unlockedWorlds' | 'tutorialsSeen'>): string | null =>
+  s.unlockedWorlds.find(
+    (w) => w !== WORLDS[0].id && !s.tutorialsSeen[`world:${w}`] && !(w === 'frozen_ruins' && s.tutorialsSeen['ruins']),
+  ) ?? null;
+
+/** Tempering comes with the Molten Core and stays through every Eclipse. */
+export const selectCanTemper = (s: GameState) => s.lifetimePeakLevel >= WORLD_THREE_FIRST_LEVEL;
 
 /** Sum of an upgrade-shop stat, read from the definitions rather than hard-coded. */
 function upgradeStat(state: GameState, stat: string, type: 'ADDITIVE' | 'PERCENT'): number {

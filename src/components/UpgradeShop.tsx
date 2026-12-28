@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Crosshair, Flame, Gem, Target, Zap, type LucideIcon } from 'lucide-react';
-import { UPGRADES } from '../data/definitions';
+import { UPGRADES, UPGRADE_TIER_LEVELS, upgradeTier } from '../data/definitions';
 import type { UpgradeDefinition } from '../types/game';
 import { affordableUpgrades, upgradeCost } from '../game/reducer';
 import type { GameState } from '../game/state';
@@ -40,6 +40,7 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, wan
 
   const copy = STAT_COPY[`${def.stat}:${def.modifierType}`];
   const Icon = copy?.icon ?? Zap;
+  const tier = upgradeTier(def, level);
   const maxed = def.maxLevel > 0 && level >= def.maxLevel;
   const isMax = want === 'max';
   // x1/x10/x25 are all or nothing (shrinking only to the room under maxLevel); MAX buys what it can.
@@ -56,11 +57,20 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, wan
 
   return (
     <div
+      data-spring
       className={`shrink-0 h-11 flex items-stretch bg-panel border shadow-hard ${maxed ? 'border-line/60' : 'border-line'}`}
       title={`${per} per level${total}`}
     >
-      <div className={`w-11 shrink-0 border-r flex items-center justify-center ${copy?.tone ?? FALLBACK_TONE}`}>
-        <Icon size={20} aria-hidden />
+      <div className={`w-11 shrink-0 border-r flex flex-col items-center justify-center gap-1 ${copy?.tone ?? FALLBACK_TONE}`}>
+        <Icon size={tier > 0 ? 15 + tier : 20} aria-hidden />
+        {/* The same tier as the upgrade's crystal in the arena. */}
+        {tier > 0 && (
+          <span key={tier} className="animate-fade-in flex gap-0.5" role="img" aria-label={`Tier ${tier} of ${UPGRADE_TIER_LEVELS.length}`}>
+            {UPGRADE_TIER_LEVELS.map((l, i) => (
+              <span key={l} className={`w-1 h-1 border border-current ${i < tier ? 'bg-current' : 'opacity-40'}`} />
+            ))}
+          </span>
+        )}
       </div>
 
       <div className="flex-1 min-w-0 px-2 flex flex-col justify-center gap-1">
@@ -109,7 +119,7 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, wan
 };
 
 const StatCell: React.FC<{ label: string; value: string; tone: string }> = ({ label, value, tone }) => (
-  <div className="bg-abyss border border-line px-1.5 h-9 flex flex-col items-center justify-center min-w-0">
+  <div data-spring className="bg-abyss border border-line px-1.5 h-9 flex flex-col items-center justify-center min-w-0">
     <span className="text-[8px] font-tech text-dim uppercase tracking-wider leading-none">{label}</span>
     <span className={`text-xs font-mono-code font-bold truncate max-w-full leading-tight ${tone}`}>{value}</span>
   </div>

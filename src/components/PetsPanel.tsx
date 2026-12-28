@@ -20,7 +20,7 @@ export const bonusNoun = (stat: string) => BONUS_NOUN[stat] ?? stat;
 /** How an undiscovered companion is obtained. */
 const HOW_TO_GET: Record<string, string> = {
   ember: 'Granted on reaching the Frozen Ruins',
-  frostling: `${Math.round(FROSTLING_DROP_CHANCE * 100)}% chance from Frozen Ruins bosses`,
+  frostling: `${Math.round(FROSTLING_DROP_CHANCE * 100)}% chance from bosses in the Frozen Ruins and beyond`,
 };
 
 const bonusText = (def: PetDefinition, value: number) => `${formatPercent(value)} ${bonusNoun(def.bonusStat)}`;

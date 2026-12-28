@@ -6,9 +6,9 @@ import { formatNumber } from '../utils/numberFormat';
 const selectEssence = (s: GameState) => s.currencies.essence;
 
 const Cell: React.FC<{ label: string; value: string; tone: string; wide?: boolean }> = ({ label, value, tone, wide }) => (
-  <div className={`min-w-0 flex items-baseline justify-center gap-1.5 px-1.5 border-r border-line last:border-r-0 ${wide ? 'flex-[1.4]' : 'flex-1'}`}>
+  <div data-spring className={`min-w-0 flex items-baseline justify-center gap-1.5 px-1.5 border-r border-line last:border-r-0 ${wide ? 'flex-[1.4]' : 'flex-1'}`}>
     <span className="shrink-0 text-[9px] font-tech text-dim tracking-wider">{label}</span>
-    <span className={`min-w-0 truncate font-mono-code font-bold leading-none ${wide ? 'text-sm' : 'text-xs'} ${tone}`}>{value}</span>
+    <span data-essence={wide || undefined} className={`min-w-0 truncate font-mono-code font-bold leading-none ${wide ? 'text-sm' : 'text-xs'} ${tone}`}>{value}</span>
   </div>
 );
 

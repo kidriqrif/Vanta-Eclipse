@@ -93,6 +93,8 @@ export interface OwnedRelic {
 export interface RarityDefinition {
   displayName: string;
   salvageYield: number;
+  /** Scraps to raise an item to the next rarity; 0 for the top one. */
+  temperCost: number;
 }
 
 export interface PetDefinition {

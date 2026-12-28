@@ -54,6 +54,7 @@ export type Action =
   | { type: 'SALVAGE_ITEM'; itemId: number }
   | { type: 'SALVAGE_COMMONS' }
   | { type: 'FORGE_ITEM'; slot: string }
+  | { type: 'TEMPER_ITEM'; itemId: number }
   | { type: 'MARK_ITEMS_SEEN' }
   | { type: 'MARK_RELICS_SEEN' }
   | { type: 'MARK_PETS_SEEN' }

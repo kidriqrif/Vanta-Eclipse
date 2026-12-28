@@ -5,6 +5,7 @@ import type { GameState } from './game/state';
 import { useDispatch, useGameState } from './hooks/useGame';
 import { useBackHandler } from './hooks/useBackHandler';
 import { useArcadeOverlayOpen } from './hooks/useArcadeOverlay';
+import { usePanelSprings } from './hooks/usePanelSprings';
 import { Header } from './components/Header';
 import { CombatArena } from './components/CombatArena';
 import { UpgradeShop } from './components/UpgradeShop';
@@ -60,6 +61,7 @@ const GameShell: React.FC = () => {
   };
 
   // Android back: from any other tab, back returns home; from home it minimizes the app.
+  usePanelSprings();
   useBackHandler(activeTab !== HOME_TAB, () => setActiveTab(HOME_TAB));
 
   // Looking at a tab clears its NEW marker. A visit before the tab matters marks nothing, so a tab
