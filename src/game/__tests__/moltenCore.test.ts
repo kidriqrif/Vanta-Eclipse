@@ -4,7 +4,7 @@ import type { Item, ItemRarity } from '../../types/game';
 import { eclipsePayout } from '../reducer';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
-import { enemyHpFor, worldForLevel } from '../stats';
+import { bossEssence, enemyHpFor, essencePerKill, selectStats, worldForLevel } from '../stats';
 import { harness, newGame, overpowered, T0 } from './helpers';
 
 const at = (level: number) =>
@@ -52,6 +52,19 @@ describe('the Molten Core', () => {
     expect(loaded.ui.worldUnlockModal).toBe('molten_core');
     h.dispatch({ type: 'CLOSE_WORLD_MODAL' });
     expect(deserialize(serialize(h.state, T0), T0, () => 0.5)!.state.ui.worldUnlockModal).toBeNull();
+  });
+
+  it('pays its own rate from the first kill, even in the tick that opened it', () => {
+    const h = at(99);
+    h.killEnemy();
+    const before = selectStats(h.state);
+    const essence = h.state.currencies.essence;
+    h.state = { ...h.state, combat: { ...h.state.combat, autoAcc: before.autoAttackInterval * 2 } };
+    h.dispatch({ type: 'TICK', dtMs: 1 });
+    expect(h.state.combat.level).toBe(102);
+    const after = selectStats(h.state).essenceMultiplier;
+    expect(after).toBeGreaterThan(before.essenceMultiplier);
+    expect(h.state.currencies.essence - essence).toBeCloseTo(bossEssence(100, before.essenceMultiplier) + essencePerKill(101, after), 0);
   });
 
   it('takes a run from before enemies toughened back to level 51, once, keeps its best level, and celebrates', () => {

@@ -26,16 +26,19 @@ export function usePanelSprings() {
   useEffect(() => {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const leaning = new Set<HTMLElement>();
+    const ripples = new Set<Animation>();
     let frame = 0;
 
     const onDown = (e: PointerEvent) => {
       if (still.matches) return;
       for (const { el, far, ux, uy } of neighbours(e.clientX, e.clientY, REACH_PX)) {
         const push = 3 * (1 - far / REACH_PX);
-        el.animate(
+        const ripple = el.animate(
           SPRING.map((k) => ({ transform: `translate(${ux * push * k}px, ${uy * push * k}px)` })),
           { duration: 420, delay: far * 0.6 },
         );
+        ripples.add(ripple);
+        ripple.onfinish = () => ripples.delete(ripple);
       }
     };
     const onMove = (e: PointerEvent) => {
@@ -59,17 +62,23 @@ export function usePanelSprings() {
       leaning.clear();
     };
 
+    const onStill = () => {
+      onLeave();
+      for (const ripple of ripples) ripple.cancel();
+      ripples.clear();
+    };
+
     // Capture: the arena and its buttons stop the event on its way up.
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('pointermove', onMove);
     document.documentElement.addEventListener('pointerleave', onLeave);
-    still.addEventListener('change', onLeave);
+    still.addEventListener('change', onStill);
     return () => {
-      onLeave();
+      onStill();
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
-      still.removeEventListener('change', onLeave);
+      still.removeEventListener('change', onStill);
     };
   }, []);
 }

@@ -47,6 +47,27 @@ test('the arena is never still, but its buttons are', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('switching reduced motion on stops a panel ripple already running', async ({ page }) => {
+  await freshGame(page);
+  await waitForStore(page);
+  await patchState(page, SKIP_GUIDE);
+  // Slowed down inside the page, so the ripple cannot end by itself before the switch.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const a = animate.apply(this, args);
+      a.playbackRate = 0.001;
+      return a;
+    };
+  });
+  const running = () => page.evaluate(() => [...document.querySelectorAll('[data-spring]')].flatMap((el) => el.getAnimations().filter((a) => !(a instanceof CSSAnimation || a instanceof CSSTransition))).length);
+  const box = (await page.locator('[data-spring]').first().boundingBox())!;
+  await page.mouse.click(box.x + 4, box.y + 4);
+  expect(await running()).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(running).toBe(0);
+});
+
 test('with reduced motion the arena stands still and taps still land', async ({ page }) => {
   const errors = watchErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -61,6 +61,11 @@ describe('guide tips', () => {
     expect(step('auto').due(run)).toBe(true);
   });
 
+  it('offers the Dig at its unlock level, where the first boss can leave a player stuck', () => {
+    const due = GUIDE.find((g) => g.id === 'dig')!.due;
+    expect([9, 10].map((level) => due(newGame((d) => { d.lifetimePeakLevel = level; })))).toEqual([false, true]);
+  });
+
   it('skips what an advanced save already knows, so old players do not get a wall of tips', () => {
     const veteran = newGame((d) => {
       d.combat.level = 64;

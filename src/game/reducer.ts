@@ -1,4 +1,4 @@
-import { produce } from 'immer';
+import { current, produce } from 'immer';
 import {
   ADS,
   CARD_RARITIES,
@@ -87,7 +87,7 @@ type D = GameState;
 
 interface Ctx extends ReduceContext {
   fx: FxEvent[];
-  /** Stats as of the start of the action. Nothing within one action changes them materially. */
+  /** Stats as of the start of the action, taken again after a boss kill: the next level can be a new world. */
   stats: Stats;
 }
 
@@ -397,6 +397,7 @@ function onKill(d: D, c: Ctx) {
 
     unlockWorlds(d, c, level + 1);
     enterLevel(d, c, level + 1);
+    c.stats = selectStats(current(d));
     return;
   }
 

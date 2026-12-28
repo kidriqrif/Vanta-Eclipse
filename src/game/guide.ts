@@ -193,7 +193,7 @@ export const GUIDE: GuideStep[] = [
       `Find the stairs in each layer, and scraps, essence and gear on the way. Picks refill 1 every ${formatNumber(PICK_REGEN_MS / 1000)} seconds, up to ${formatNumber(PICK_CAP)}.`,
     ],
     tab: 'DIG',
-    due: (s) => s.lifetimePeakLevel > DIG_UNLOCK_LEVEL,
+    due: (s) => s.lifetimePeakLevel >= DIG_UNLOCK_LEVEL,
     known: (s) => count(s, 'tiles_dug') > 0,
   },
   {

@@ -60,6 +60,18 @@ describe('the Dig', () => {
     expect(h.state.dig.picks).toBe(PICK_CAP - 1);
   });
 
+  it('pays its achievements once, at depth 25 and 250', () => {
+    for (const [id, depth, crystals] of [['a_dig_25', 25, 10], ['a_dig_250', 250, 40]] as const) {
+      const h = digger((d) => { d.dig.depth = depth - 1; d.dig.tiles = layer('stone').map((t) => ({ ...t, dug: true })); });
+      expect(h.dispatch({ type: 'CLAIM_QUEST', id }).ok).toBe(false);
+      h.dispatch({ type: 'DIG_DESCEND' });
+      const before = h.state.currencies.void_crystals;
+      expect(h.dispatch({ type: 'CLAIM_QUEST', id }).ok).toBe(true);
+      expect(h.dispatch({ type: 'CLAIM_QUEST', id }).ok).toBe(false);
+      expect(h.state.currencies.void_crystals - before).toBe(crystals);
+    }
+  });
+
   it('stays shut before its level and refuses tiles that do not exist', () => {
     expect(harness(newGame()).dispatch({ type: 'DIG_TILE', index: 0 })).toMatchObject({ ok: false, reason: 'locked' });
     for (const index of [-1, DIG_TILES, 0.5, NaN]) expect(digger().dispatch({ type: 'DIG_TILE', index }).ok).toBe(false);
