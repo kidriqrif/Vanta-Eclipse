@@ -450,14 +450,14 @@ changes.
 
 ## 10. Release notes for 1.4.0 ("What's new", en-US)
 
-For the closed-testing release. **488 characters** including the 7 line breaks
-(495 if Play counts a line break as two), under the 500 limit.
+For the closed-testing release. **493 characters** including the 7 line breaks
+(500 if Play counts a line break as two), under the 500 limit.
 
 ```
 <en-US>
 Rebuilt so the rules work as described.
 • New: a third world, and the Dig, a side game for the waits.
-• Every level takes more work and pays more. Level 51 on is tougher: deeper runs restart there, best level kept.
+• From level 5, enemies are tougher and pay more. Level 51 on is tougher: deeper runs restart there, best level kept.
 • Bosses are a real 60-second fight. Lose, farm, try again.
 • All seven minigames fixed, with one payout per game. Records start fresh.
 • Quests, forge, salvage and saving fixed.
@@ -522,7 +522,7 @@ companions, cards, quest progress and trails. Four things are different:
 
 3. Ads are Google's test ads for now, labelled as test ads.
 
-4. Every level takes more work and pays more, and from level 51 enemies grow
+4. From level 5, enemies are tougher and pay more, and from level 51 they grow
    tougher still. A run that is past it goes back to level 51. Your best
    level, and what an Eclipse pays you, stay the same.
 

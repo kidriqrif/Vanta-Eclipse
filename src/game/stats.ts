@@ -24,7 +24,7 @@ const baseHp = (level: number) =>
 /**
  * How much longer an ordinary enemy lasts than its level alone says: quick for the first levels, so a new player
  * soon has essence to spend, then full from level 15. At 6 even the lightest boss still has more health than the
- * heaviest enemy around it. Bosses go without it, or a run would wait at each gate.
+ * heaviest enemy before it. Bosses go without it, or a run would wait at each gate.
  */
 const toughness = (level: number) => 0.7 + 5.3 * Math.min(1, Math.max(0, level - 4) / 11);
 
