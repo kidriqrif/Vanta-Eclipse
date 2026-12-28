@@ -381,7 +381,7 @@ The light went out a long time ago. Something still hunts in the dark, and it is
 Vanta Eclipse is an idle RPG built for short visits and long absences. Tap to strike, or reach level 15 and let auto-attack fight for you. Come back later and the essence will be waiting.
 
 DESCEND
-Fifty levels of the Dark Forest, fifty of the Frozen Ruins, then the Molten Core from level 101 on, with a boss guarding every tenth gate. Bosses fight on a 30-second timer. Lose, and you farm the level below until you are ready to challenge again.
+Fifty levels of the Dark Forest, fifty of the Frozen Ruins, then the Molten Core from level 101 on, with a boss guarding every tenth gate. Bosses fight on a 60-second timer. Lose, and you farm the level below until you are ready to challenge again.
 
 BUILD
 • Five upgrade lines, from tap damage and crits to essence gain
@@ -436,7 +436,7 @@ changes.
 | Claim | Source |
 |---|---|
 | auto-attack at level 15; Eternal Reflex from level one | `src/game/state.ts`, `src/game/stats.ts` |
-| Dark Forest 1–50, Frozen Ruins 51–100, Molten Core from 101; boss every 10th level, 30 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
+| Dark Forest 1–50, Frozen Ruins 51–100, Molten Core from 101; boss every 10th level, 60 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
 | the Dig: numbers count steps to the stairs; scraps, essence, gear | `src/game/dig.ts` |
 | 5 upgrade lines, 6 gear slots, 5 rarities | `src/data/definitions.ts` (`UPGRADES`, `SLOTS`, `RARITIES`) |
 | 5 relics, one active; Twin Fang ×2 auto-attack speed; Eclipse Heart ×3 offline | `src/data/definitions.ts` (`RELICS`) |
@@ -450,15 +450,15 @@ changes.
 
 ## 10. Release notes for 1.4.0 ("What's new", en-US)
 
-For the closed-testing release. **466 characters** including the 7 line breaks
-(473 if Play counts a line break as two), under the 500 limit.
+For the closed-testing release. **488 characters** including the 7 line breaks
+(495 if Play counts a line break as two), under the 500 limit.
 
 ```
 <en-US>
 Rebuilt so the rules work as described.
 • New: a third world, and the Dig, a side game for the waits.
-• The climb is tougher from level 51. Deeper runs go back there and keep their best level.
-• Bosses are a real 30-second fight. Lose, farm, try again.
+• Every level takes more work and pays more. Level 51 on is tougher: deeper runs restart there, best level kept.
+• Bosses are a real 60-second fight. Lose, farm, try again.
 • All seven minigames fixed, with one payout per game. Records start fresh.
 • Quests, forge, salvage and saving fixed.
 • Real music, sound effects and vibration.
@@ -468,7 +468,7 @@ Rebuilt so the rules work as described.
 
 Each line comes from the code: the third world (`src/data/definitions.ts`), the
 Dig (`src/game/dig.ts`), the tougher climb (`src/game/stats.ts`) and the move
-back to level 51 (`src/game/save.ts`); the 30-second timer (BOSS_FIGHT_SECONDS in
+back to level 51 (`src/game/save.ts`); the 60-second timer (BOSS_FIGHT_SECONDS in
 `src/game/state.ts`) and farming below the gate (`src/game/reducer.ts`); one
 payout per run and records from wins only (`src/game/reducer.ts`); the quest,
 forge, audio and save fixes from the 1.4.0 rebuild; COMING SOON
@@ -483,7 +483,7 @@ if a line break counts as two):
 <en-US>
 First public release.
 • Tap to fight; auto-attack takes over from level 15.
-• A boss guards every tenth level, on a 30-second timer.
+• A boss guards every tenth level, on a 60-second timer.
 • Three worlds, gear in five rarities, five relics and two companions.
 • Eclipse resets a run for Void Crystals and permanent powers.
 • Dig for scraps and gear while you wait, and play seven arcade minigames.
@@ -522,8 +522,9 @@ companions, cards, quest progress and trails. Four things are different:
 
 3. Ads are Google's test ads for now, labelled as test ads.
 
-4. Enemies grow tougher from level 51. A run that is past it goes back to
-   level 51. Your best level, and what an Eclipse pays you, stay the same.
+4. Every level takes more work and pays more, and from level 51 enemies grow
+   tougher still. A run that is past it goes back to level 51. Your best
+   level, and what an Eclipse pays you, stay the same.
 
 The full list of changes is in the "What's new" notes on the Play Store page.
 If anything looks wrong, reply to this email or write to

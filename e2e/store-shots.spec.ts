@@ -268,7 +268,7 @@ test('01-combat', async ({ page }) => {
   await fightShot(page, '01-combat', { level: 66, enemy: 'hollow_sentinel', combo: 17 }, [[84, 196], [330, 205]]);
 });
 
-// A gate boss with its 30-second timer running, over the cards every boss drops.
+// A gate boss with its 60-second timer running, over the cards every boss drops.
 test('02-boss', async ({ page }) => {
   await seed(page);
   await openTab(page, /cards/i);

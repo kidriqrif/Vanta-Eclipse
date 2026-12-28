@@ -46,19 +46,26 @@ No mechanic is ever pay-gated, and there are no interstitials or forced ads.
 ## Worlds
 
 Each world spans 50 levels with its own enemy roster and essence multiplier.
-A boss guards every 10th level on a 30-second timer; failing drops the player
+A boss guards every 10th level on a 60-second timer; failing drops the player
 to farm the level below with a CHALLENGE BOSS button. Each world's level-50
 boss is its world boss and opens the next world.
 
 Shipped: **Dark Forest** (1–50; auto-attack at 15, Arcade at 20, Eclipse at
 50), **Frozen Ruins** (51–100; companions and relics awaken here) and
 **Molten Core** (101 onward, with no upper end until World 4 exists; tempering
-awakens here and stays through every Eclipse). From level 51 enemy health also
-compounds by 5% a level, so the climb needs Eclipses. A simulated player who
-taps without a break and buys well reaches level 101 after about 2.5 to 3 hours
-and 4 Eclipses, and beats the level-150 boss after about 10 hours; real players
-are slower. Planned: Astral Temple, Void Dimension (world modifiers), then more
+awakens here and stays through every Eclipse). Planned: Astral Temple, Void Dimension (world modifiers), then more
 worlds as data.
+
+**Pace.** Every level takes some effort. The first few are quick, so a new
+player soon has essence to spend; the effort then grows to its full size at
+level 15. Ordinary enemies carry the effort, not the bosses: a boss that is too
+strong makes the player wait, a sturdy enemy makes them fight, and it pays more
+in return. From level 51 enemy health also compounds by 5% a level, so the climb
+needs Eclipses. Simulated players who tap about 3 times a second without a break
+and buy well need about 100 taps a level in the first world (30 to 50 after an
+Eclipse), reach level 5 in half a minute, level 51 in 22 to 26 minutes and level
+101 in 2.5 to 5 hours with 2 to 5 Eclipses. None beat the level-150 boss within
+17 hours. Real players are slower.
 
 **The Dig** (from level 10, its own tab) is what to do while the climb is slow
 or stuck. The fight goes on above it. Each layer hides one stairway, and every

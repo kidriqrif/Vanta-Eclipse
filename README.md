@@ -5,7 +5,7 @@ A portrait idle RPG for Android (Google Play, package
 (Android versionCode 5).
 
 You tap, or let auto-attack fight, to climb levels. Every tenth level is a
-30-second boss gate. Kills drop gear and bosses drop cards. Companions level up
+60-second boss gate. Kills drop gear and bosses drop cards. Companions level up
 from kills and from absorbing cards. Relics drop in the second world. After level 50 the Eclipse
 trades the run for permanent crystals. Seven arcade minigames run on a token
 meter, and quests and offline earnings fill the time between sessions. The game

@@ -28,9 +28,18 @@ describe('the Molten Core', () => {
     expect([1, 50, 51, 100, 101, 151].map((l) => worldForLevel(l).id)).toEqual([
       'dark_forest', 'dark_forest', 'frozen_ruins', 'frozen_ruins', 'molten_core', 'molten_core',
     ]);
-    expect(enemyHpFor(50, 'thorn_fiend', false)).toBe(Math.round(10 * 50 ** 1.6));
-    expect(enemyHpFor(51, 'hollow_sentinel', false)).toBe(Math.round(10 * 51 ** 1.6 * 1.05));
+    expect(enemyHpFor(50, 'thorn_fiend', false)).toBe(Math.round(6 * 10 * 50 ** 1.6));
+    expect(enemyHpFor(51, 'hollow_sentinel', false)).toBe(Math.round(6 * 10 * 51 ** 1.6 * 1.05 * ENEMIES.hollow_sentinel.hpMultiplier));
     expect(enemyHpFor(1_000_000, 'forge_tyrant', true)).toBeLessThan(Infinity);
+  });
+
+  it('starts quick, and never lets an enemy outlast the boss at the end of its ten levels', () => {
+    expect(enemyHpFor(1, 'thorn_fiend', false)).toBe(7);
+    for (let gate = 10; gate <= 200; gate += 10) {
+      const world = worldForLevel(gate);
+      const boss = enemyHpFor(gate, world.bossIds[(gate / 10 - 1) % world.bossIds.length], true);
+      for (const id of world.enemyIds) expect(enemyHpFor(gate - 1, id, false)).toBeLessThan(boss);
+    }
   });
 
   it('names only enemies that exist, and ends on its own world boss', () => {

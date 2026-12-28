@@ -5,7 +5,7 @@ export const SAVE_VERSION = 2;
 
 export const TOKEN_CAP = 5;
 export const TOKEN_REGEN_MS = 30 * 60 * 1000;
-export const BOSS_FIGHT_SECONDS = 30;
+export const BOSS_FIGHT_SECONDS = 60;
 export const AUTO_ATTACK_UNLOCK_LEVEL = 15;
 export const ECLIPSE_UNLOCK_LEVEL = 50;
 export const ARCADE_UNLOCK_LEVEL = 20;

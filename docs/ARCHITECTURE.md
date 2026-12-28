@@ -124,7 +124,7 @@ store, not the game store: that one is `useGameStore`), `useRestorePurchases`,
      next world and requests a save; the Frozen Ruins also awaken relics and
      grant Ember.
    - Entering a level that is a multiple of 10 starts a boss fight
-     (`boss_warn`, 30 s timer).
+     (`boss_warn`, 60 s timer).
 6. **Commit.** The store swaps in the new state, and every component whose
    selected slice changed re-renders: HP bar, essence, level.
 7. **Effects.** GameProvider plays the sounds through `src/services/audio.ts`.

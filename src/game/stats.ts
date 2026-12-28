@@ -6,7 +6,7 @@ const CRIT_CHANCE_CAP = 0.5;
 const BASE_AUTO_INTERVAL = 1.0;
 export const PET_XP_PER_LEVEL = 60;
 export const PET_ABSORB_CAP = 0.5;
-const BOSS_HP_MULT = 4.5;
+const BOSS_HP_MULT = 9;
 
 export function worldForLevel(level: number): WorldDefinition {
   return WORLDS.filter((w) => level >= w.firstLevel).pop() ?? WORLDS[0];
@@ -21,14 +21,22 @@ const DEEP_LEVELS_MAX = 5000;
 const baseHp = (level: number) =>
   10 * Math.pow(level, 1.6) * Math.pow(DEEP_HP_GROWTH, Math.min(DEEP_LEVELS_MAX, Math.max(0, level - WORLD_TWO_FIRST_LEVEL + 1)));
 
+/**
+ * How much longer an ordinary enemy lasts than its level alone says: quick for the first levels, so a new player
+ * soon has essence to spend, then full from level 15. At 6 even the lightest boss still has more health than the
+ * heaviest enemy around it. Bosses go without it, or a run would wait at each gate.
+ */
+const toughness = (level: number) => 0.7 + 5.3 * Math.min(1, Math.max(0, level - 4) / 11);
+
 export function enemyHpFor(level: number, defId: string, isBoss: boolean): number {
   const def = ENEMIES[defId];
   const mult = def?.hpMultiplier ?? 1;
-  return Math.max(1, Math.round(baseHp(level) * (isBoss ? BOSS_HP_MULT : 1) * mult));
+  return Math.max(1, Math.round(baseHp(level) * (isBoss ? BOSS_HP_MULT : toughness(level)) * mult));
 }
 
+/** Pays for the extra health too, or upgrades would come too slowly to pass the bosses. The flat 2 matters only at the start. */
 export function essencePerKill(level: number, essenceMult: number): number {
-  return Math.max(1, Math.round(Math.pow(level, 1.25) * essenceMult));
+  return Math.max(1, Math.round((2 + Math.pow(level, 1.25) * Math.pow(Math.max(1, toughness(level)), 0.8)) * essenceMult));
 }
 
 export function bossEssence(level: number, essenceMult: number): number {
@@ -192,7 +200,7 @@ function compute(state: GameState): Stats {
   const expectedHit = tapDamage * (1 + critChance * (critDamage - 1));
   const level = state.combat.level;
   // A hit kills one enemy at most and overkill is lost, so a kill takes a whole number of hits.
-  const hitsPerKill = Math.max(1, Math.ceil(baseHp(level) / expectedHit));
+  const hitsPerKill = Math.max(1, Math.ceil((baseHp(level) * toughness(level)) / expectedHit));
   const rewardRate = Math.max(1, essencePerKill(level, essenceMultiplier) / (hitsPerKill * autoAttackInterval));
 
   return {
