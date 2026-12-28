@@ -12,6 +12,8 @@ export function getQuestProgress(state: GameState, quest: QuestDefinition): numb
   switch (quest.metric) {
     case 'enemy_level':
       return state.lifetimePeakLevel;
+    case 'dig_depth':
+      return state.dig.depth;
     case 'relics_owned':
       return state.relics.length;
     case 'pets_owned':

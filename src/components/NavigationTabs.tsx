@@ -8,6 +8,7 @@ import {
   Lock,
   Moon,
   PawPrint,
+  Pickaxe,
   Shield,
   ShoppingBag,
   Zap,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react';
 import { MORE_TABS, TAB_LABEL, isEclipseTabOpen, isTabNew, type GuideTab } from '../game/guide';
 import { hasClaimableQuest } from '../game/quests';
-import { ARCADE_UNLOCK_LEVEL, ECLIPSE_UNLOCK_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from '../game/state';
+import { ARCADE_UNLOCK_LEVEL, DIG_UNLOCK_LEVEL, PICK_CAP, ECLIPSE_UNLOCK_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from '../game/state';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { shallowEqual, useGameState } from '../hooks/useGame';
 import { formatNumber } from '../utils/numberFormat';
@@ -61,6 +62,9 @@ const selectNav = (s: GameState) => ({
   claimable: hasClaimableQuest(s),
   tokens: s.arcade.tokens,
   arcadeOpen: s.lifetimePeakLevel >= ARCADE_UNLOCK_LEVEL,
+  digOpen: s.lifetimePeakLevel >= DIG_UNLOCK_LEVEL,
+  picksFull: s.dig.picks >= PICK_CAP,
+  newDig: isTabNew(s, 'DIG'),
   cards: s.cards.length,
   relicsAwakened: s.relicsAwakened,
   eclipseOpen: isEclipseTabOpen(s),
@@ -104,6 +108,11 @@ function buildTabs(n: NavState): Record<TabType, TabSpec> {
       icon: BookOpen,
       badge: n.claimable ? { text: '!', spoken: 'rewards ready to claim', tone: 'gold' } : null,
       locked: null,
+    },
+    DIG: {
+      icon: Pickaxe,
+      badge: withNew(n.newDig, n.digOpen && n.picksFull ? { text: 'FULL', spoken: 'picks full', tone: 'info' } : null),
+      locked: n.digOpen ? null : { short: `LV ${formatNumber(DIG_UNLOCK_LEVEL)}`, long: `unlocks at level ${formatNumber(DIG_UNLOCK_LEVEL)}` },
     },
     CARDS: { icon: Layers, badge: withNew(n.newCards, countBadge(n.cards, 'card', 'info')), locked: null },
     PETS: {

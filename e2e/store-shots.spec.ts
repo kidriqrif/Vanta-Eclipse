@@ -144,7 +144,7 @@ async function setFight(page: Page, level: number, defId: string, { boss = false
   const laterRun = level < WORLD_TWO_FIRST_LEVEL ? `s.peakRunLevel = ${level}; s.unlockedWorlds = ['dark_forest'];` : '';
   await patchState(
     page,
-    `s.combat = { ...s.combat, mode: '${boss ? 'BOSS_FIGHT' : 'NORMAL'}', level: ${level}, autoAcc: 0, bossTimeLeft: 29.6,
+    `s.combat = { ...s.combat, mode: '${boss ? 'BOSS_FIGHT' : 'NORMAL'}', level: ${level}, autoAcc: 0, bossTimeLeft: 60,
        enemy: { defId: '${defId}', level: ${level}, maxHp: ${maxHp}, hp: ${Math.round(maxHp * hpFrac)}, isBoss: ${boss} } };
      s.ui.combo = { count: ${combo}, lastAt: Date.now() };
      ${laterRun}`,
@@ -268,7 +268,7 @@ test('01-combat', async ({ page }) => {
   await fightShot(page, '01-combat', { level: 66, enemy: 'hollow_sentinel', combo: 17 }, [[84, 196], [330, 205]]);
 });
 
-// A gate boss with its 30-second timer running, over the cards every boss drops.
+// A gate boss with its 60-second timer running, over the cards every boss drops.
 test('02-boss', async ({ page }) => {
   await seed(page);
   await openTab(page, /cards/i);

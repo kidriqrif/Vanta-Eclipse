@@ -444,7 +444,7 @@ const GuideEntry: React.FC<{ title: string; lines: string[] }> = ({ title, lines
   );
 };
 
-const SCREENS: GuideTab[] = ['UPGRADES', 'GEAR', 'ARCADE', 'JOURNAL', 'CARDS', 'PETS', 'RELICS', 'ECLIPSE', 'SHOP'];
+const SCREENS: GuideTab[] = ['UPGRADES', 'GEAR', 'ARCADE', 'JOURNAL', 'DIG', 'CARDS', 'PETS', 'RELICS', 'ECLIPSE', 'SHOP'];
 
 /** Every tip reached so far and every screen's "how it works", to read again; and a replay. */
 const GuidePanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {

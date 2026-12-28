@@ -61,6 +61,11 @@ describe('guide tips', () => {
     expect(step('auto').due(run)).toBe(true);
   });
 
+  it('offers the Dig at its unlock level, where the first boss can leave a player stuck', () => {
+    const due = GUIDE.find((g) => g.id === 'dig')!.due;
+    expect([9, 10].map((level) => due(newGame((d) => { d.lifetimePeakLevel = level; })))).toEqual([false, true]);
+  });
+
   it('skips what an advanced save already knows, so old players do not get a wall of tips', () => {
     const veteran = newGame((d) => {
       d.combat.level = 64;
@@ -78,7 +83,7 @@ describe('guide tips', () => {
       d.shop.ownedCosmetics = ['trail_void', 'trail_ember'];
     });
     // Only the two tips with no "already knows" test are left, and they show one at a time.
-    expect(GUIDE.filter((g) => isGuidePending(veteran, g)).map((g) => g.id)).toEqual(['auto', 'ruins']);
+    expect(GUIDE.filter((g) => isGuidePending(veteran, g)).map((g) => g.id)).toEqual(['auto', 'dig', 'ruins']);
   });
 
   it('waits while a boss fight, a minigame or another dialog owns the screen', () => {

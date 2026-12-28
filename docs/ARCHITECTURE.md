@@ -32,6 +32,7 @@ It never keeps its own copy of game state and never changes it.
 | `src/game/loot.ts` | The one item roller (rarity from `LOOT_TABLES`, rarity + 1 affixes) and the boss-card roller. |
 | `src/game/tapGuard.ts` | Autoclicker detection and the escalating lockout. |
 | `src/game/quests.ts` | `getQuestProgress`, the single definition of progress used by the claim logic, the Journal and the nav badge. `bumpCounter` feeds the lifetime and daily counters. |
+| `src/game/dig.ts` | The Dig: rolling a layer, distance to the stairs, pick refill. |
 | `src/game/arcade.ts` | Wall-clock token regen, unlock checks, payout, and record direction. |
 | `src/game/offline.ts` | The offline reward. |
 | `src/game/save.ts` | Load, save, the v1 → v2 migration, `sanitize`, backups, and the storage adapter. |
@@ -123,7 +124,7 @@ store, not the game store: that one is `useGameStore`), `useRestorePurchases`,
      next world and requests a save; the Frozen Ruins also awaken relics and
      grant Ember.
    - Entering a level that is a multiple of 10 starts a boss fight
-     (`boss_warn`, 30 s timer).
+     (`boss_warn`, 60 s timer).
 6. **Commit.** The store swaps in the new state, and every component whose
    selected slice changed re-renders: HP bar, essence, level.
 7. **Effects.** GameProvider plays the sounds through `src/services/audio.ts`.
@@ -174,7 +175,7 @@ replayed as a burst. Each `TICK`:
 - rolls the daily quests over when the local date changes (a stored date two or more
   days ahead counts as stale: the clock was wrong), and swaps a daily this player cannot
   finish for one anyone can (`replaceImpossibleDailies` in `src/game/quests.ts`);
-- brings the arcade token meter up to date from the wall clock;
+- brings the arcade token meter and the Dig's picks up to date from the wall clock;
 - expires the combo after 1.5 s without a tap;
 - counts the boss timer down, **unless a minigame run is open**. On timeout the
   player drops to farm the level below the gate;
@@ -241,6 +242,8 @@ All of this is in `src/game/save.ts`.
      - it drops ids that no longer exist in the definitions;
      - it caps levels at `maxLevel`, the card collection at 200 and the token
        count at 99;
+     - a save without the `dig` slice is from before the tougher climb: a run
+       past level 51 goes back to 51 and keeps its best level;
      - it never lets `savedAt` or the token regen anchor lie in the future;
      - it keeps only non-consumable entitlements, and drops dailies
        from before today (the reducer drops those two or more days ahead).

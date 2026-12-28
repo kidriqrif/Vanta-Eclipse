@@ -61,6 +61,7 @@ const METRIC_TAG: Record<string, string> = {
   upgrades_bought: 'UPGRADES',
   items_dropped: 'GEAR',
   temper: 'GEAR',
+  dig_depth: 'DIG',
   eclipses: 'ECLIPSE',
   minigame_wins: 'ARCADE',
   minigame_played: 'ARCADE',

@@ -14,6 +14,7 @@ import { CardsCollection } from './components/CardsCollection';
 import { PetsPanel } from './components/PetsPanel';
 import { RelicsPanel } from './components/RelicsPanel';
 import { EclipsePanel } from './components/EclipsePanel';
+import { DigPanel } from './components/DigPanel';
 import { ArcadeHub } from './components/ArcadeHub';
 import { JournalPanel, preferCodexSection } from './components/JournalPanel';
 import { ShopPanel } from './components/ShopPanel';
@@ -40,6 +41,7 @@ const TABS: Record<TabType, React.FC> = {
   RELICS: RelicsPanel,
   ECLIPSE: EclipsePanel,
   ARCADE: ArcadeHub,
+  DIG: DigPanel,
   SHOP: ShopPanel,
 };
 

@@ -381,7 +381,7 @@ The light went out a long time ago. Something still hunts in the dark, and it is
 Vanta Eclipse is an idle RPG built for short visits and long absences. Tap to strike, or reach level 15 and let auto-attack fight for you. Come back later and the essence will be waiting.
 
 DESCEND
-Fifty levels of the Dark Forest, fifty of the Frozen Ruins, then the Molten Core from level 101 on, with a boss guarding every tenth gate. Bosses fight on a 30-second timer. Lose, and you farm the level below until you are ready to challenge again.
+Fifty levels of the Dark Forest, fifty of the Frozen Ruins, then the Molten Core from level 101 on, with a boss guarding every tenth gate. Bosses fight on a 60-second timer. Lose, and you farm the level below until you are ready to challenge again.
 
 BUILD
 • Five upgrade lines, from tap damage and crits to essence gain
@@ -396,6 +396,9 @@ Once a run reaches level 50, trigger an Eclipse. The run resets; you keep your V
 THE ARCADE
 Seven minigames, unlocking from level 20: Void Reflex, Memory Match, Lights Out, Connect Four, Sequence Echo, Rune Sweeper and Void Salvo. Tokens refill on their own, even while the game is closed. Winnings are paid in essence priced against your current rate, so they never go stale.
 
+THE DIG
+Waiting on a tough enemy? Dig. Follow the numbers to the stairs of each layer and pick up scraps, essence and gear on the way, while the fight goes on above.
+
 EVERY DAY
 Four daily quests and a bonus for clearing all of them, plus quest chains and achievements in the Codex.
 
@@ -404,7 +407,7 @@ No mechanic is behind a paywall, and there is no way to buy power. A small banne
 
 Plays in portrait, one-handed, and offline.
 ```
-`[2120]`
+`[2287]`
 
 #### FAIR BY DESIGN, once billing is on
 
@@ -423,7 +426,7 @@ Every cosmetic can be earned by playing.
 
 Plays in portrait, one-handed, and offline.
 ```
-`[2429 with the rest of the description]`
+`[2596 with the rest of the description]`
 
 #### What the copy claims, and where it comes from
 
@@ -433,7 +436,8 @@ changes.
 | Claim | Source |
 |---|---|
 | auto-attack at level 15; Eternal Reflex from level one | `src/game/state.ts`, `src/game/stats.ts` |
-| Dark Forest 1–50, Frozen Ruins 51–100, Molten Core from 101; boss every 10th level, 30 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
+| Dark Forest 1–50, Frozen Ruins 51–100, Molten Core from 101; boss every 10th level, 60 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
+| the Dig: numbers count steps to the stairs; scraps, essence, gear | `src/game/dig.ts` |
 | 5 upgrade lines, 6 gear slots, 5 rarities | `src/data/definitions.ts` (`UPGRADES`, `SLOTS`, `RARITIES`) |
 | 5 relics, one active; Twin Fang ×2 auto-attack speed; Eclipse Heart ×3 offline | `src/data/definitions.ts` (`RELICS`) |
 | 2 companions (Ember → Blaze, Frostling → Frostwyrm), evolve at level 10 | `src/data/definitions.ts` (`PETS`) |
@@ -446,42 +450,43 @@ changes.
 
 ## 10. Release notes for 1.4.0 ("What's new", en-US)
 
-For the closed-testing release. **477 characters** including the 8 line breaks
-(485 if Play counts a line break as two), under the 500 limit.
+For the closed-testing release. **493 characters** including the 7 line breaks
+(500 if Play counts a line break as two), under the 500 limit.
 
 ```
 <en-US>
 Rebuilt so the rules work as described.
-• Bosses are a real 30-second gate fight. Lose, farm the level below, then try again.
+• New: a third world, and the Dig, a side game for the waits.
+• From level 5, enemies are tougher and pay more. Level 51 on is tougher: deeper runs restart there, best level kept.
+• Bosses are a real 60-second fight. Lose, farm, try again.
 • All seven minigames fixed, with one payout per game. Records start fresh.
-• Quests that could not be claimed now can be.
-• Forge cost, duplicate items and salvage fixed.
+• Quests, forge, salvage and saving fixed.
 • Real music, sound effects and vibration.
-• Progress saves when you leave the app.
-• The broken Play Games sign-in is removed.
 • Paid items show COMING SOON until purchases open.
 </en-US>
 ```
 
-Each line comes from the code: the 30-second timer (BOSS_FIGHT_SECONDS in
+Each line comes from the code: the third world (`src/data/definitions.ts`), the
+Dig (`src/game/dig.ts`), the tougher climb (`src/game/stats.ts`) and the move
+back to level 51 (`src/game/save.ts`); the 60-second timer (BOSS_FIGHT_SECONDS in
 `src/game/state.ts`) and farming below the gate (`src/game/reducer.ts`); one
 payout per run and records from wins only (`src/game/reducer.ts`); the quest,
-forge, audio, save and Play Games fixes from the 1.4.0 rebuild; COMING SOON
+forge, audio and save fixes from the 1.4.0 rebuild; COMING SOON
 (`src/components/ShopPanel.tsx`, `src/components/NoAdsModal.tsx`, gated by
 `src/services/billing.ts`).
 
 **Optional variant for the first production release**, when public players have
-never seen the old build. **401 characters** including the 7 line breaks (408
+never seen the old build. **438 characters** including the 7 line breaks (445
 if a line break counts as two):
 
 ```
 <en-US>
 First public release.
 • Tap to fight; auto-attack takes over from level 15.
-• A boss guards every tenth level, on a 30-second timer.
-• Two worlds, gear in five rarities, five relics and two companions.
+• A boss guards every tenth level, on a 60-second timer.
+• Three worlds, gear in five rarities, five relics and two companions.
 • Eclipse resets a run for Void Crystals and permanent powers.
-• Seven arcade minigames from level 20.
+• Dig for scraps and gear while you wait, and play seven arcade minigames.
 • Daily quests, quest chains and achievements.
 • Plays offline. Progress is saved on your phone.
 </en-US>
@@ -504,7 +509,7 @@ Play Store as usual. If the update has not appeared yet, wait a few hours and
 check Manage apps & device. Please stay opted in to the test.
 
 Your progress carries over by itself: levels, currencies, gear, relics,
-companions, cards, quest progress and trails. Three things are different:
+companions, cards, quest progress and trails. Four things are different:
 
 1. Remove Ads and the Starter Pack. The old build gave these to everyone
    without payment, so they are not carried over. The crystals, tokens and
@@ -517,6 +522,10 @@ companions, cards, quest progress and trails. Three things are different:
 
 3. Ads are Google's test ads for now, labelled as test ads.
 
+4. From level 5, enemies are tougher and pay more, and from level 51 they grow
+   tougher still. A run that is past it goes back to level 51. Your best
+   level, and what an Eclipse pays you, stay the same.
+
 The full list of changes is in the "What's new" notes on the Play Store page.
 If anything looks wrong, reply to this email or write to
 vantrexagames@gmail.com.
@@ -525,7 +534,8 @@ Thank you for testing.
 ```
 
 Where it comes from: `src/game/save.ts` (the v1 migration drops the
-entitlements and the minigame records, and keeps currencies and owned trails),
+entitlements and the minigame records, and keeps currencies and owned trails;
+a run past level 51 goes back there),
 `src/hooks/useMonetization.ts` (bonuses are instant only with Remove Ads), and
 `src/config/monetization.ts` (sample ad IDs, isTesting true).
 
