@@ -78,7 +78,7 @@ describe('guide tips', () => {
       d.shop.ownedCosmetics = ['trail_void', 'trail_ember'];
     });
     // Only the two tips with no "already knows" test are left, and they show one at a time.
-    expect(GUIDE.filter((g) => isGuidePending(veteran, g)).map((g) => g.id)).toEqual(['auto', 'ruins']);
+    expect(GUIDE.filter((g) => isGuidePending(veteran, g)).map((g) => g.id)).toEqual(['auto', 'dig', 'ruins']);
   });
 
   it('waits while a boss fight, a minigame or another dialog owns the screen', () => {

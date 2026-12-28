@@ -396,6 +396,9 @@ Once a run reaches level 50, trigger an Eclipse. The run resets; you keep your V
 THE ARCADE
 Seven minigames, unlocking from level 20: Void Reflex, Memory Match, Lights Out, Connect Four, Sequence Echo, Rune Sweeper and Void Salvo. Tokens refill on their own, even while the game is closed. Winnings are paid in essence priced against your current rate, so they never go stale.
 
+THE DIG
+Waiting on a tough enemy? Dig. Follow the numbers to the stairs of each layer and pick up scraps, essence and gear on the way, while the fight goes on above.
+
 EVERY DAY
 Four daily quests and a bonus for clearing all of them, plus quest chains and achievements in the Codex.
 
@@ -404,7 +407,7 @@ No mechanic is behind a paywall, and there is no way to buy power. A small banne
 
 Plays in portrait, one-handed, and offline.
 ```
-`[2120]`
+`[2287]`
 
 #### FAIR BY DESIGN, once billing is on
 
@@ -423,7 +426,7 @@ Every cosmetic can be earned by playing.
 
 Plays in portrait, one-handed, and offline.
 ```
-`[2429 with the rest of the description]`
+`[2596 with the rest of the description]`
 
 #### What the copy claims, and where it comes from
 
@@ -434,6 +437,7 @@ changes.
 |---|---|
 | auto-attack at level 15; Eternal Reflex from level one | `src/game/state.ts`, `src/game/stats.ts` |
 | Dark Forest 1–50, Frozen Ruins 51–100, Molten Core from 101; boss every 10th level, 30 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
+| the Dig: numbers count steps to the stairs; scraps, essence, gear | `src/game/dig.ts` |
 | 5 upgrade lines, 6 gear slots, 5 rarities | `src/data/definitions.ts` (`UPGRADES`, `SLOTS`, `RARITIES`) |
 | 5 relics, one active; Twin Fang ×2 auto-attack speed; Eclipse Heart ×3 offline | `src/data/definitions.ts` (`RELICS`) |
 | 2 companions (Ember → Blaze, Frostling → Frostwyrm), evolve at level 10 | `src/data/definitions.ts` (`PETS`) |

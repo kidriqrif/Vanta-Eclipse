@@ -6,22 +6,24 @@ import { TOKEN_CAP, TOKEN_REGEN_MS, type ArcadeSlice, type GameState } from './s
 export const LOSS_FLOOR = 0.25;
 
 /**
- * Brings the token meter up to date with wall-clock time. Tokens accrue
- * while the app is closed; time beyond a full meter is discarded; a clock set backwards
- * grants nothing. Mutates a draft.
+ * Brings a meter that refills one at a time (tokens, picks) up to date with wall-clock time. It
+ * accrues while the app is closed; time beyond a full meter is discarded; a clock set backwards
+ * grants nothing. Returns the new count and the new anchor.
  */
-export function applyTokenRegen(arcade: ArcadeSlice, now: number): void {
+export function refill(count: number, anchor: number, now: number, cap: number, periodMs: number): [number, number] {
   // At or above the cap (rewards may overflow it) the meter is full: nothing accrues. Idling
-  // at full never banks instant tokens because spending from a full meter restarts the
+  // at full never banks instant ones because spending from a full meter restarts the
   // anchor at the moment of the spend (see ARCADE_START in reducer.ts).
-  if (arcade.tokens >= TOKEN_CAP) return;
-  if (now < arcade.regenAnchor) {
-    arcade.regenAnchor = now;
-    return;
-  }
-  const periods = Math.floor((now - arcade.regenAnchor) / TOKEN_REGEN_MS);
-  arcade.tokens = Math.min(TOKEN_CAP, arcade.tokens + periods);
-  arcade.regenAnchor = arcade.tokens >= TOKEN_CAP ? now : arcade.regenAnchor + periods * TOKEN_REGEN_MS;
+  if (count >= cap) return [count, anchor];
+  if (now < anchor) return [count, now];
+  const periods = Math.floor((now - anchor) / periodMs);
+  const next = Math.min(cap, count + periods);
+  return [next, next >= cap ? now : anchor + periods * periodMs];
+}
+
+/** Mutates a draft. */
+export function applyTokenRegen(arcade: ArcadeSlice, now: number): void {
+  [arcade.tokens, arcade.regenAnchor] = refill(arcade.tokens, arcade.regenAnchor, now, TOKEN_CAP, TOKEN_REGEN_MS);
 }
 
 /** Milliseconds until the next token, or 0 when the meter is full. */

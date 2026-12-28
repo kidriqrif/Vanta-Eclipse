@@ -205,7 +205,7 @@ test.describe('small screen', () => {
 
     await page.getByRole('navigation').getByRole('button', { name: /more tabs/i }).click();
     const rows = page.getByRole('group', { name: /more tabs/i }).getByRole('button');
-    await expect(rows).toHaveCount(5);
+    await expect(rows).toHaveCount(6);
     for (const row of await rows.all()) await expect.soft(row).toBeInViewport({ ratio: 1 });
   });
 });

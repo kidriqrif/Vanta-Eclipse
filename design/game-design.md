@@ -53,9 +53,19 @@ boss is its world boss and opens the next world.
 Shipped: **Dark Forest** (1–50; auto-attack at 15, Arcade at 20, Eclipse at
 50), **Frozen Ruins** (51–100; companions and relics awaken here) and
 **Molten Core** (101 onward, with no upper end until World 4 exists; tempering
-awakens here and stays through every Eclipse). From level 101 enemy health also
-compounds by 6% a level, so the climb needs Eclipses: a simulated active player
-beats the level-150 boss after 3 to 5 of them. Planned: Astral Temple, Void Dimension (world modifiers), then more worlds as data.
+awakens here and stays through every Eclipse). From level 51 enemy health also
+compounds by 5% a level, so the climb needs Eclipses. A simulated player who
+taps without a break and buys well reaches level 101 after about 2.5 to 3 hours
+and 4 Eclipses, and beats the level-150 boss after about 10 hours; real players
+are slower. Planned: Astral Temple, Void Dimension (world modifiers), then more
+worlds as data.
+
+**The Dig** (from level 10, its own tab) is what to do while the climb is slow
+or stuck. The fight goes on above it. Each layer hides one stairway, and every
+dug tile shows its distance to it, so finding it is a small puzzle; whether to go
+down at once or spend picks on the rest of the layer is the choice. It pays
+mostly scraps, about 150 an hour against 250 from fighting: a help at a wall,
+never a replacement for the fight. It never pays shards and sells nothing.
 
 Auto-attack stays a Dark Forest level-15 unlock. Re-gating something players
 already have would be a take-back; later worlds bring their own new

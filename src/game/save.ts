@@ -4,7 +4,9 @@ import { withFreshEnemy } from './reducer';
 import type { Rng } from './rng';
 import {
   CARD_COLLECTION_CAP,
+  PICK_CAP,
   WORLD_THREE_FIRST_LEVEL,
+  WORLD_TWO_FIRST_LEVEL,
   DEFAULT_CURRENCIES,
   DEFAULT_SETTINGS,
   PROCESSED_TRANSACTIONS_KEPT,
@@ -14,10 +16,12 @@ import {
   freshDaily,
   freshUi,
   localDateKey,
+  type DigFind,
   type CombatMode,
   type GameState,
   type ShopSlice,
 } from './state';
+import { DIG_TILES } from './dig';
 import { PET_ABSORB_CAP, uncelebratedWorld } from './stats';
 
 /** The key predates the versioned format; a `version` field inside tells the formats apart. */
@@ -71,6 +75,7 @@ const str = (v: unknown, fallback: string): string => (typeof v === 'string' ? v
 const strArr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const uniq = <T,>(xs: T[]) => Array.from(new Set(xs));
 
+const DIG_FINDS = new Set(['stone', 'scraps', 'essence', 'picks', 'chest', 'stairs']);
 const VALID_SLOTS = new Set(SLOTS.map((s) => s.id));
 const VALID_SKILLS = new Map(SKILLS.map((s) => [s.id, s.maxLevel]));
 const VALID_UPGRADES = new Map(UPGRADES.map((u) => [u.id, u.maxLevel]));
@@ -274,15 +279,22 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
   }
 
   const unlockedWorlds = uniq(['dark_forest', ...strArr(raw.unlockedWorlds).filter((w) => WORLDS.some((x) => x.id === w))]);
-  // A run from before the Molten Core existed can be deep inside it. Start it at the first level: the
-  // enemies there are far tougher now. The best level stays, and so does what an Eclipse pays.
-  if (peakRunLevel >= WORLD_THREE_FIRST_LEVEL && !unlockedWorlds.includes('molten_core')) {
-    unlockedWorlds.push('molten_core');
-    if (level > WORLD_THREE_FIRST_LEVEL) {
-      level = WORLD_THREE_FIRST_LEVEL;
-      mode = 'NORMAL';
-    }
+  // A run from before the Molten Core existed can already be past its first level.
+  if (peakRunLevel >= WORLD_THREE_FIRST_LEVEL && !unlockedWorlds.includes('molten_core')) unlockedWorlds.push('molten_core');
+  // A save without the Dig is from before enemies grew tougher from the second world on. A run past there
+  // could no longer win, so it goes back to where that starts. The best level stays, and so does what an Eclipse pays.
+  if (!isObj(raw.dig) && level > WORLD_TWO_FIRST_LEVEL) {
+    level = WORLD_TWO_FIRST_LEVEL;
+    mode = 'NORMAL';
   }
+
+  const digRaw = isObj(raw.dig) ? raw.dig : {};
+  const tiles = (Array.isArray(digRaw.tiles) ? digRaw.tiles : []).map((t) => {
+    const find = isObj(t) ? str(t.find, 'stone') : 'stone';
+    return { find: (DIG_FINDS.has(find) ? find : 'stone') as DigFind, dug: isObj(t) && t.dug === true };
+  });
+  // A damaged layer is rolled again; without its one stairway it could never be left.
+  const wholeLayer = tiles.length === DIG_TILES && tiles.filter((t) => t.find === 'stairs').length === 1;
 
   const state: GameState = {
     ...base,
@@ -303,6 +315,12 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
     activeRelicId,
     skills: cleanLevels(raw.skills, VALID_SKILLS),
     arcade: { tokens: Math.min(99, int(arcadeRaw.tokens, TOKEN_CAP)), regenAnchor: Math.min(num(arcadeRaw.regenAnchor, now), now), records },
+    dig: {
+      depth: int(digRaw.depth, 1, 1),
+      picks: Math.min(99, int(digRaw.picks, PICK_CAP)),
+      regenAnchor: Math.min(num(digRaw.regenAnchor, now), now),
+      tiles: wholeLayer ? tiles : [],
+    },
     quests: {
       counters: cleanPositive(questsRaw.counters),
       daily,

@@ -1,5 +1,6 @@
 import type { GameSettings, Item } from '../types/game';
 import type { TapSignal } from './tapGuard';
+import type { DigFind } from './state';
 
 /** Every sound effect: a WAV of the same name in public/audio/sfx/. */
 export const SOUND_IDS = [
@@ -63,6 +64,8 @@ export type Action =
   | { type: 'SET_ACTIVE_RELIC'; id: string | null }
   | { type: 'BUY_SKILL'; id: string }
   | { type: 'PERFORM_ECLIPSE' }
+  | { type: 'DIG_TILE'; index: number }
+  | { type: 'DIG_DESCEND' }
   | { type: 'ARCADE_START'; gameId: string }
   | { type: 'ARCADE_FINISH'; runId: number; won: boolean; performance: number; score: number }
   | { type: 'ARCADE_QUIT'; runId: number }
@@ -90,6 +93,7 @@ export interface ActionResult {
   /** Amount granted or bought (essence paid, upgrade levels bought, scraps gained, ...). */
   value?: number;
   item?: Item;
+  find?: DigFind;
   runId?: number;
   newRecord?: boolean;
 }

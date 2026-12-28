@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { AFFIXES, ENEMIES, RARITIES, WORLDS } from '../../data/definitions';
 import type { Item, ItemRarity } from '../../types/game';
+import { eclipsePayout } from '../reducer';
 import { deserialize, serialize } from '../save';
+import type { GameState } from '../state';
 import { enemyHpFor, worldForLevel } from '../stats';
 import { harness, newGame, overpowered, T0 } from './helpers';
 
@@ -15,12 +17,19 @@ const at = (level: number) =>
     d.tutorialsSeen = { 'world:frozen_ruins': true };
   }));
 
+/** The save as the game wrote it before the Dig existed. */
+const beforeDig = (s: GameState) => {
+  const { dig: _dig, ...rest } = JSON.parse(serialize(s, T0));
+  return JSON.stringify(rest);
+};
+
 describe('the Molten Core', () => {
-  it('runs from level 101 on, and leaves the first two worlds as they were', () => {
+  it('runs from level 101 on; enemies toughen from level 51, and the first world is as it was', () => {
     expect([1, 50, 51, 100, 101, 151].map((l) => worldForLevel(l).id)).toEqual([
       'dark_forest', 'dark_forest', 'frozen_ruins', 'frozen_ruins', 'molten_core', 'molten_core',
     ]);
-    expect(enemyHpFor(100, 'hollow_sentinel', false)).toBe(Math.round(10 * 100 ** 1.6));
+    expect(enemyHpFor(50, 'thorn_fiend', false)).toBe(Math.round(10 * 50 ** 1.6));
+    expect(enemyHpFor(51, 'hollow_sentinel', false)).toBe(Math.round(10 * 51 ** 1.6 * 1.05));
     expect(enemyHpFor(1_000_000, 'forge_tyrant', true)).toBeLessThan(Infinity);
   });
 
@@ -45,21 +54,22 @@ describe('the Molten Core', () => {
     expect(deserialize(serialize(h.state, T0), T0, () => 0.5)!.state.ui.worldUnlockModal).toBeNull();
   });
 
-  it('takes a run from before this world to its first level, keeps its best level, and celebrates once', () => {
+  it('takes a run from before enemies toughened back to level 51, once, keeps its best level, and celebrates', () => {
     const old = at(160);
     old.state = { ...old.state, combat: { ...old.state.combat, mode: 'FARM_MODE' } };
-    const { state } = deserialize(serialize(old.state, T0), T0, () => 0.5)!;
-    expect(state.combat).toMatchObject({ level: 101, mode: 'NORMAL', enemy: { level: 101 } });
+    const { state } = deserialize(beforeDig(old.state), T0, () => 0.5)!;
+    expect(state.combat).toMatchObject({ level: 51, mode: 'NORMAL', enemy: { level: 51 } });
+    expect(eclipsePayout(state)).toBe(eclipsePayout(old.state));
     expect(state).toMatchObject({ peakRunLevel: 160, lifetimePeakLevel: 160, ui: { worldUnlockModal: 'molten_core' } });
     // With the Ruins still to celebrate too, one follows the other.
-    const both = harness(deserialize(serialize({ ...old.state, tutorialsSeen: {} }, T0), T0, () => 0.5)!.state);
+    const both = harness(deserialize(beforeDig({ ...old.state, tutorialsSeen: {} }), T0, () => 0.5)!.state);
     const shown = [0, 1, 2].map(() => {
       const world = both.state.ui.worldUnlockModal;
       both.dispatch({ type: 'CLOSE_WORLD_MODAL' });
       return world;
     });
     expect(shown).toEqual(['frozen_ruins', 'molten_core', null]);
-    // The next climb past 101 loads where it was.
+    // The next climb past there loads where it was.
     const later = { ...state, combat: { ...state.combat, level: 135, mode: 'NORMAL' as const } };
     expect(deserialize(serialize(later, T0), T0, () => 0.5)!.state.combat.level).toBe(135);
   });

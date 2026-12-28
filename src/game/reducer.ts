@@ -19,6 +19,7 @@ import {
 import type { CurrencyType, QuestDefinition, UpgradeDefinition } from '../types/game';
 import { OK, fail, type Action, type ActionResult, type FxEvent, type SoundId, type ToastTone } from './actions';
 import { applyTokenRegen, isBetterScore, isMinigameUnlocked, minigameDef, minigamePayout } from './arcade';
+import { CACHE_PICKS, DIG_TILES, VEIN_SECONDS, applyPickRegen, heapScraps, rollLayer } from './dig';
 import { rollCard, rollItem, temperItem } from './loot';
 import { computeOfflineReward } from './offline';
 import { bumpCounter, canClaimAllClear, canClaimQuest, canPetAbsorb, replaceImpossibleDailies } from './quests';
@@ -27,6 +28,8 @@ import {
   AUTO_ATTACK_UNLOCK_LEVEL,
   BOSS_FIGHT_SECONDS,
   CARD_COLLECTION_CAP,
+  DIG_UNLOCK_LEVEL,
+  PICK_CAP,
   GEAR_STORAGE_CAP,
   ECLIPSE_UNLOCK_LEVEL,
   PROCESSED_TRANSACTIONS_KEPT,
@@ -433,6 +436,7 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
     case 'TICK': {
       const dt = Math.min(1, Math.max(0, a.dtMs / 1000));
       applyTokenRegen(d.arcade, c.now);
+      applyPickRegen(d.dig, c.now);
       if (d.ui.combo.count > 0 && c.now - d.ui.combo.lastAt > COMBO_WINDOW_MS) d.ui.combo = { count: 0, lastAt: 0 };
 
       if (d.combat.mode === 'BOSS_FIGHT' && !isBossHeld(d)) {
@@ -658,6 +662,37 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       c.fx.push({ type: 'eclipse', crystals: payout }, { type: 'save' });
       return { ok: true, value: payout };
     }
+
+    case 'DIG_TILE': {
+      if (d.lifetimePeakLevel < DIG_UNLOCK_LEVEL) return fail('locked');
+      if (!Number.isInteger(a.index) || a.index < 0 || a.index >= DIG_TILES) return fail('unknown');
+      const dig = d.dig;
+      applyPickRegen(dig, c.now);
+      if (dig.picks < 1) return fail('no_picks');
+      if (dig.tiles.length === 0) dig.tiles = rollLayer(c.rng);
+      const tile = dig.tiles[a.index];
+      if (tile.dug) return fail('dug');
+      // Dropping below a full meter starts the refill clock now, never in the past.
+      if (dig.picks === PICK_CAP) dig.regenAnchor = c.now;
+      dig.picks -= 1;
+      tile.dug = true;
+      bumpCounter(d, 'tiles_dug', 1);
+      let value = 0;
+      if (tile.find === 'scraps') addCurrency(d, 'void_scraps', (value = heapScraps(dig.depth)));
+      if (tile.find === 'essence') addCurrency(d, 'essence', (value = Math.max(1, Math.round(c.stats.rewardRate * VEIN_SECONDS))));
+      if (tile.find === 'picks') dig.picks += value = CACHE_PICKS;
+      if (tile.find === 'chest') dropItem(d, c, 'boss', d.combat.level);
+      sound(c, tile.find === 'stone' ? 'tap_hit' : tile.find === 'stairs' ? 'goal' : 'loot');
+      haptic(d, c, 'light');
+      return { ok: true, find: tile.find, value };
+    }
+
+    case 'DIG_DESCEND':
+      if (!d.dig.tiles.some((t) => t.find === 'stairs' && t.dug)) return fail('no_stairs');
+      d.dig.depth += 1;
+      d.dig.tiles = [];
+      sound(c, 'whoosh');
+      return { ok: true, value: d.dig.depth };
 
     case 'ARCADE_START': {
       const def = minigameDef(a.gameId);

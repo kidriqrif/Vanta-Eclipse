@@ -15,6 +15,9 @@ import {
   AUTO_ATTACK_UNLOCK_LEVEL,
   BOSS_FIGHT_SECONDS,
   CARD_COLLECTION_CAP,
+  DIG_UNLOCK_LEVEL,
+  PICK_CAP,
+  PICK_REGEN_MS,
   GEAR_STORAGE_CAP,
   ECLIPSE_UNLOCK_LEVEL,
   TOKEN_CAP,
@@ -35,10 +38,10 @@ import { PET_ABSORB_CAP, isAutoAttackUnlocked } from './stats';
  */
 
 /** The game's tabs. NavigationTabs re-exports this as TabType. */
-export type GuideTab = 'UPGRADES' | 'GEAR' | 'JOURNAL' | 'CARDS' | 'PETS' | 'RELICS' | 'ECLIPSE' | 'ARCADE' | 'SHOP';
+export type GuideTab = 'UPGRADES' | 'GEAR' | 'JOURNAL' | 'CARDS' | 'PETS' | 'RELICS' | 'ECLIPSE' | 'ARCADE' | 'DIG' | 'SHOP';
 
 /** The tabs that live in the MORE sheet, so copy can say where they are. */
-export const MORE_TABS: readonly GuideTab[] = ['CARDS', 'PETS', 'RELICS', 'ECLIPSE', 'SHOP'];
+export const MORE_TABS: readonly GuideTab[] = ['DIG', 'CARDS', 'PETS', 'RELICS', 'ECLIPSE', 'SHOP'];
 
 /** The label each tab shows in the nav bar. */
 export const TAB_LABEL: Record<GuideTab, string> = {
@@ -50,6 +53,7 @@ export const TAB_LABEL: Record<GuideTab, string> = {
   RELICS: 'RELICS',
   ECLIPSE: 'ECLIPSE',
   ARCADE: 'ARCADE',
+  DIG: 'DIG',
   SHOP: 'BAZAAR',
 };
 
@@ -182,6 +186,17 @@ export const GUIDE: GuideStep[] = [
     known: (s) => count(s, 'salvage') > 0 && count(s, 'forge') > 0,
   },
   {
+    id: 'dig',
+    title: 'SOMETHING BELOW',
+    lines: [
+      'Stuck, or waiting for essence? Open DIG, under MORE. The fight goes on while you dig.',
+      `Find the stairs in each layer, and scraps, essence and gear on the way. Picks refill 1 every ${formatNumber(PICK_REGEN_MS / 1000)} seconds, up to ${formatNumber(PICK_CAP)}.`,
+    ],
+    tab: 'DIG',
+    due: (s) => s.lifetimePeakLevel > DIG_UNLOCK_LEVEL,
+    known: (s) => count(s, 'tiles_dug') > 0,
+  },
+  {
     id: 'arcade',
     title: 'THE ARCADE IS OPEN',
     lines: [
@@ -289,6 +304,8 @@ export function isTabNew(s: GameState, tab: GuideTab): boolean {
   switch (tab) {
     case 'ARCADE':
       return s.lifetimePeakLevel >= ARCADE_UNLOCK_LEVEL;
+    case 'DIG':
+      return s.lifetimePeakLevel >= DIG_UNLOCK_LEVEL;
     case 'CARDS':
       return s.cards.length > 0;
     case 'PETS':
@@ -359,6 +376,14 @@ export const TAB_HELP: Record<GuideTab, TabHelp> = {
       `Companions awaken in the Frozen Ruins (level ${formatNumber(WORLD_TWO_FIRST_LEVEL)}). The active one gains ${formatNumber(PET_XP_PER_KILL)} XP per kill and evolves at level ${formatNumber(evolveAt)}.`,
       'Only the active companion gives its bonus. Switching is free.',
       `Bosses in the Frozen Ruins and beyond have a ${pct(FROSTLING_DROP_CHANCE)} chance to bring a second companion.`,
+    ],
+  },
+  DIG: {
+    title: 'HOW THE DIG WORKS',
+    lines: [
+      'Tap a tile to dig it. The number is how many steps away the stairs are, counted along rows and columns.',
+      'Go down as soon as you find them, or spend more picks on the layer first. Deeper heaps hold more scraps.',
+      'Each layer also hides essence, spare picks and one chest of gear. Your depth is kept through an Eclipse.',
     ],
   },
   RELICS: {

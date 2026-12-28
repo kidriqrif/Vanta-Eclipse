@@ -1,6 +1,6 @@
 import { ENEMIES, PETS, RELICS, SKILLS, UPGRADES, WORLDS } from '../data/definitions';
 import type { OwnedPet, WorldDefinition } from '../types/game';
-import { AUTO_ATTACK_UNLOCK_LEVEL, WORLD_THREE_FIRST_LEVEL, type GameState } from './state';
+import { AUTO_ATTACK_UNLOCK_LEVEL, WORLD_THREE_FIRST_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from './state';
 
 const CRIT_CHANCE_CAP = 0.5;
 const BASE_AUTO_INTERVAL = 1.0;
@@ -12,14 +12,14 @@ export function worldForLevel(level: number): WorldDefinition {
   return WORLDS.filter((w) => level >= w.firstLevel).pop() ?? WORLDS[0];
 }
 
-/** From the third world on, health also compounds per level: upgrades outrun the plain curve by then. */
-const DEEP_HP_GROWTH = 1.06;
+/** From the second world on, health also compounds per level: upgrades outrun the plain curve by then. */
+const DEEP_HP_GROWTH = 1.05;
 /** Keeps health a finite number at levels nobody reaches. */
 const DEEP_LEVELS_MAX = 5000;
 
 /** Health of an ordinary enemy. It has to outgrow tap damage, or a run never needs an Eclipse. */
 const baseHp = (level: number) =>
-  10 * Math.pow(level, 1.6) * Math.pow(DEEP_HP_GROWTH, Math.min(DEEP_LEVELS_MAX, Math.max(0, level - WORLD_THREE_FIRST_LEVEL + 1)));
+  10 * Math.pow(level, 1.6) * Math.pow(DEEP_HP_GROWTH, Math.min(DEEP_LEVELS_MAX, Math.max(0, level - WORLD_TWO_FIRST_LEVEL + 1)));
 
 export function enemyHpFor(level: number, defId: string, isBoss: boolean): number {
   const def = ENEMIES[defId];

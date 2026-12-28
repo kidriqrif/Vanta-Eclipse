@@ -32,6 +32,32 @@ async function monkeyUntilResult(page: Page, seed: number) {
   throw new Error('minigame never produced a result');
 }
 
+test('the Dig plays while the fight goes on, and fits a small screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const errors = watchErrors(page);
+  await freshGame(page);
+  await patchState(page, `${SKIP_GUIDE} s.peakRunLevel = s.lifetimePeakLevel = 20;`);
+  await openTab(page, /^dig/i);
+  const tiles = page.getByRole('button', { name: /^row \d, column \d: dig$/i });
+  await expect(tiles).toHaveCount(30);
+  for (const at of [0, 29]) await expect(tiles.nth(at)).toBeInViewport({ ratio: 1 });
+
+  const kills = (await getState(page)).quests.counters.kills ?? 0;
+  await tiles.first().click();
+  await expect(page.getByRole('img', { name: /^row 1, column 1: /i })).toBeVisible();
+  const stairs = (await getState(page)).dig.tiles.findIndex((t) => t.find === 'stairs');
+  if (stairs > 0) await page.getByRole('button', { name: `Row ${Math.floor(stairs / 6) + 1}, column ${(stairs % 6) + 1}: dig` }).click();
+  await page.getByRole('button', { name: /go down/i }).click();
+  await expect(tiles).toHaveCount(30);
+  expect((await getState(page)).dig.depth).toBe(2);
+  await expect.poll(async () => (await getState(page)).quests.counters.kills ?? 0, { timeout: 20_000 }).toBeGreaterThan(kills);
+
+  await patchState(page, 's.dig.picks = 0; s.dig.regenAnchor = Date.now();');
+  await expect(page.getByText(/out of picks/i)).toBeVisible();
+  await expect(tiles.first()).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
 test.describe('arcade', () => {
   for (const [i, def] of MINIGAMES.entries()) {
     test(`${def.displayName}: plays to an outcome and pays exactly once`, async ({ page }) => {

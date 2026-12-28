@@ -10,6 +10,9 @@ export const AUTO_ATTACK_UNLOCK_LEVEL = 15;
 export const ECLIPSE_UNLOCK_LEVEL = 50;
 export const ARCADE_UNLOCK_LEVEL = 20;
 export const MIN_OFFLINE_SECONDS = 60;
+export const DIG_UNLOCK_LEVEL = 10;
+export const PICK_CAP = 20;
+export const PICK_REGEN_MS = 45_000;
 export const CARD_COLLECTION_CAP = 200;
 /** Checked when gear drops; items the player forges or takes off may pass it until the next drop. */
 export const GEAR_STORAGE_CAP = 200;
@@ -49,6 +52,18 @@ export interface ArcadeSlice {
   regenAnchor: number;
   /** Best score per minigame id, only from wins. */
   records: Record<string, number>;
+}
+
+export type DigFind = 'stone' | 'scraps' | 'essence' | 'picks' | 'chest' | 'stairs';
+
+/** The Dig: one layer of tiles at a time. Kept through an Eclipse. */
+export interface DigSlice {
+  depth: number;
+  picks: number;
+  /** Wall-clock ms when the current refill started. */
+  regenAnchor: number;
+  /** Row by row. Empty until the layer's first tile is dug, which is when it is rolled. */
+  tiles: { find: DigFind; dug: boolean }[];
 }
 
 interface DailySlice {
@@ -137,6 +152,7 @@ export interface GameState {
   activeRelicId: string | null;
   skills: Record<string, number>;
   arcade: ArcadeSlice;
+  dig: DigSlice;
   quests: QuestSlice;
   shop: ShopSlice;
   settings: GameSettings;
@@ -219,6 +235,7 @@ export function createInitialState(now: number): GameState {
     activeRelicId: null,
     skills: {},
     arcade: { tokens: TOKEN_CAP, regenAnchor: now, records: {} },
+    dig: { depth: 1, picks: PICK_CAP, regenAnchor: now, tiles: [] },
     quests: { counters: {}, daily: freshDaily(localDateKey(now)), claimed: [] },
     shop: {
       entitlements: [],
