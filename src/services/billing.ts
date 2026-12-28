@@ -21,7 +21,7 @@ export type PurchaseOutcome =
   | { status: 'failed'; message: string }
   | { status: 'unavailable' };
 
-const PENDING_MESSAGE = 'Payment is pending. Your item arrives automatically once Google confirms it.';
+export const PENDING_MESSAGE = 'Payment is pending. Your item arrives automatically once Google confirms it.';
 
 /** Play's state for a payment that went through; anything else is still pending. */
 const isPaid = (tx: Transaction) => tx.purchaseState === undefined || String(tx.purchaseState) === '1';

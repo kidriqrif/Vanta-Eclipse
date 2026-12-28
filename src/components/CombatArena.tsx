@@ -7,14 +7,13 @@ import { BOSS_FIGHT_SECONDS, WORLD_BOSS_EVERY } from '../game/state';
 import { petDisplayName, petLevel, petSprite } from '../game/stats';
 import { useDispatch, useFx, useGameState, useNow, useStats } from '../hooks/useGame';
 import { formatDuration, formatNumber, formatPercent } from '../utils/numberFormat';
+import { useArenaMotion } from './arena/useArenaMotion';
 import { clamp } from './minigames/types';
 import { Button, TwoTapButton } from './ui';
 
 /** Damage numbers on screen at once; the oldest goes first. */
 const MAX_NUMBERS = 24;
 const MAX_RIPPLES = 12;
-/** Long enough for the longest hit keyframes in index.css (crit, 0.22s). */
-const HIT_FLASH_MS = 240;
 const HP_GHOST_DELAY_MS = 150;
 const URGENT_SECONDS = 10;
 const COMBO_MIN = 3;
@@ -34,24 +33,8 @@ interface Ripple {
   y: number;
 }
 
-type HitKind = 'hit' | 'crit';
-
 /** Keeps controls from registering as taps on the arena underneath. */
 const stopTap = (e: React.PointerEvent) => e.stopPropagation();
-
-function spriteClass(isBoss: boolean, hit: HitKind | null): string {
-  if (isBoss) return hit ? 'anim-boss-hit' : 'anim-boss-idle';
-  if (hit === 'crit') return 'anim-enemy-crit';
-  return hit ? 'anim-enemy-hit' : 'anim-enemy-idle';
-}
-
-/** Replays the element's current CSS animation from the start. */
-function restartAnimation(el: HTMLElement | null) {
-  if (!el) return;
-  el.style.animation = 'none';
-  void el.offsetWidth;
-  el.style.removeProperty('animation');
-}
 
 /** True from now until `until` (wall-clock ms); flips back on its own with a cleaned-up timeout. */
 function useActiveUntil(until: number): boolean {
@@ -168,6 +151,7 @@ export const CombatArena: React.FC = () => {
   const bossTimeLeft = useGameState((s) => s.combat.bossTimeLeft);
   const combo = useGameState((s) => s.ui.combo.count);
   const lockedUntil = useGameState((s) => s.ui.tapGuard.lockedUntil);
+  const shake = useGameState((s) => s.settings.screenShake);
   const showNumbers = useGameState((s) => s.settings.damageNumbers);
   const { trailColor } = useGameState(selectActiveCosmetic);
   const petId = useGameState((s) => s.activePetId);
@@ -176,16 +160,13 @@ export const CombatArena: React.FC = () => {
   const locked = useActiveUntil(lockedUntil);
 
   const arenaRef = useRef<HTMLDivElement>(null);
-  const shakeRef = useRef<HTMLDivElement>(null);
-  const spriteBoxRef = useRef<HTMLDivElement>(null);
-  const spriteImgRef = useRef<HTMLImageElement>(null);
   const nextId = useRef(1);
-  /** The hit class currently on the sprite, so a repeat hit can restart it. */
-  const hitClassRef = useRef<string | null>(null);
+  const def = ENEMIES[enemy.defId];
+  const viewScale = def?.viewScale ?? 1;
+  const { refs, ...motion } = useArenaMotion({ level, boss: enemy.isBoss, viewScale, trailColor, shake });
 
   const [numbers, setNumbers] = useState<DamageNumber[]>([]);
   const [ripples, setRipples] = useState<Ripple[]>([]);
-  const [hit, setHit] = useState<{ kind: HitKind | null; n: number }>({ kind: null, n: 0 });
   const [brokenTexture, setBrokenTexture] = useState<string | null>(null);
 
   const hpPct = enemy.maxHp > 0 ? clamp((enemy.hp / enemy.maxHp) * 100, 0, 100) : 0;
@@ -197,22 +178,12 @@ export const CombatArena: React.FC = () => {
     return () => clearTimeout(t);
   }, [hpPct]);
 
-  // Back to idle once the hit animation has played.
-  useEffect(() => {
-    if (!hit.kind) return;
-    const t = setTimeout(() => {
-      hitClassRef.current = null;
-      setHit((h) => ({ kind: null, n: h.n }));
-    }, HIT_FLASH_MS);
-    return () => clearTimeout(t);
-  }, [hit]);
-
-  /** A random point around the enemy sprite, in arena coordinates, for auto-attack numbers. */
+  /** A random point around the enemy sprite, in arena coordinates, for auto-attack hits. */
   const spotNearEnemy = (): { x: number; y: number } => {
     const arena = arenaRef.current;
     if (!arena) return { x: 0, y: 0 };
     const a = arena.getBoundingClientRect();
-    const box = spriteBoxRef.current?.getBoundingClientRect();
+    const box = refs.box.current?.getBoundingClientRect();
     const cx = box ? box.left - a.left + box.width / 2 : a.width / 2;
     const cy = box ? box.top - a.top + box.height / 2 : a.height / 2;
     const spread = box ? box.width * 0.45 : 40;
@@ -220,27 +191,15 @@ export const CombatArena: React.FC = () => {
   };
 
   useFx((fx) => {
-    if (fx.type === 'shake') {
-      // Restart the class so back-to-back crits each shake. The layer's className prop is
-      // static, so React never rewrites it underneath this.
-      const el = shakeRef.current;
-      if (!el) return;
-      el.classList.remove('anim-shake');
-      void el.offsetWidth;
-      el.classList.add('anim-shake');
-      return;
-    }
+    if (fx.type === 'kill') motion.kill(fx.isBoss);
+    if (fx.type === 'spawn') motion.spawn(fx.isBoss);
+    if (fx.type === 'drop') motion.drop(fx.rarity);
     if (fx.type !== 'hit') return;
 
-    const kind: HitKind = fx.crit ? 'crit' : 'hit';
-    const cls = spriteClass(enemy.isBoss, kind);
-    if (hitClassRef.current === cls) restartAnimation(spriteImgRef.current);
-    hitClassRef.current = cls;
-    setHit((h) => ({ kind, n: h.n + 1 }));
-
+    const pos = fx.auto || fx.x === undefined || fx.y === undefined ? spotNearEnemy() : { x: fx.x, y: fx.y };
+    motion.hit(pos, fx.crit, fx.auto);
     if (!showNumbers) return;
     const width = arenaRef.current?.clientWidth ?? 0;
-    const pos = fx.auto || fx.x === undefined || fx.y === undefined ? spotNearEnemy() : { x: fx.x, y: fx.y };
     const x = width > 64 ? Math.min(width - 32, Math.max(32, pos.x)) : pos.x;
     const entry: DamageNumber = { id: nextId.current++, amount: fx.amount, crit: fx.crit, auto: fx.auto, x, y: pos.y };
     setNumbers((prev) => [...prev.slice(Math.max(0, prev.length - (MAX_NUMBERS - 1))), entry]);
@@ -260,14 +219,8 @@ export const CombatArena: React.FC = () => {
     setRipples((prev) => [...prev.slice(Math.max(0, prev.length - (MAX_RIPPLES - 1))), ripple]);
   };
 
-  const onShakeEnd = (e: React.AnimationEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget) e.currentTarget.classList.remove('anim-shake');
-  };
-
-  const def = ENEMIES[enemy.defId];
   const texture = def?.texture ?? '';
   const enemyName = def?.displayName ?? enemy.defId;
-  const viewScale = def?.viewScale ?? 1;
   const isBossFight = mode === 'BOSS_FIGHT';
   const isBoss = enemy.isBoss;
   const BossIcon = level % WORLD_BOSS_EVERY === 0 ? Crown : Skull;
@@ -291,8 +244,10 @@ export const CombatArena: React.FC = () => {
       className="relative w-full flex-1 min-h-0 overflow-hidden bg-void select-none touch-none cursor-crosshair"
     >
       {/* Everything shakes together; the outer box stays still so tap coordinates never jitter. */}
-      <div ref={shakeRef} onAnimationEnd={onShakeEnd} className="absolute inset-0 isolate">
-        <div className="absolute inset-0 bg-grid-pattern pointer-events-none" />
+      <div ref={refs.layer} className="absolute inset-0 isolate">
+        {/* Wider than the arena by more than a grid cell, so no edge shows as it slides. */}
+        <div ref={refs.grid} className="absolute -inset-6 bg-grid-pattern pointer-events-none" />
+        <canvas ref={refs.back} className="absolute inset-0 w-full h-full pixelated pointer-events-none" aria-hidden />
 
         <div className="absolute inset-0 px-2 pt-2 pb-2 flex flex-col gap-1.5">
           <StageTrack level={level} bossFight={isBossFight} />
@@ -302,13 +257,13 @@ export const CombatArena: React.FC = () => {
             <div className="flex items-center gap-1 min-w-0">
               {petId && (
                 <span className="h-6 flex items-center gap-1 bg-panel border border-line shadow-hard pl-0.5 pr-1.5 min-w-0">
-                  {petImg && <img src={petImg} alt="" draggable={false} className="w-5 h-5 object-contain pixelated" />}
+                  {petImg && <img src={petImg} alt="" draggable={false} className="w-5 h-5 object-contain pixelated anim-bob" />}
                   <span className="text-[10px] font-tech font-bold text-neon truncate max-w-[72px]">{petName}</span>
                 </span>
               )}
               {relic && (
                 <span className="h-6 flex items-center gap-1 bg-panel border border-line shadow-hard px-1.5 min-w-0">
-                  <Gem size={10} className="text-gold shrink-0" aria-hidden />
+                  <Gem size={10} className="text-gold shrink-0 anim-bob" aria-hidden />
                   <span className="text-[10px] font-tech font-bold text-gold truncate max-w-[72px]">{relic.displayName}</span>
                 </span>
               )}
@@ -333,26 +288,29 @@ export const CombatArena: React.FC = () => {
               (min-h-0, with the width following the height) rather than pushing its corners into
               the chips above. */}
           <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 pointer-events-none">
-            <div ref={spriteBoxRef} className="relative h-28 min-h-0 max-h-full aspect-square shrink flex items-center justify-center">
-              <span className={`absolute left-0 top-0 w-4 h-4 border-l-2 border-t-2 ${frameTone}`} aria-hidden />
-              <span className={`absolute right-0 top-0 w-4 h-4 border-r-2 border-t-2 ${frameTone}`} aria-hidden />
-              <span className={`absolute left-0 bottom-0 w-4 h-4 border-l-2 border-b-2 ${frameTone}`} aria-hidden />
-              <span className={`absolute right-0 bottom-0 w-4 h-4 border-r-2 border-b-2 ${frameTone}`} aria-hidden />
+            <div ref={refs.box} className="relative h-28 min-h-0 max-h-full aspect-square shrink flex items-center justify-center">
+              <div ref={refs.sight} className="absolute inset-0" aria-hidden>
+                <span className={`absolute left-0 top-0 w-4 h-4 border-l-2 border-t-2 ${frameTone}`} aria-hidden />
+                <span className={`absolute right-0 top-0 w-4 h-4 border-r-2 border-t-2 ${frameTone}`} aria-hidden />
+                <span className={`absolute left-0 bottom-0 w-4 h-4 border-l-2 border-b-2 ${frameTone}`} aria-hidden />
+                <span className={`absolute right-0 bottom-0 w-4 h-4 border-r-2 border-b-2 ${frameTone}`} aria-hidden />
+              </div>
               <div className="relative w-full h-full flex items-center justify-center" style={{ transform: `scale(${viewScale})` }}>
-                {texture && brokenTexture !== texture ? (
-                  <img
-                    ref={spriteImgRef}
-                    src={texture}
-                    alt={enemyName}
-                    draggable={false}
-                    onError={() => setBrokenTexture(texture)}
-                    className={`w-5/7 h-5/7 object-contain pixelated ${spriteClass(isBoss, hit.kind)}`}
-                  />
-                ) : (
-                  <span role="img" aria-label={enemyName}>
-                    <Ghost size={48} className={isBoss ? 'text-crimson' : 'text-neon'} aria-hidden />
-                  </span>
-                )}
+                <div ref={refs.sprite} className="sprite w-5/7 h-5/7 flex items-center justify-center">
+                  {texture && brokenTexture !== texture ? (
+                    <img
+                      src={texture}
+                      alt={enemyName}
+                      draggable={false}
+                      onError={() => setBrokenTexture(texture)}
+                      className="w-full h-full object-contain pixelated"
+                    />
+                  ) : (
+                    <span role="img" aria-label={enemyName}>
+                      <Ghost size={48} className={isBoss ? 'text-crimson' : 'text-neon'} aria-hidden />
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <span
@@ -366,7 +324,7 @@ export const CombatArena: React.FC = () => {
           </div>
 
           {/* HP */}
-          <div className="shrink-0 flex flex-col gap-0.5 pointer-events-none">
+          <div ref={refs.hud} className="shrink-0 flex flex-col gap-0.5 pointer-events-none">
             <div className="flex items-end justify-between px-0.5">
               <span className={`text-[10px] font-tech font-bold tracking-widest uppercase ${isBoss ? 'text-crimson' : 'text-neon'}`}>
                 {isBoss ? 'Boss HP' : 'HP'}
@@ -449,6 +407,8 @@ export const CombatArena: React.FC = () => {
             )}
           </div>
         </div>
+
+        <canvas ref={refs.front} className="absolute inset-0 z-10 w-full h-full pixelated pointer-events-none" aria-hidden />
 
         {/* Tap trail and damage numbers; each removes itself when its animation ends. */}
         <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">

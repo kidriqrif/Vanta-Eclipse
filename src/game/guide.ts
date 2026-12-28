@@ -15,6 +15,7 @@ import {
   AUTO_ATTACK_UNLOCK_LEVEL,
   BOSS_FIGHT_SECONDS,
   CARD_COLLECTION_CAP,
+  GEAR_STORAGE_CAP,
   ECLIPSE_UNLOCK_LEVEL,
   TOKEN_CAP,
   TOKEN_REGEN_MS,
@@ -172,7 +173,7 @@ export const GUIDE: GuideStep[] = [
     id: 'salvage',
     title: 'SALVAGE AND FORGE',
     lines: [
-      'Gear you will not wear can be salvaged in ARMOR for Void Scraps. Equipped gear is safe.',
+      `Salvage spare gear in ARMOR for Void Scraps; equipped gear is safe. Past ${formatNumber(GEAR_STORAGE_CAP)} stored items, a drop salvages the weakest.`,
       'Spend scraps at the forge for a new item in the slot you choose.',
     ],
     tab: 'GEAR',

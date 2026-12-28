@@ -89,9 +89,9 @@ meet its needs.
    takes one tap; its power reads at a glance (rarity word, colour, pips, a
    few plain stat lines); equipping makes the next hit visibly bigger.
 9. **Gear routine.** Compare, equip, salvage, forge every few minutes.
-   Comparing is effortless, salvage can never destroy equipped gear, the
-   forge is a slot machine worth pulling, and ignoring gear only slows a
-   player down.
+   Comparing is effortless, salvage can never destroy equipped gear, full
+   storage salvages only its weakest item, the forge is a slot machine worth
+   pulling, and ignoring gear only slows a player down.
 10. **First relic.** A relic is a unique named effect, not a stat stick. One
     is attuned at a time, so the choice matters; swapping is free.
 11. **Companion.** A pet levels from kills, evolves at milestones, and its
@@ -133,9 +133,12 @@ The committed tier is **Enhanced**. Every UI change is reviewed against it.
 - A Vibration setting exists and every haptic respects it.
 
 **Enhanced (required for every feature).**
-- **Motion:** non-essential animation is short and never blocks input. The
-  OS reduced-motion setting turns off the enemy idle, hit and shake
-  animations (`src/index.css`); Settings has Screen shake and Damage numbers
+- **Motion:** ambient motion is slow and small, impacts are short, and neither
+  ever blocks or delays input. Texts and buttons do not drift. White flashes
+  stay on the enemy, never the whole screen. The OS reduced-motion setting
+  stills the camera, enemy, scenery and particles
+  (`src/components/arena/useArenaMotion.ts`) and the bobbing companions and
+  relics; tap marks and damage numbers still play; Settings has Screen shake and Damage numbers
   toggles. An in-game Reduce Motion setting does not exist yet.
 - **Colour vision:** the non-colour signal alone must carry the state under
   red-green and blue-yellow deficiencies.
