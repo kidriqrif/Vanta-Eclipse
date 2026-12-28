@@ -111,7 +111,7 @@ function buildTabs(n: NavState): Record<TabType, TabSpec> {
     },
     DIG: {
       icon: Pickaxe,
-      badge: withNew(n.newDig, n.digOpen && n.picksFull ? { text: 'FULL', spoken: 'picks full', tone: 'neon' } : null),
+      badge: withNew(n.newDig, n.digOpen && n.picksFull ? { text: 'FULL', spoken: 'picks full', tone: 'info' } : null),
       locked: n.digOpen ? null : { short: `LV ${formatNumber(DIG_UNLOCK_LEVEL)}`, long: `unlocks at level ${formatNumber(DIG_UNLOCK_LEVEL)}` },
     },
     CARDS: { icon: Layers, badge: withNew(n.newCards, countBadge(n.cards, 'card', 'info')), locked: null },

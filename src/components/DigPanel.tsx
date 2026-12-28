@@ -28,13 +28,15 @@ function describe(res: ActionResult): string {
     case 'picks':
       return `+${formatNumber(res.value ?? 0)} picks.`;
     case 'chest':
-      return 'A chest! The gear is in ARMOR.';
+      return 'A chest of gear!';
     case 'stairs':
       return 'The stairs! Tap them to go down.';
     default:
       return res.ok ? 'Only stone.' : 'Nothing to dig there.';
   }
 }
+
+const where = (i: number) => `Row ${Math.floor(i / DIG_COLS) + 1}, column ${(i % DIG_COLS) + 1}`;
 
 /** Counts down on its own, so the board does not render every second. */
 const NextPick: React.FC<{ anchor: number }> = ({ anchor }) => {
@@ -47,10 +49,11 @@ export const DigPanel: React.FC = () => {
   const dispatch = useDispatch();
   const dig = useGameState(selectDig);
   const open = useGameState(selectOpen);
-  const [message, setMessage] = useState('Dig. Numbers count the steps to the stairs.');
+  const [last, setLast] = useState<{ text: string; index?: number } | null>(null);
 
   const found = dig.tiles.some((t) => t.find === 'stairs' && t.dug);
   const empty = dig.picks < 1;
+  const outOfPicks = empty && !found;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -61,7 +64,14 @@ export const DigPanel: React.FC = () => {
         subtitle={
           open ? (
             <span className="block whitespace-normal text-ink" aria-live="polite">
-              {empty && !found ? 'Out of picks. They refill on their own.' : message}
+              {last?.text ?? (outOfPicks ? '' : 'Dig. Numbers count the steps to the stairs.')}
+              {last?.index !== undefined && dig.tiles[last.index]?.dug && (
+                <span className="sr-only">
+                  {' '}
+                  {where(last.index)}, {formatNumber(stepsToStairs(dig.tiles, last.index))} from the stairs.
+                </span>
+              )}
+              {outOfPicks && ' Out of picks.'}
             </span>
           ) : (
             `Locked until level ${formatNumber(DIG_UNLOCK_LEVEL)}.`
@@ -90,49 +100,37 @@ export const DigPanel: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div key={dig.depth} className="animate-fade-in grid grid-cols-6 gap-1" role="group" aria-label={`Layer ${formatNumber(dig.depth)}`}>
+          <div className="grid grid-cols-6 gap-1" role="group" aria-label={`Layer ${formatNumber(dig.depth)}`}>
             {Array.from({ length: DIG_TILES }, (_, i) => {
               const tile = dig.tiles[i];
-              const where = `Row ${Math.floor(i / DIG_COLS) + 1}, column ${(i % DIG_COLS) + 1}`;
-              if (!tile?.dug) {
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    disabled={empty}
-                    aria-label={`${where}: dig`}
-                    onClick={() => setMessage(describe(dispatch({ type: 'DIG_TILE', index: i })))}
-                    className="h-8 bg-active border border-line border-b-2 transition-colors hover:border-gold/60 active:bg-abyss disabled:opacity-50"
-                  />
-                );
-              }
-              const { name, icon: Icon, tone } = FINDS[tile.find];
-              if (tile.find === 'stairs') {
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-label={`${where}: the stairs, go down`}
-                    onClick={() => {
-                      if (dispatch({ type: 'DIG_DESCEND' }).ok) setMessage('A fresh layer.');
-                    }}
-                    className={`h-8 border flex items-center justify-center active:translate-y-px ${tone}`}
-                  >
-                    <ChevronsDown size={18} aria-hidden />
-                  </button>
-                );
-              }
-              const steps = stepsToStairs(dig.tiles, i);
+              const dug = !!tile?.dug;
+              const { name, icon: Icon, tone } = FINDS[dug ? tile.find : 'stone'];
+              const steps = dug ? stepsToStairs(dig.tiles, i) : 0;
+              const stairs = dug && steps === 0;
+              const label = !dug ? 'dig' : stairs ? 'the stairs, go down' : `${name}, ${steps} from the stairs`;
+              // One button for every state, never `disabled`, so keyboard focus stays on the tile that was dug.
               return (
-                <div
+                <button
                   key={i}
-                  role="img"
-                  aria-label={`${where}: ${name}${steps > 0 ? `, ${steps} from the stairs` : ''}`}
-                  className={`h-8 bg-abyss border flex items-center justify-center gap-1 text-xs font-mono-code font-bold ${tone}`}
+                  type="button"
+                  aria-disabled={dug ? !stairs : empty}
+                  aria-label={`${where(i)}: ${label}`}
+                  onClick={() => {
+                    if (stairs) {
+                      if (dispatch({ type: 'DIG_DESCEND' }).ok) setLast({ text: 'A fresh layer.' });
+                    } else if (!dug && !empty) {
+                      setLast({ text: describe(dispatch({ type: 'DIG_TILE', index: i })), index: i });
+                    }
+                  }}
+                  className={`h-8 border flex items-center justify-center gap-1 text-xs font-mono-code font-bold ${
+                    dug
+                      ? `${tone} ${stairs ? 'active:translate-y-px' : 'bg-abyss cursor-default'}`
+                      : `bg-active border-line border-b-2 ${empty ? 'opacity-50 cursor-default' : 'hover:border-gold/60 active:bg-abyss'}`
+                  }`}
                 >
-                  {Icon && <Icon size={12} aria-hidden />}
+                  {Icon && <Icon size={stairs ? 18 : 12} aria-hidden />}
                   {steps > 0 && <span className="text-ink">{formatNumber(steps)}</span>}
-                </div>
+                </button>
               );
             })}
           </div>

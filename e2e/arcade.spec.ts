@@ -43,8 +43,10 @@ test('the Dig plays while the fight goes on, and fits a small screen', async ({ 
   for (const at of [0, 29]) await expect(tiles.nth(at)).toBeInViewport({ ratio: 1 });
 
   const kills = (await getState(page)).quests.counters.kills ?? 0;
-  await tiles.first().click();
-  await expect(page.getByRole('img', { name: /^row 1, column 1: /i })).toBeVisible();
+  const first = page.getByRole('button', { name: /^row 1, column 1: /i });
+  await first.press('Enter');
+  await expect(first).not.toHaveAccessibleName(/: dig$/);
+  await expect(first).toBeFocused();
   const stairs = (await getState(page)).dig.tiles.findIndex((t) => t.find === 'stairs');
   if (stairs > 0) await page.getByRole('button', { name: `Row ${Math.floor(stairs / 6) + 1}, column ${(stairs % 6) + 1}: dig` }).click();
   await page.getByRole('button', { name: /go down/i }).click();

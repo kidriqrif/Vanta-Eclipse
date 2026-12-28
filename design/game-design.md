@@ -64,8 +64,10 @@ worlds as data.
 or stuck. The fight goes on above it. Each layer hides one stairway, and every
 dug tile shows its distance to it, so finding it is a small puzzle; whether to go
 down at once or spend picks on the rest of the layer is the choice. It pays
-mostly scraps, about 150 an hour against 250 from fighting: a help at a wall,
-never a replacement for the fight. It never pays shards and sells nothing.
+mostly scraps: about 30 to 50 an hour at first, and from depth 40 about 150
+going straight down or 230 clearing every layer, against about 250 from
+fighting. It is a help at a wall, not a replacement for the fight. It never
+pays shards and sells nothing.
 
 Auto-attack stays a Dark Forest level-15 unlock. Re-gating something players
 already have would be a take-back; later worlds bring their own new
