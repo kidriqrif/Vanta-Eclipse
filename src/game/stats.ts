@@ -2,9 +2,7 @@ import { ENEMIES, PETS, RELICS, SKILLS, UPGRADES, WORLDS } from '../data/definit
 import type { OwnedPet, WorldDefinition } from '../types/game';
 import { AUTO_ATTACK_UNLOCK_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from './state';
 
-const CRIT_CHANCE_MIN = 0.05;
 const CRIT_CHANCE_CAP = 0.5;
-const CRIT_DAMAGE_MIN = 1.5;
 const BASE_AUTO_INTERVAL = 1.0;
 export const PET_XP_PER_LEVEL = 60;
 export const PET_ABSORB_CAP = 0.5;
@@ -148,17 +146,15 @@ function compute(state: GameState): Stats {
 
   const critChance = Math.min(
     CRIT_CHANCE_CAP,
-    Math.max(CRIT_CHANCE_MIN, 0.05 + upgradeStat(state, 'crit_chance', 'ADDITIVE') + affixSum(state, 'crit_chance')),
+    0.05 + upgradeStat(state, 'crit_chance', 'ADDITIVE') + affixSum(state, 'crit_chance'),
   );
 
-  const critDamage = Math.max(
-    CRIT_DAMAGE_MIN,
+  const critDamage =
     2.0 +
-      upgradeStat(state, 'crit_damage', 'ADDITIVE') +
-      affixSum(state, 'crit_damage') +
-      relicEffect(state, 'crit_dmg') +
-      skillStat(state, 'crit_damage'),
-  );
+    upgradeStat(state, 'crit_damage', 'ADDITIVE') +
+    affixSum(state, 'crit_damage') +
+    relicEffect(state, 'crit_dmg') +
+    skillStat(state, 'crit_damage');
 
   const relicEssence = relicEffect(state, 'essence_mult');
   const essenceMultiplier =
@@ -175,7 +171,7 @@ function compute(state: GameState): Stats {
   const autoAttackUnlocked = isAutoAttackUnlocked(state);
   const relicSpeed = relicEffect(state, 'attack_speed');
   const speedMult = (relicSpeed > 0 ? relicSpeed : 1) * (1 + skillStat(state, 'attack_speed'));
-  const autoAttackInterval = BASE_AUTO_INTERVAL / Math.max(0.1, speedMult);
+  const autoAttackInterval = BASE_AUTO_INTERVAL / speedMult;
 
   // Expected damage per auto-attack includes crits, so the rate reflects what the player really earns.
   const expectedHit = tapDamage * (1 + critChance * (critDamage - 1));

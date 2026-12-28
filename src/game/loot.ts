@@ -4,8 +4,6 @@ import { pick, shuffled, weightedIndex, type Rng } from './rng';
 
 type LootSource = keyof typeof LOOT_TABLES;
 
-const EQUIPPABLE_SLOTS = SLOTS.filter((s) => !s.sealed).map((s) => s.id);
-
 /**
  * One item. Rarity decides how many distinct affixes it carries (rarity + 1). Percent affixes
  * scale with rarity; flat ones also scale with the item level so they stay relevant.
@@ -15,7 +13,7 @@ export function rollItem(
   opts: { id: number; level: number; source: LootSource; slot?: string; seen?: boolean },
 ): Item {
   const rarity = weightedIndex(rng, LOOT_TABLES[opts.source]) as ItemRarity;
-  const slot = opts.slot ?? pick(rng, EQUIPPABLE_SLOTS);
+  const slot = opts.slot ?? pick(rng, SLOTS).id;
   const mult = RARITY_AFFIX_MULT[rarity];
   const affixes: Record<string, number> = {};
   for (const affix of shuffled(rng, AFFIXES).slice(0, rarity + 1)) {

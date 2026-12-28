@@ -432,7 +432,7 @@ changes.
 |---|---|
 | auto-attack at level 15; Eternal Reflex from level one | `src/game/state.ts`, `src/game/stats.ts` |
 | Dark Forest 1–50, Frozen Ruins from 51; boss every 10th level, 30 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
-| 5 upgrade lines, 6 gear slots (the 7th, Relic, is sealed), 5 rarities | `src/data/definitions.ts` (`UPGRADES`, `SLOTS`, `RARITIES`) |
+| 5 upgrade lines, 6 gear slots, 5 rarities | `src/data/definitions.ts` (`UPGRADES`, `SLOTS`, `RARITIES`) |
 | 5 relics, one active; Twin Fang ×2 auto-attack speed; Eclipse Heart ×3 offline | `src/data/definitions.ts` (`RELICS`) |
 | 2 companions (Ember → Blaze, Frostling → Frostwyrm), evolve at level 10 | `src/data/definitions.ts` (`PETS`) |
 | Eclipse from run level 50; keeps crystals, gear, relics, companions | `src/game/reducer.ts` (`PERFORM_ECLIPSE`) |

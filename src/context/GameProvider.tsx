@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
-import type { FxEvent } from '../game/actions';
 import { BACKUP_KEY, SAVE_KEY, deserialize, keepDeviceShop, loadGame, localStorageAdapter, serialize, writeSave } from '../game/save';
 import { createInitialState, type GameState } from '../game/state';
 import { withFreshEnemy } from '../game/reducer';
@@ -16,7 +15,6 @@ import { syncPurchases } from '../hooks/useMonetization';
 
 const TICK_MS = 100;
 const AUTOSAVE_MS = 5000;
-const MIN_AWAY_FOR_OFFLINE_MS = 60_000;
 const PURCHASE_SYNC_MIN_GAP_MS = 60_000;
 /**
  * The id of the page that owns the save. On the web two tabs share one localStorage; the newest
@@ -29,45 +27,24 @@ function startAds(store: GameStore) {
   if (!selectHasRemovedAds(store.getState())) void ads.init();
 }
 
-function newTabId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
 interface Session {
   store: GameStore;
   tabId: string;
   /** The owner id this page expects in storage: its own, or whatever was there if its claim could not be written. */
   owner: string | null;
-  /** A toast from the provider itself, shown like the reducer's. */
-  warn: (text: string) => void;
 }
 
 function createSession(): Session {
   const now = Date.now();
   const loaded = loadGame(localStorageAdapter, now, Math.random);
-  const base = createGameStore(loaded.state, { now: Date.now, rng: Math.random });
-  const fxListeners = new Set<(fx: FxEvent) => void>();
-  const store: GameStore = {
-    ...base,
-    onFx: (l) => {
-      fxListeners.add(l);
-      const off = base.onFx(l);
-      return () => {
-        fxListeners.delete(l);
-        off();
-      };
-    },
-  };
+  const store = createGameStore(loaded.state, { now: Date.now, rng: Math.random });
   // Offline earnings are granted at load, before the player can act.
   store.dispatch({ type: 'APPLY_OFFLINE', secondsAway: (now - loaded.state.savedAt) / 1000 });
-  const tabId = newTabId();
+  const tabId = `${now}-${Math.random()}`; // only has to differ from this browser's other tabs
   return {
     store,
     tabId,
     owner: localStorageAdapter.set(OWNER_KEY, tabId) ? tabId : localStorageAdapter.get(OWNER_KEY),
-    warn: (text) => fxListeners.forEach((l) => l({ type: 'toast', text, tone: 'warn' })),
   };
 }
 
@@ -110,7 +87,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       else if (!saveFailed.current && pausedAt.current === null && !store.getState().ui.activeRun) {
         // Told once per failure, and only when the player can see it: a minigame covers the toasts.
         saveFailed.current = true;
-        session.warn('Could not save. Free up storage; the game keeps trying.');
+        store.emit({ type: 'toast', text: 'Could not save. Free up storage; the game keeps trying.', tone: 'warn' });
       }
     };
     /** Swaps in an imported or new game, keeps this device's purchases, then asks Play for anything owned. */
@@ -146,10 +123,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Side effects requested by the reducer.
   useEffect(() => {
-    return store.onFx((fx: FxEvent) => {
-      const s = store.getState().settings;
+    return store.onFx((fx) => {
       if (fx.type === 'sound') audio.play(fx.id);
-      else if (fx.type === 'haptic' && s.hapticsEnabled) impact(fx.strength);
+      else if (fx.type === 'haptic') impact(fx.strength);
       else if (fx.type === 'save') controls.saveNow();
     });
   }, [store, controls]);
@@ -208,9 +184,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const since = pausedAt.current;
       pausedAt.current = null;
       audio.resume();
-      if (since !== null && Date.now() - since >= MIN_AWAY_FOR_OFFLINE_MS) {
-        store.dispatch({ type: 'APPLY_OFFLINE', secondsAway: (Date.now() - since) / 1000 });
-      }
+      if (since !== null) store.dispatch({ type: 'APPLY_OFFLINE', secondsAway: (Date.now() - since) / 1000 });
       // Retry anything that failed at launch (offline, Play unreachable), and pick up a purchase
       // whose payment cleared while the app sat in the background (Google's queryPurchases-on-resume).
       startAds(store);

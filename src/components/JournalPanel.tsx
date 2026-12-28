@@ -30,9 +30,8 @@ export function preferCodexSection(section: Section): void {
   lastSection = section;
 }
 
-const byOrder = (a: QuestDefinition, b: QuestDefinition) => a.sortOrder - b.sortOrder;
-const CHAIN = QUESTS.filter((q) => q.kind === 'CHAIN').sort(byOrder);
-const FEATS = QUESTS.filter((q) => q.kind === 'ACHIEVEMENT').sort(byOrder);
+const CHAIN = QUESTS.filter((q) => q.kind === 'CHAIN');
+const FEATS = QUESTS.filter((q) => q.kind === 'ACHIEVEMENT');
 const QUEST_NAMES = new Map(QUESTS.map((q) => [q.id, q.displayName]));
 
 /** formatNumber without trailing zeros: 3000 → "3K", 1500 → "1.5K", 50 → "50". */
@@ -52,18 +51,6 @@ function rewardText(kind: RewardKind, n: number): string {
   const r = REWARD[kind];
   return `+${amount(n)} ${n === 1 ? r.one : r.many}`;
 }
-
-/** Adding a reward to DAILY_ALL_CLEAR_REWARDS without naming it here is a compile error. */
-const ALL_CLEAR_KIND: Record<keyof typeof DAILY_ALL_CLEAR_REWARDS, RewardKind> = {
-  crystals: 'CRYSTALS',
-  shards: 'SHARDS',
-  tokens: 'TOKENS',
-  essence: 'ESSENCE',
-};
-const ALL_CLEAR_LINES = (Object.keys(ALL_CLEAR_KIND) as (keyof typeof DAILY_ALL_CLEAR_REWARDS)[]).map((k) => ({
-  kind: ALL_CLEAR_KIND[k],
-  n: DAILY_ALL_CLEAR_REWARDS[k],
-}));
 
 /** A tag for quests whose definition has no category. */
 const METRIC_TAG: Record<string, string> = {
@@ -272,9 +259,9 @@ const AllClearBanner: React.FC<{ total: number; claimed: number }> = ({ total, c
         </div>
       </div>
       <ul className="flex flex-wrap gap-x-2.5 gap-y-0.5" aria-label="Bonus rewards">
-        {ALL_CLEAR_LINES.map((l) => (
-          <li key={l.kind} className={`text-[10px] font-mono-code font-bold ${REWARD[l.kind].tone}`}>
-            {rewardText(l.kind, l.n)}
+        {DAILY_ALL_CLEAR_REWARDS.map((r) => (
+          <li key={r.rewardKind} className={`text-[10px] font-mono-code font-bold ${REWARD[r.rewardKind].tone}`}>
+            {rewardText(r.rewardKind, r.rewardAmount)}
           </li>
         ))}
       </ul>

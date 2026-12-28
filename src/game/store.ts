@@ -10,6 +10,8 @@ export interface GameStore {
   subscribe(listener: () => void): () => void;
   /** Listen to reducer side effects (sounds, damage numbers, toasts, save requests). */
   onFx(listener: (fx: FxEvent) => void): () => void;
+  /** Sends one side effect that no action asked for. */
+  emit(fx: FxEvent): void;
   /** Replaces the whole state (import, or a load that happened after creation). */
   replace(state: GameState): void;
 }
@@ -20,6 +22,7 @@ export function createGameStore(initial: GameState, deps: { now: () => number; r
   const fxListeners = new Set<(fx: FxEvent) => void>();
 
   const notify = () => listeners.forEach((l) => l());
+  const emit = (fx: FxEvent) => fxListeners.forEach((l) => l(fx));
 
   return {
     getState: () => state,
@@ -30,7 +33,7 @@ export function createGameStore(initial: GameState, deps: { now: () => number; r
         state = out.state;
         notify();
       }
-      for (const fx of out.fx) fxListeners.forEach((l) => l(fx));
+      out.fx.forEach(emit);
       return out.result;
     },
     subscribe(listener) {
@@ -41,6 +44,7 @@ export function createGameStore(initial: GameState, deps: { now: () => number; r
       fxListeners.add(listener);
       return () => fxListeners.delete(listener);
     },
+    emit,
     replace(next) {
       state = next;
       notify();

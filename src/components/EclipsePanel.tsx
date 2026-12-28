@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, Lock, Moon, RotateCcw, ShieldCheck } from 'lucide-react';
 import { SKILLS } from '../data/definitions';
 import type { SkillNodeDefinition } from '../types/game';
 import { eclipsePayout, skillBlocker, skillCost } from '../game/reducer';
 import { AUTO_ATTACK_UNLOCK_LEVEL, ECLIPSE_UNLOCK_LEVEL, type GameState } from '../game/state';
 import { useDispatch, useGameState } from '../hooks/useGame';
+import { useNotice } from '../hooks/useNotice';
 import { formatNumber, formatPercentTight } from '../utils/numberFormat';
 import { Button, PanelHeader, TabBody, TwoTapButton } from './ui';
 
@@ -22,46 +23,32 @@ const FILTERS: Filter[] = ['ALL', ...BRANCHES.map((b) => b.id)];
 /** The branch filter survives tab switches for the session. */
 let lastFilter: Filter = 'ALL';
 
-const NOTICE_MS = 3500;
-
-/** How each skill stat reads. Crit damage is shown as a percent, like the upgrades tab. */
-const STAT_COPY: Record<string, { noun: string; unit: 'percent' | 'hours' }> = {
-  essence: { noun: 'essence', unit: 'percent' },
-  crystal_gain: { noun: 'Eclipse crystals', unit: 'percent' },
-  tap_pct: { noun: 'tap damage', unit: 'percent' },
-  offline_efficiency: { noun: 'offline efficiency', unit: 'percent' },
-  boss: { noun: 'boss damage', unit: 'percent' },
-  crit_damage: { noun: 'crit damage', unit: 'percent' },
-  attack_speed: { noun: 'auto-attack speed', unit: 'percent' },
-  offline_cap_hours: { noun: 'max offline time', unit: 'hours' },
+/** What each skill stat is called after its value. */
+const STAT_NOUN: Record<string, string> = {
+  essence: 'essence',
+  crystal_gain: 'Eclipse crystals',
+  tap_pct: 'tap damage',
+  offline_efficiency: 'offline efficiency',
+  boss: 'boss damage',
+  crit_damage: 'crit damage',
+  attack_speed: 'auto-attack speed',
+  offline_cap_hours: 'max offline time',
 };
 
-/** Skills that switch a behaviour on rather than adding to a stat. */
-const FLAG_COPY: Record<string, string> = {
-  auto_attack_start: 'Auto-attack from the start of every run',
-};
-
+/** Every skill adds a percentage, except the offline cap, which adds hours. */
 function statValue(def: SkillNodeDefinition, level: number): string {
   const v = def.valuePerLevel * level;
-  const unit = STAT_COPY[def.effectStat]?.unit ?? (def.displayAsPercent ? 'percent' : 'number');
-  if (unit === 'percent') return formatPercentTight(v);
-  if (unit === 'hours') return `+${formatNumber(v)} ${v === 1 ? 'hour' : 'hours'}`;
-  return `+${formatNumber(v)}`;
+  if (def.effectStat === 'offline_cap_hours') return `+${formatNumber(v)} ${v === 1 ? 'hour' : 'hours'}`;
+  return formatPercentTight(v);
 }
 
 /** "+20% → +30% essence", "Off → Auto-attack from the start of every run", or the maxed value. */
 function effectLine(def: SkillNodeDefinition, level: number): string {
-  const maxed = level >= def.maxLevel;
-  if (def.effectKind === 1) {
-    const on = FLAG_COPY[def.effectStat] ?? def.description;
-    return level > 0 ? on : `Off → ${on}`;
-  }
-  const noun = STAT_COPY[def.effectStat]?.noun ?? def.displayName.toLowerCase();
-  if (maxed) return `${statValue(def, level)} ${noun}`;
-  return `${statValue(def, level)} → ${statValue(def, level + 1)} ${noun}`;
+  if (def.effectStat === 'auto_attack_start') return `${level > 0 ? '' : 'Off → '}Auto-attack from the start of every run`;
+  const noun = STAT_NOUN[def.effectStat] ?? def.displayName.toLowerCase();
+  const next = level < def.maxLevel ? ` → ${statValue(def, level + 1)}` : '';
+  return `${statValue(def, level)}${next} ${noun}`;
 }
-
-const SKILLS_IN_ORDER = [...SKILLS].sort((a, b) => a.sortOrder - b.sortOrder);
 
 const selectCrystals = (s: GameState) => s.currencies.void_crystals;
 const selectPeakRun = (s: GameState) => s.peakRunLevel;
@@ -80,7 +67,7 @@ const SkillNode: React.FC<{ def: SkillNodeDefinition }> = ({ def }) => {
   const crystals = useGameState(selectCrystals);
 
   const prereq = def.prereqId ? SKILLS.find((s) => s.id === def.prereqId) : undefined;
-  const prereqText = prereq ? `Requires ${prereq.displayName} Lv ${formatNumber(def.prereqLevel || 1)}` : 'Requires another power first';
+  const prereqText = prereq ? `Requires ${prereq.displayName} Lv 1` : 'Requires another power first';
   const locked = blocker === 'prereq';
   const shortBy = Math.max(0, cost - crystals);
   const maxed = blocker === 'max_level';
@@ -157,13 +144,7 @@ export const EclipsePanel: React.FC = () => {
   const hasReflex = useGameState(selectHasReflex);
 
   const [filter, setFilter] = useState<Filter>(lastFilter);
-  // An object, so the same message again restarts its timer.
-  const [notice, setNotice] = useState<{ text: string } | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(t);
-  }, [notice]);
+  const [notice, setNotice] = useNotice<{ text: string }>(3500);
 
   const choose = (f: Filter) => {
     lastFilter = f;
@@ -330,7 +311,7 @@ export const EclipsePanel: React.FC = () => {
               <span className="text-[11px] font-tech font-bold text-neon uppercase tracking-wider">{b.id}</span>
               <span className="text-[10px] font-tech text-dim truncate">{b.blurb}</span>
             </div>
-            {SKILLS_IN_ORDER.filter((s) => s.branch === b.id).map((def) => (
+            {SKILLS.filter((s) => s.branch === b.id).map((def) => (
               <SkillNode key={def.id} def={def} />
             ))}
           </div>

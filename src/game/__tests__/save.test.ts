@@ -90,7 +90,7 @@ describe('save migration and loading', () => {
     expect(s.upgrades).toEqual({ void_claws: 20, dark_focus: 30 }); // unknown dropped, max level clamped
     expect(s.equipped.weapon.affixes.tap_flat).toBe(40);
     expect(s.equipped.ring.rarity).toBe(4); // clamped to Mythic
-    expect(s.inventory).toHaveLength(2); // the sealed-slot item is dropped
+    expect(s.inventory).toHaveLength(2); // the item for a slot that does not exist is dropped
     const ids = [...Object.values(s.equipped), ...s.inventory].map((i) => i.id).concat(s.cards.map((c) => c.id));
     expect(new Set(ids).size).toBe(ids.length); // duplicate ids from v1 are reassigned
     expect(s.nextId).toBeGreaterThan(Math.max(...ids));

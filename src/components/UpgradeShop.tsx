@@ -20,8 +20,6 @@ const WANTS: { want: Want; label: string }[] = [
 /** The buy size survives tab switches for the session. */
 let lastWant: Want = 1;
 
-const SORTED_UPGRADES = [...UPGRADES].sort((a, b) => a.sortOrder - b.sortOrder);
-
 /** How each upgrade stat reads in a sentence, and its accent. Unknown stats fall back to the display name. */
 const STAT_COPY: Record<string, { noun: string; icon: LucideIcon; tone: string }> = {
   'tap_damage:ADDITIVE': { noun: 'tap damage', icon: Zap, tone: 'text-neon border-neon/50 bg-neon/10' },
@@ -165,7 +163,7 @@ export const UpgradeShop: React.FC = () => {
           </div>
         </div>
 
-        {SORTED_UPGRADES.map((def) => (
+        {UPGRADES.map((def) => (
           <UpgradeRow key={def.id} def={def} want={want} />
         ))}
       </TabBody>

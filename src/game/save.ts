@@ -3,8 +3,10 @@ import type { Card, CurrencyType, Item, ItemRarity, OwnedPet, OwnedRelic } from 
 import { withFreshEnemy } from './reducer';
 import type { Rng } from './rng';
 import {
+  CARD_COLLECTION_CAP,
   DEFAULT_CURRENCIES,
   DEFAULT_SETTINGS,
+  PROCESSED_TRANSACTIONS_KEPT,
   SAVE_VERSION,
   TOKEN_CAP,
   createInitialState,
@@ -15,6 +17,7 @@ import {
   type GameState,
   type ShopSlice,
 } from './state';
+import { PET_ABSORB_CAP } from './stats';
 
 /** The key predates the versioned format; a `version` field inside tells the formats apart. */
 export const SAVE_KEY = 'vanta_eclipse_save_v1';
@@ -67,7 +70,7 @@ const str = (v: unknown, fallback: string): string => (typeof v === 'string' ? v
 const strArr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const uniq = <T,>(xs: T[]) => Array.from(new Set(xs));
 
-const VALID_SLOTS = new Set(SLOTS.filter((s) => !s.sealed).map((s) => s.id));
+const VALID_SLOTS = new Set(SLOTS.map((s) => s.id));
 const VALID_SKILLS = new Map(SKILLS.map((s) => [s.id, s.maxLevel]));
 const VALID_UPGRADES = new Map(UPGRADES.map((u) => [u.id, u.maxLevel]));
 const VALID_PETS = new Set(PETS.map((p) => p.id));
@@ -199,13 +202,13 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
   const cards = (Array.isArray(raw.cards) ? raw.cards : [])
     .map((v) => cleanCard(v, nextId, now))
     .filter((x): x is Card => !!x)
-    .slice(0, 200);
+    .slice(0, CARD_COLLECTION_CAP);
 
   const pets: Record<string, OwnedPet> = {};
   if (isObj(raw.pets)) {
     for (const [id, v] of Object.entries(raw.pets)) {
       if (!VALID_PETS.has(id) || !isObj(v)) continue;
-      pets[id] = { xp: num(v.xp, 0), seen: v.seen !== false, absorbed: Math.min(0.5, num(v.absorbed, 0)) };
+      pets[id] = { xp: num(v.xp, 0), seen: v.seen !== false, absorbed: Math.min(PET_ABSORB_CAP, num(v.absorbed, 0)) };
     }
   }
   const relics: OwnedRelic[] = [];
@@ -300,7 +303,7 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
       ownedCosmetics,
       activeCosmeticId: ownedCosmetics.includes(activeCosmeticId) ? activeCosmeticId : 'trail_void',
       adWatches,
-      processedTransactions: uniq(strArr(shopRaw.processedTransactions)).slice(-200),
+      processedTransactions: uniq(strArr(shopRaw.processedTransactions)).slice(-PROCESSED_TRANSACTIONS_KEPT),
     },
     settings,
     tutorialsSeen,

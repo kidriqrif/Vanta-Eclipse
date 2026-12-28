@@ -33,7 +33,7 @@ async function monkeyUntilResult(page: Page, seed: number) {
 }
 
 test.describe('arcade', () => {
-  for (const [i, def] of [...MINIGAMES].sort((a, b) => a.sortOrder - b.sortOrder).entries()) {
+  for (const [i, def] of MINIGAMES.entries()) {
     test(`${def.displayName}: plays to an outcome and pays exactly once`, async ({ page }) => {
       const errors = watchErrors(page);
       await freshGame(page);

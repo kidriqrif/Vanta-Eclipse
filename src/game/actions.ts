@@ -1,22 +1,25 @@
 import type { GameSettings, Item } from '../types/game';
 import type { TapSignal } from './tapGuard';
 
-export type SoundId =
-  | 'tap_hit'
-  | 'crit_hit'
-  | 'enemy_death'
-  | 'boss_defeat'
-  | 'boss_warn'
-  | 'loot'
-  | 'fanfare'
-  | 'levelup'
-  | 'click'
-  | 'confirm'
-  | 'claim'
-  | 'goal'
-  | 'eclipse'
-  | 'fail'
-  | 'whoosh';
+/** Every sound effect: a WAV of the same name in public/audio/sfx/. */
+export const SOUND_IDS = [
+  'tap_hit',
+  'crit_hit',
+  'enemy_death',
+  'boss_defeat',
+  'boss_warn',
+  'loot',
+  'fanfare',
+  'levelup',
+  'click',
+  'confirm',
+  'claim',
+  'goal',
+  'eclipse',
+  'fail',
+  'whoosh',
+] as const;
+export type SoundId = (typeof SOUND_IDS)[number];
 
 export type ToastTone = 'info' | 'loot' | 'rare' | 'warn';
 
@@ -63,7 +66,6 @@ export type Action =
   | { type: 'AD_REWARD'; placementId: string }
   /** A purchase Google Play confirmed. `transactionId` makes the grant idempotent. */
   | { type: 'PURCHASE_GRANTED'; productId: string; transactionId?: string }
-  | { type: 'RESTORE_ENTITLEMENTS'; productIds: string[] }
   | { type: 'BUY_COSMETIC'; id: string }
   | { type: 'SET_COSMETIC'; id: string }
   | { type: 'UPDATE_SETTINGS'; partial: Partial<GameSettings> }

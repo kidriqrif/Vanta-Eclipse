@@ -50,93 +50,79 @@ export const WORLDS: WorldDefinition[] = [
 
 export const ENEMIES: Record<string, EnemyDefinition> = {
   gloom_wisp: {
-    id: 'gloom_wisp',
     displayName: 'Gloom Wisp',
     texture: '/art/enemies/gloom_wisp.png',
     hpMultiplier: 0.85,
   },
   thorn_fiend: {
-    id: 'thorn_fiend',
     displayName: 'Thorn Fiend',
     texture: '/art/enemies/thorn_fiend.png',
     hpMultiplier: 1.0,
   },
   shade_stalker: {
-    id: 'shade_stalker',
     displayName: 'Shade Stalker',
     texture: '/art/enemies/shade_stalker.png',
     hpMultiplier: 1.15,
   },
   frost_shade: {
-    id: 'frost_shade',
     displayName: 'Frost Shade',
     texture: '/art/enemies/frost_shade.png',
     hpMultiplier: 0.85,
   },
   rime_fiend: {
-    id: 'rime_fiend',
     displayName: 'Rime Fiend',
     texture: '/art/enemies/rime_fiend.png',
     hpMultiplier: 1.25,
   },
   hollow_sentinel: {
-    id: 'hollow_sentinel',
     displayName: 'Derelict Sentinel',
     texture: '/art/enemies/hollow_sentinel.png',
     hpMultiplier: 1.0,
   },
   // Bosses
   elder_gloom_wisp: {
-    id: 'elder_gloom_wisp',
     displayName: 'Elder Gloom Wisp',
     texture: '/art/enemies/gloom_wisp.png',
     hpMultiplier: 0.85,
     viewScale: 1.3,
   },
   elder_thorn_fiend: {
-    id: 'elder_thorn_fiend',
     displayName: 'Elder Thorn Fiend',
     texture: '/art/enemies/thorn_fiend.png',
     hpMultiplier: 1.0,
     viewScale: 1.3,
   },
   elder_shade_stalker: {
-    id: 'elder_shade_stalker',
     displayName: 'Elder Shade Stalker',
     texture: '/art/enemies/shade_stalker.png',
     hpMultiplier: 1.15,
     viewScale: 1.3,
   },
   hollow_sovereign: {
-    id: 'hollow_sovereign',
     displayName: 'Hollow Sovereign',
     texture: '/art/enemies/hollow_sovereign.png',
     hpMultiplier: 1.4,
     viewScale: 1.4,
   },
   elder_frost_shade: {
-    id: 'elder_frost_shade',
     displayName: 'Elder Comet Drifter',
     texture: '/art/enemies/frost_shade.png',
     hpMultiplier: 0.85,
     viewScale: 1.3,
   },
   elder_rime_fiend: {
-    id: 'elder_rime_fiend',
     displayName: 'Elder Rime Cluster',
     texture: '/art/enemies/rime_fiend.png',
     hpMultiplier: 1.25,
     viewScale: 1.3,
   },
   elder_hollow_sentinel: {
-    id: 'elder_hollow_sentinel',
     displayName: 'Elder Derelict Sentinel',
     texture: '/art/enemies/hollow_sentinel.png',
     hpMultiplier: 1.0,
     viewScale: 1.3,
   },
   silent_colossus: {
-    id: 'silent_colossus',
     displayName: 'Silent Colossus',
     texture: '/art/enemies/silent_colossus.png',
     hpMultiplier: 1.5,
@@ -148,7 +134,6 @@ export const UPGRADES: UpgradeDefinition[] = [
   {
     id: 'void_claws',
     displayName: 'Tap Damage',
-    description: 'Tap damage +1 per level.',
     stat: 'tap_damage',
     modifierType: 'ADDITIVE',
     valuePerLevel: 1.0,
@@ -156,12 +141,10 @@ export const UPGRADES: UpgradeDefinition[] = [
     baseCost: 5.0,
     costGrowth: 1.13,
     maxLevel: 0,
-    sortOrder: 0,
   },
   {
     id: 'eclipse_fangs',
     displayName: 'Tap Power',
-    description: 'Tap damage +10% per level.',
     stat: 'tap_damage',
     modifierType: 'PERCENT',
     valuePerLevel: 0.1,
@@ -169,12 +152,10 @@ export const UPGRADES: UpgradeDefinition[] = [
     baseCost: 60.0,
     costGrowth: 1.22,
     maxLevel: 0,
-    sortOrder: 1,
   },
   {
     id: 'dark_focus',
     displayName: 'Crit Chance',
-    description: 'Critical chance +0.5% per level.',
     stat: 'crit_chance',
     modifierType: 'ADDITIVE',
     valuePerLevel: 0.005,
@@ -182,12 +163,10 @@ export const UPGRADES: UpgradeDefinition[] = [
     baseCost: 30.0,
     costGrowth: 1.3,
     maxLevel: 30,
-    sortOrder: 2,
   },
   {
     id: 'blood_moon',
     displayName: 'Crit Damage',
-    description: 'Critical damage +25% per level.',
     stat: 'crit_damage',
     modifierType: 'ADDITIVE',
     valuePerLevel: 0.25,
@@ -195,12 +174,10 @@ export const UPGRADES: UpgradeDefinition[] = [
     baseCost: 45.0,
     costGrowth: 1.35,
     maxLevel: 20,
-    sortOrder: 3,
   },
   {
     id: 'essence_siphon',
     displayName: 'Essence Rate',
-    description: 'Essence from kills +10% per level.',
     stat: 'essence_gain',
     modifierType: 'PERCENT',
     valuePerLevel: 0.1,
@@ -208,36 +185,34 @@ export const UPGRADES: UpgradeDefinition[] = [
     baseCost: 35.0,
     costGrowth: 1.25,
     maxLevel: 0,
-    sortOrder: 4,
   },
 ];
 
 export const SLOTS: SlotDefinition[] = [
-  { id: 'weapon', displayName: 'Weapon', sealed: false, sortOrder: 0 },
-  { id: 'helmet', displayName: 'Helmet', sealed: false, sortOrder: 1 },
-  { id: 'armor', displayName: 'Armor', sealed: false, sortOrder: 2 },
-  { id: 'boots', displayName: 'Boots', sealed: false, sortOrder: 3 },
-  { id: 'gloves', displayName: 'Gloves', sealed: false, sortOrder: 4 },
-  { id: 'ring', displayName: 'Ring', sealed: false, sortOrder: 5 },
-  { id: 'relic', displayName: 'Relic', sealed: true, sortOrder: 6 },
+  { id: 'weapon', displayName: 'Weapon' },
+  { id: 'helmet', displayName: 'Helmet' },
+  { id: 'armor', displayName: 'Armor' },
+  { id: 'boots', displayName: 'Boots' },
+  { id: 'gloves', displayName: 'Gloves' },
+  { id: 'ring', displayName: 'Ring' },
 ];
 
 export const AFFIXES: AffixDefinition[] = [
-  { id: 'tap_flat', stat: 'tap_flat', displayName: 'Tap Damage (Flat)', displayTemplate: 'Tap Damage +{value}', isPercent: false, minValue: 0.02, maxValue: 0.06 },
-  { id: 'tap_pct', stat: 'tap_pct', displayName: 'Tap Damage (%)', displayTemplate: 'Tap Damage +{value}', isPercent: true, minValue: 0.05, maxValue: 0.15 },
-  { id: 'crit_chance', stat: 'crit_chance', displayName: 'Critical Chance', displayTemplate: 'Critical Chance +{value}', isPercent: true, minValue: 0.01, maxValue: 0.03 },
-  { id: 'crit_damage', stat: 'crit_damage', displayName: 'Critical Damage', displayTemplate: 'Critical Damage +{value}', isPercent: true, minValue: 0.1, maxValue: 0.25 },
-  { id: 'essence', stat: 'essence', displayName: 'Essence Gain', displayTemplate: 'Essence Gain +{value}', isPercent: true, minValue: 0.05, maxValue: 0.15 },
-  { id: 'boss', stat: 'boss', displayName: 'Boss Damage', displayTemplate: 'Boss Damage +{value}', isPercent: true, minValue: 0.1, maxValue: 0.3 },
+  { stat: 'tap_flat', label: 'Tap Damage', short: 'TAP', isPercent: false, minValue: 0.02, maxValue: 0.06 },
+  { stat: 'tap_pct', label: 'Tap Damage', short: 'TAP', isPercent: true, minValue: 0.05, maxValue: 0.15 },
+  { stat: 'crit_chance', label: 'Critical Chance', short: 'CRIT', isPercent: true, minValue: 0.01, maxValue: 0.03 },
+  { stat: 'crit_damage', label: 'Critical Damage', short: 'CRIT DMG', isPercent: true, minValue: 0.1, maxValue: 0.25 },
+  { stat: 'essence', label: 'Essence Gain', short: 'ESSENCE', isPercent: true, minValue: 0.05, maxValue: 0.15 },
+  { stat: 'boss', label: 'Boss Damage', short: 'BOSS', isPercent: true, minValue: 0.1, maxValue: 0.3 },
 ];
 
 /** Item rarities. The pip count (affixes) is rarity + 1, so the word and the pips agree. */
 export const RARITIES: RarityDefinition[] = [
-  { id: 0, displayName: 'Common', salvageYield: 2 },
-  { id: 1, displayName: 'Rare', salvageYield: 5 },
-  { id: 2, displayName: 'Epic', salvageYield: 12 },
-  { id: 3, displayName: 'Legendary', salvageYield: 30 },
-  { id: 4, displayName: 'Mythic', salvageYield: 75 },
+  { displayName: 'Common', salvageYield: 2 },
+  { displayName: 'Rare', salvageYield: 5 },
+  { displayName: 'Epic', salvageYield: 12 },
+  { displayName: 'Legendary', salvageYield: 30 },
+  { displayName: 'Mythic', salvageYield: 75 },
 ];
 
 /** Affix values are multiplied by this per rarity tier. */
@@ -277,7 +252,6 @@ export const RELICS: RelicDefinition[] = [
     effectValue: 3.0,
     effectDescription: 'Offline rewards are tripled.',
     flavor: 'It beats in the dark between sessions.',
-    dropWeight: 1.0,
   },
   {
     id: 'essence_prism',
@@ -287,7 +261,6 @@ export const RELICS: RelicDefinition[] = [
     effectValue: 2.0,
     effectDescription: 'Essence gain is doubled.',
     flavor: 'One beam in, two out.',
-    dropWeight: 1.0,
   },
   {
     id: 'hunters_sigil',
@@ -297,7 +270,6 @@ export const RELICS: RelicDefinition[] = [
     effectValue: 0.5,
     effectDescription: 'Boss damage increased by 50%.',
     flavor: 'Forged to fell the mighty.',
-    dropWeight: 1.0,
   },
   {
     id: 'shatterstone',
@@ -307,7 +279,6 @@ export const RELICS: RelicDefinition[] = [
     effectValue: 1.0,
     effectDescription: 'Critical damage increased by 100%.',
     flavor: 'Every crack runs deeper.',
-    dropWeight: 1.0,
   },
   {
     id: 'twin_fang',
@@ -317,7 +288,6 @@ export const RELICS: RelicDefinition[] = [
     effectValue: 2.0,
     effectDescription: 'Auto-attacks strike twice as fast.',
     flavor: 'Two strikes where there was one.',
-    dropWeight: 1.0,
   },
 ];
 
@@ -347,137 +317,96 @@ export const SKILLS: SkillNodeDefinition[] = [
     id: 'abundance',
     branch: 'Fortune',
     displayName: 'Abundance',
-    description: 'Essence gain +10% per level.',
-    effectKind: 0,
     effectStat: 'essence',
     valuePerLevel: 0.1,
-    displayAsPercent: true,
     baseCost: 4,
     costGrowth: 1.55,
     maxLevel: 12,
-    sortOrder: 0,
   },
   {
     id: 'crystalline',
     branch: 'Ascendance',
     displayName: 'Crystalline',
-    description: 'Void Crystal gain +6% per level.',
-    effectKind: 0,
     effectStat: 'crystal_gain',
     valuePerLevel: 0.06,
-    displayAsPercent: true,
     baseCost: 8,
     costGrowth: 1.7,
     maxLevel: 10,
-    sortOrder: 0,
   },
   {
     id: 'eternal_reflex',
     branch: 'Automation',
     displayName: 'Eternal Reflex',
-    description: 'Auto-Attack is active from the start of every run.',
-    effectKind: 1,
     effectStat: 'auto_attack_start',
     valuePerLevel: 0.0,
-    displayAsPercent: false,
     baseCost: 12,
     costGrowth: 1.0,
     maxLevel: 1,
-    sortOrder: 0,
   },
   {
     id: 'void_edge',
     branch: 'Might',
     displayName: 'Void Edge',
-    description: 'Tap damage +8% per level.',
-    effectKind: 0,
     effectStat: 'tap_pct',
     valuePerLevel: 0.08,
-    displayAsPercent: true,
     baseCost: 4,
     costGrowth: 1.55,
     maxLevel: 10,
-    sortOrder: 0,
   },
   {
     id: 'deep_rest',
     branch: 'Fortune',
     displayName: 'Deep Rest',
-    description: 'Offline efficiency +5% per level.',
-    effectKind: 0,
     effectStat: 'offline_efficiency',
     valuePerLevel: 0.05,
-    displayAsPercent: true,
     baseCost: 5,
     costGrowth: 1.7,
     maxLevel: 6,
     prereqId: 'abundance',
-    prereqLevel: 1,
-    sortOrder: 1,
   },
   {
     id: 'dominion',
     branch: 'Ascendance',
     displayName: 'Dominion',
-    description: 'Boss damage +20% per level.',
-    effectKind: 0,
     effectStat: 'boss',
     valuePerLevel: 0.2,
-    displayAsPercent: true,
     baseCost: 6,
     costGrowth: 1.6,
     maxLevel: 8,
     prereqId: 'crystalline',
-    prereqLevel: 1,
-    sortOrder: 1,
   },
   {
     id: 'ruin',
     branch: 'Might',
     displayName: 'Ruin',
-    description: 'Critical damage +0.15 per level.',
-    effectKind: 0,
     effectStat: 'crit_damage',
     valuePerLevel: 0.15,
-    displayAsPercent: false,
     baseCost: 6,
     costGrowth: 1.6,
     maxLevel: 8,
     prereqId: 'void_edge',
-    prereqLevel: 1,
-    sortOrder: 1,
   },
   {
     id: 'swift_hunt',
     branch: 'Automation',
     displayName: 'Swift Hunt',
-    description: 'Auto-Attack speed +6% per level.',
-    effectKind: 0,
     effectStat: 'attack_speed',
     valuePerLevel: 0.06,
-    displayAsPercent: true,
     baseCost: 8,
     costGrowth: 1.65,
     maxLevel: 8,
     prereqId: 'eternal_reflex',
-    prereqLevel: 1,
-    sortOrder: 1,
   },
   {
     id: 'long_slumber',
     branch: 'Fortune',
     displayName: 'Long Slumber',
-    description: 'Offline cap +2 hours per level.',
-    effectKind: 0,
     effectStat: 'offline_cap_hours',
     valuePerLevel: 2.0,
-    displayAsPercent: false,
     baseCost: 6,
     costGrowth: 1.7,
     maxLevel: 8,
     prereqId: 'abundance',
-    prereqLevel: 1,
-    sortOrder: 2,
   },
 ];
 
@@ -492,7 +421,6 @@ export const MINIGAMES: MinigameDefinition[] = [
     tokenCost: 1,
     lowerIsBetter: true,
     scoreUnit: 'ms',
-    sortOrder: 0,
   },
   {
     id: 'memory_match',
@@ -504,7 +432,6 @@ export const MINIGAMES: MinigameDefinition[] = [
     tokenCost: 1,
     lowerIsBetter: true,
     scoreUnit: 'attempts',
-    sortOrder: 1,
   },
   {
     id: 'connect_four',
@@ -516,7 +443,6 @@ export const MINIGAMES: MinigameDefinition[] = [
     tokenCost: 1,
     lowerIsBetter: true,
     scoreUnit: 'moves',
-    sortOrder: 2,
   },
   {
     id: 'battleship',
@@ -528,7 +454,6 @@ export const MINIGAMES: MinigameDefinition[] = [
     tokenCost: 1,
     lowerIsBetter: true,
     scoreUnit: 'shots',
-    sortOrder: 3,
   },
   {
     id: 'lights_out',
@@ -540,7 +465,6 @@ export const MINIGAMES: MinigameDefinition[] = [
     tokenCost: 1,
     lowerIsBetter: true,
     scoreUnit: 'moves',
-    sortOrder: 4,
   },
   {
     id: 'sequence_echo',
@@ -552,7 +476,6 @@ export const MINIGAMES: MinigameDefinition[] = [
     tokenCost: 1,
     lowerIsBetter: false,
     scoreUnit: 'rounds',
-    sortOrder: 5,
   },
   {
     id: 'rune_sweeper',
@@ -564,7 +487,6 @@ export const MINIGAMES: MinigameDefinition[] = [
     tokenCost: 1,
     lowerIsBetter: true,
     scoreUnit: 'sec',
-    sortOrder: 6,
   },
 ];
 
@@ -579,7 +501,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 10,
     rewardKind: 'ESSENCE',
     rewardAmount: 50,
-    sortOrder: 0,
   },
   {
     id: 'q_first_boss',
@@ -591,7 +512,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'ESSENCE',
     rewardAmount: 200,
     prereqId: 'q_first_blood',
-    sortOrder: 1,
   },
   {
     id: 'q_first_power',
@@ -603,7 +523,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'ESSENCE',
     rewardAmount: 300,
     prereqId: 'q_first_boss',
-    sortOrder: 2,
   },
   {
     id: 'q_the_climb',
@@ -615,7 +534,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'TOKENS',
     rewardAmount: 2,
     prereqId: 'q_first_power',
-    sortOrder: 3,
   },
   {
     id: 'q_arcade',
@@ -627,7 +545,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'TOKENS',
     rewardAmount: 3,
     prereqId: 'q_the_climb',
-    sortOrder: 4,
   },
   {
     id: 'q_spoils',
@@ -639,7 +556,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'SHARDS',
     rewardAmount: 30,
     prereqId: 'q_arcade',
-    sortOrder: 5,
   },
   {
     id: 'q_eclipse',
@@ -651,7 +567,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'CRYSTALS',
     rewardAmount: 10,
     prereqId: 'q_spoils',
-    sortOrder: 6,
   },
   {
     id: 'q_companion',
@@ -663,7 +578,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'SHARDS',
     rewardAmount: 50,
     prereqId: 'q_eclipse',
-    sortOrder: 7,
   },
   {
     id: 'q_relic',
@@ -675,7 +589,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'CRYSTALS',
     rewardAmount: 15,
     prereqId: 'q_companion',
-    sortOrder: 8,
   },
   {
     id: 'q_deeper',
@@ -687,7 +600,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'CRYSTALS',
     rewardAmount: 25,
     prereqId: 'q_relic',
-    sortOrder: 9,
   },
   {
     id: 'q_ascendant',
@@ -699,7 +611,6 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'SHARDS',
     rewardAmount: 100,
     prereqId: 'q_deeper',
-    sortOrder: 10,
   },
 
   // Daily Quests
@@ -713,7 +624,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 50,
     rewardKind: 'TOKENS',
     rewardAmount: 2,
-    sortOrder: 0,
   },
   {
     id: 'd_bosses',
@@ -725,7 +635,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 2,
     rewardKind: 'CRYSTALS',
     rewardAmount: 5,
-    sortOrder: 1,
   },
   {
     id: 'd_taps',
@@ -737,7 +646,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 150,
     rewardKind: 'SHARDS',
     rewardAmount: 25,
-    sortOrder: 2,
   },
   {
     id: 'd_arcade',
@@ -749,7 +657,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 2,
     rewardKind: 'ESSENCE',
     rewardAmount: 3000,
-    sortOrder: 3,
   },
   {
     id: 'd_winner',
@@ -761,7 +668,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 1,
     rewardKind: 'CRYSTALS',
     rewardAmount: 4,
-    sortOrder: 4,
   },
   {
     id: 'd_looter',
@@ -773,7 +679,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 2,
     rewardKind: 'SHARDS',
     rewardAmount: 20,
-    sortOrder: 5,
   },
   {
     id: 'd_salvage',
@@ -785,7 +690,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 3,
     rewardKind: 'ESSENCE',
     rewardAmount: 5000,
-    sortOrder: 6,
   },
   {
     id: 'd_forge',
@@ -797,7 +701,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 1,
     rewardKind: 'CRYSTALS',
     rewardAmount: 3,
-    sortOrder: 7,
   },
   {
     id: 'd_shopper',
@@ -809,7 +712,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 8,
     rewardKind: 'TOKENS',
     rewardAmount: 1,
-    sortOrder: 8,
   },
   {
     id: 'd_absorb',
@@ -821,7 +723,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 1,
     rewardKind: 'SHARDS',
     rewardAmount: 35,
-    sortOrder: 9,
   },
   {
     id: 'd_essence',
@@ -833,7 +734,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 10000,
     rewardKind: 'SHARDS',
     rewardAmount: 30,
-    sortOrder: 10,
   },
 
   // Achievements
@@ -846,7 +746,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 1000,
     rewardKind: 'SHARDS',
     rewardAmount: 50,
-    sortOrder: 0,
   },
   {
     id: 'a_kills_10k',
@@ -857,7 +756,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 10000,
     rewardKind: 'SHARDS',
     rewardAmount: 150,
-    sortOrder: 1,
   },
   {
     id: 'a_bosses_25',
@@ -868,7 +766,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 25,
     rewardKind: 'CRYSTALS',
     rewardAmount: 20,
-    sortOrder: 2,
   },
   {
     id: 'a_level_100',
@@ -879,7 +776,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 100,
     rewardKind: 'CRYSTALS',
     rewardAmount: 50,
-    sortOrder: 3,
   },
   {
     id: 'a_eclipse_5',
@@ -890,7 +786,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 5,
     rewardKind: 'SHARDS',
     rewardAmount: 100,
-    sortOrder: 4,
   },
   {
     id: 'a_arcade_25',
@@ -901,7 +796,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 25,
     rewardKind: 'TOKENS',
     rewardAmount: 5,
-    sortOrder: 5,
   },
   {
     id: 'a_relics_all',
@@ -912,7 +806,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 5,
     rewardKind: 'CRYSTALS',
     rewardAmount: 30,
-    sortOrder: 6,
   },
   {
     id: 'a_pets_all',
@@ -923,7 +816,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 2,
     rewardKind: 'SHARDS',
     rewardAmount: 80,
-    sortOrder: 7,
   },
   {
     id: 'a_skills_25',
@@ -934,7 +826,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 25,
     rewardKind: 'SHARDS',
     rewardAmount: 120,
-    sortOrder: 8,
   },
   {
     id: 'a_crystals_100',
@@ -945,7 +836,6 @@ export const QUESTS: QuestDefinition[] = [
     targetValue: 100,
     rewardKind: 'SHARDS',
     rewardAmount: 100,
-    sortOrder: 9,
   },
 ];
 
@@ -955,31 +845,25 @@ export const PRODUCTS: ShopProductDefinition[] = [
     storeId: 'vanta_remove_ads',
     displayName: 'Remove Ads',
     description: 'Removes the banner, and every bonus offer becomes instant: no video. Daily limits still apply.',
-    kind: 'REMOVE_ADS',
     consumable: false,
-    sortOrder: 0,
   },
   {
     id: 'starter_pack',
     storeId: 'vanta_starter_pack',
     displayName: 'Starter Pack',
     description: '25 Void Crystals, 5 Arcade Tokens, and the Ember Trail.',
-    kind: 'STARTER_PACK',
     consumable: false,
     crystals: 25.0,
     tokens: 5,
     cosmeticId: 'trail_ember',
-    sortOrder: 1,
   },
   {
     id: 'shards_small',
     storeId: 'vanta_shards_small',
     displayName: 'Astral Shards Pouch',
     description: '200 Astral Shards for cosmetics.',
-    kind: 'SHARDS',
     consumable: true,
     shards: 200.0,
-    sortOrder: 2,
   },
 ];
 
@@ -987,50 +871,38 @@ export const COSMETICS: CosmeticDefinition[] = [
   {
     id: 'trail_void',
     displayName: 'Void Trail',
-    trailColor: { r: 0.659, g: 0.361, b: 1.0, a: 1.0 },
-    numberColor: { r: 0.965, g: 0.965, b: 0.988, a: 1.0 },
+    trailColor: '#a85cff',
     shardPrice: 0.0,
-    sortOrder: 0,
   },
   {
     id: 'trail_ember',
     displayName: 'Ember Trail',
-    trailColor: { r: 1.0, g: 0.541, b: 0.157, a: 1.0 },
-    numberColor: { r: 0.965, g: 0.965, b: 0.988, a: 1.0 },
+    trailColor: '#ff8a28',
     shardPrice: 120.0,
-    sortOrder: 1,
   },
   {
     id: 'trail_frost',
     displayName: 'Frost Trail',
-    trailColor: { r: 0.243, g: 0.863, b: 0.98, a: 1.0 },
-    numberColor: { r: 0.965, g: 0.965, b: 0.988, a: 1.0 },
+    trailColor: '#3edcfa',
     shardPrice: 120.0,
-    sortOrder: 2,
   },
   {
     id: 'trail_crystal',
     displayName: 'Crystal Trail',
-    trailColor: { r: 1.0, g: 0.431, b: 0.753, a: 1.0 },
-    numberColor: { r: 0.965, g: 0.965, b: 0.988, a: 1.0 },
+    trailColor: '#ff6ec0',
     shardPrice: 150.0,
-    sortOrder: 3,
   },
   {
     id: 'trail_verdant',
     displayName: 'Verdant Trail',
-    trailColor: { r: 0.416, g: 0.863, b: 0.243, a: 1.0 },
-    numberColor: { r: 0.965, g: 0.965, b: 0.988, a: 1.0 },
+    trailColor: '#6adc3e',
     shardPrice: 150.0,
-    sortOrder: 4,
   },
   {
     id: 'trail_aureate',
     displayName: 'Aureate Trail',
-    trailColor: { r: 1.0, g: 0.824, b: 0.235, a: 1.0 },
-    numberColor: { r: 0.965, g: 0.965, b: 0.988, a: 1.0 },
+    trailColor: '#ffd23c',
     shardPrice: 200.0,
-    sortOrder: 5,
   },
 ];
 
@@ -1043,7 +915,6 @@ export const ADS: AdPlacementDefinition[] = [
     rewardAmount: 1.0,
     dailyCap: 3,
     contextual: true,
-    sortOrder: 0,
   },
   {
     id: 'arcade_token',
@@ -1054,7 +925,6 @@ export const ADS: AdPlacementDefinition[] = [
     dailyCap: 3,
     // Offered only in the Arcade, when the player cannot afford a game.
     contextual: true,
-    sortOrder: 1,
   },
   {
     id: 'essence_boost',
@@ -1063,16 +933,15 @@ export const ADS: AdPlacementDefinition[] = [
     rewardKind: 'ESSENCE',
     rewardAmount: 600.0,
     dailyCap: 5,
-    sortOrder: 2,
   },
 ];
 
-export const DAILY_ALL_CLEAR_REWARDS = {
-  crystals: 15,
-  shards: 50,
-  tokens: 2,
-  essence: 10000,
-};
+export const DAILY_ALL_CLEAR_REWARDS: Pick<QuestDefinition, 'rewardKind' | 'rewardAmount'>[] = [
+  { rewardKind: 'CRYSTALS', rewardAmount: 15 },
+  { rewardKind: 'SHARDS', rewardAmount: 50 },
+  { rewardKind: 'TOKENS', rewardAmount: 2 },
+  { rewardKind: 'ESSENCE', rewardAmount: 10000 },
+];
 
 export function getDailyQuestIdsForDate(dateStr: string): string[] {
   let hash = 0;

@@ -1,7 +1,6 @@
 export type CurrencyType = 'essence' | 'void_crystals' | 'astral_shards' | 'void_scraps';
 
 export interface EnemyDefinition {
-  id: string;
   displayName: string;
   texture: string;
   hpMultiplier: number;
@@ -11,7 +10,6 @@ export interface EnemyDefinition {
 export interface WorldDefinition {
   id: string;
   displayName: string;
-  description?: string;
   firstLevel: number;
   enemyIds: string[];
   bossIds: string[];
@@ -21,7 +19,6 @@ export interface WorldDefinition {
 export interface UpgradeDefinition {
   id: string;
   displayName: string;
-  description: string;
   stat: string;
   modifierType: 'ADDITIVE' | 'PERCENT';
   valuePerLevel: number;
@@ -29,7 +26,6 @@ export interface UpgradeDefinition {
   baseCost: number;
   costGrowth: number;
   maxLevel: number;
-  sortOrder: number;
 }
 
 /** 0 Common, 1 Rare, 2 Epic, 3 Legendary, 4 Mythic. The affix count is rarity + 1. */
@@ -38,15 +34,13 @@ export type ItemRarity = 0 | 1 | 2 | 3 | 4;
 export interface SlotDefinition {
   id: string;
   displayName: string;
-  sealed: boolean;
-  sortOrder: number;
 }
 
 export interface AffixDefinition {
-  id: string;
   stat: string;
-  displayName: string;
-  displayTemplate: string;
+  label: string;
+  /** For the one-line key stat on gear tiles ("+14 TAP"). */
+  short: string;
   isPercent: boolean;
   minValue: number;
   maxValue: number;
@@ -88,7 +82,6 @@ export interface RelicDefinition {
   effectValue: number;
   effectDescription: string;
   flavor: string;
-  dropWeight: number;
 }
 
 export interface OwnedRelic {
@@ -98,7 +91,6 @@ export interface OwnedRelic {
 
 /** A gear rarity. Its colour is the theme token r0–r4 at the same index (src/index.css), not data. */
 export interface RarityDefinition {
-  id: ItemRarity;
   displayName: string;
   salvageYield: number;
 }
@@ -123,18 +115,13 @@ export interface SkillNodeDefinition {
   id: string;
   branch: 'Fortune' | 'Ascendance' | 'Automation' | 'Might';
   displayName: string;
-  description: string;
-  /** 0 = additive stat, 1 = flag (unlocks a behaviour). */
-  effectKind: number;
   effectStat: string;
   valuePerLevel: number;
-  displayAsPercent: boolean;
   baseCost: number;
   costGrowth: number;
   maxLevel: number;
+  /** The skill that must be at level 1 or more first. */
   prereqId?: string;
-  prereqLevel?: number;
-  sortOrder: number;
 }
 
 export interface MinigameDefinition {
@@ -149,7 +136,6 @@ export interface MinigameDefinition {
   lowerIsBetter: boolean;
   /** What the score measures, shown next to the record ("moves", "ms"). */
   scoreUnit: string;
-  sortOrder: number;
 }
 
 type QuestKind = 'CHAIN' | 'DAILY' | 'ACHIEVEMENT';
@@ -163,7 +149,6 @@ export interface QuestDefinition {
   targetValue: number;
   rewardKind: 'ESSENCE' | 'TOKENS' | 'CRYSTALS' | 'SHARDS';
   rewardAmount: number;
-  sortOrder: number;
   prereqId?: string;
   category?: 'COMBAT' | 'BOSS' | 'STRIKE' | 'RESOURCE' | 'ARCADE' | 'FORGE';
 }
@@ -174,24 +159,20 @@ export interface ShopProductDefinition {
   storeId: string;
   displayName: string;
   description: string;
-  kind: 'REMOVE_ADS' | 'STARTER_PACK' | 'SHARDS';
   /** Consumables (shard packs) can be bought repeatedly; entitlements cannot. */
   consumable: boolean;
   crystals?: number;
   tokens?: number;
   cosmeticId?: string;
   shards?: number;
-  sortOrder: number;
 }
 
 export interface CosmeticDefinition {
   id: string;
   displayName: string;
-  description?: string;
-  trailColor: { r: number; g: number; b: number; a: number };
-  numberColor: { r: number; g: number; b: number; a: number };
+  /** A #rrggbb colour. */
+  trailColor: string;
   shardPrice: number;
-  sortOrder: number;
 }
 
 export interface AdPlacementDefinition {
@@ -202,7 +183,6 @@ export interface AdPlacementDefinition {
   rewardAmount: number;
   dailyCap: number;
   contextual?: boolean;
-  sortOrder: number;
 }
 
 export interface GameSettings {

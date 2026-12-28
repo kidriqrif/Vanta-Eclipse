@@ -4,6 +4,9 @@ import { relicEffect, selectStats, skillStat } from './stats';
 export const BASE_OFFLINE_CAP_HOURS = 8;
 export const BASE_OFFLINE_EFFICIENCY = 0.5;
 
+/** Hours away that still earn: the base, plus Long Slumber. */
+export const offlineCapHours = (s: GameState) => BASE_OFFLINE_CAP_HOURS + skillStat(s, 'offline_cap_hours');
+
 interface OfflineReward {
   amount: number;
   secondsAway: number;
@@ -24,8 +27,7 @@ export function computeOfflineReward(state: GameState, secondsAway: number): Off
   const stats = selectStats(state);
   if (!stats.autoAttackUnlocked) return null;
 
-  const capHours = BASE_OFFLINE_CAP_HOURS + skillStat(state, 'offline_cap_hours');
-  const maxSec = capHours * 3600;
+  const maxSec = offlineCapHours(state) * 3600;
   const effective = Math.min(away, maxSec);
   const efficiency = BASE_OFFLINE_EFFICIENCY + skillStat(state, 'offline_efficiency');
   const relicMult = relicEffect(state, 'offline_mult');

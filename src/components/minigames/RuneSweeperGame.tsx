@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Flag, Pickaxe, Timer, X } from 'lucide-react';
 import { formatDuration, formatNumber } from '../../utils/numberFormat';
-import { clamp, type MinigameProps } from './types';
+import { clamp, shuffle, type MinigameProps } from './types';
 import { useFinishOnce } from './useFinishOnce';
 
 /**
@@ -94,13 +94,8 @@ function countSafeRevealed(s: SweepState): number {
 }
 
 function initState(): SweepState {
-  const order = Array.from({ length: CELLS }, (_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
   return {
-    order,
+    order: shuffle(Array.from({ length: CELLS }, (_, i) => i)),
     mines: null,
     adjacent: new Array<number>(CELLS).fill(0),
     revealed: new Array<boolean>(CELLS).fill(false),

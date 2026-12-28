@@ -1,19 +1,16 @@
 import React, { useState } from 'react';
 import { Check, Info, Loader2, Moon, Play, Zap } from 'lucide-react';
 import { SKILLS } from '../data/definitions';
-import { BASE_OFFLINE_CAP_HOURS } from '../game/offline';
+import { offlineCapHours } from '../game/offline';
 import type { GameState, PendingOffline } from '../game/state';
-import { skillStat } from '../game/stats';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { useArcadeOverlayOpen } from '../hooks/useArcadeOverlay';
 import { useAdOffer } from '../hooks/useMonetization';
-import { useMountedRef } from '../hooks/useMountedRef';
 import { formatDuration, formatNumber } from '../utils/numberFormat';
 import { Button, Modal } from './ui';
 
 const LONG_SLUMBER = SKILLS.find((s) => s.id === 'long_slumber');
 
-const selectCapHours = (s: GameState) => BASE_OFFLINE_CAP_HOURS + skillStat(s, 'offline_cap_hours');
 const selectSlumberMaxed = (s: GameState) =>
   !LONG_SLUMBER || (s.skills[LONG_SLUMBER.id] || 0) >= LONG_SLUMBER.maxLevel;
 
@@ -21,10 +18,9 @@ const selectSlumberMaxed = (s: GameState) =>
 const OfflineReport: React.FC<{ pending: PendingOffline }> = ({ pending }) => {
   const dispatch = useDispatch();
   const offer = useAdOffer('offline_double');
-  const capHours = useGameState(selectCapHours);
+  const capHours = useGameState(offlineCapHours);
   const slumberMaxed = useGameState(selectSlumberMaxed);
   const [failed, setFailed] = useState(false);
-  const mounted = useMountedRef();
 
   // The double needs this report, so nothing closes it while the video loads or plays. Android back
   // is still caught here, or it would reach the screen underneath.
@@ -34,8 +30,7 @@ const OfflineReport: React.FC<{ pending: PendingOffline }> = ({ pending }) => {
 
   const double = async () => {
     setFailed(false);
-    const ok = await offer.claim();
-    if (mounted.current && !ok) setFailed(true);
+    setFailed(!(await offer.claim()));
   };
 
   let offerBlock: React.ReactNode = null;

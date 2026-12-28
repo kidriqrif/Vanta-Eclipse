@@ -59,7 +59,6 @@ export const WorldUnlockModal: React.FC = () => {
         {world && (
           <span className="text-[10px] font-tech text-dim">From level {formatNumber(world.firstLevel)} onward</span>
         )}
-        {world?.description && <span className="text-[10px] font-tech text-dim mt-1">{world.description}</span>}
       </div>
 
       <ul className="bg-panel2 border border-line p-2 flex flex-col gap-2" aria-label="What changes">

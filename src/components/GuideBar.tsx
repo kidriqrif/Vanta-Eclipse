@@ -7,7 +7,7 @@ import type { GameState } from '../game/state';
 import { shallowEqual, useDispatch, useGameState } from '../hooks/useGame';
 import { formatNumber } from '../utils/numberFormat';
 
-const CHAIN = QUESTS.filter((q) => q.kind === 'CHAIN').sort((a, b) => a.sortOrder - b.sortOrder);
+const CHAIN = QUESTS.filter((q) => q.kind === 'CHAIN');
 
 /** The story goal the player is on: the first chain quest not yet claimed. */
 const selectGoal = (s: GameState) => {

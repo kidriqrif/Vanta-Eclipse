@@ -1,37 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Gift, Info, Loader2, Palette, Play, ShieldCheck, ShoppingBag, Sparkles, Zap } from 'lucide-react';
 import { ADS, COSMETICS, PRODUCTS } from '../data/definitions';
-import { rgbaFromUnit, selectHasRemovedAds } from '../game/selectors';
+import { selectHasRemovedAds } from '../game/selectors';
 import { useDispatch, useGameState, useStats } from '../hooks/useGame';
 import { useAdOffer, useStore } from '../hooks/useMonetization';
-import { useMountedRef } from '../hooks/useMountedRef';
 import type { AdPlacementDefinition, CosmeticDefinition, ShopProductDefinition } from '../types/game';
 import { formatNumber } from '../utils/numberFormat';
 import { Button, Panel, PanelHeader, TabBody } from './ui';
 
 /** offline_double is contextual: it only makes sense in the offline modal, which has an amount to double. */
-const OFFERS = ADS.filter((a) => !a.contextual).sort((a, b) => a.sortOrder - b.sortOrder);
-const SORTED_PRODUCTS = [...PRODUCTS].sort((a, b) => a.sortOrder - b.sortOrder);
-const SORTED_COSMETICS = [...COSMETICS].sort((a, b) => a.sortOrder - b.sortOrder);
+const OFFERS = ADS.filter((a) => !a.contextual);
 
 interface Note {
   text: string;
   tone: 'ok' | 'warn';
 }
 
-/** A one-line status that clears itself. `show` is safe to call after an await (ignored once unmounted). */
+/** A one-line status that clears itself. */
 function useNote(): [Note | null, (text: string, tone?: Note['tone']) => void] {
   const [note, setNote] = useState<Note | null>(null);
-  const mounted = useMountedRef();
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), note.tone === 'warn' ? 5000 : 2500);
     return () => clearTimeout(t);
   }, [note]);
-  const show = (text: string, tone: Note['tone'] = 'ok') => {
-    if (mounted.current) setNote({ text, tone });
-  };
-  return [note, show];
+  return [note, (text, tone = 'ok') => setNote({ text, tone })];
 }
 
 const NoteLine: React.FC<{ note: Note | null }> = ({ note }) => (
@@ -217,7 +210,6 @@ const ProductsSection: React.FC = () => {
   const entitlements = useGameState((s) => s.shop.entitlements);
   const [buying, setBuying] = useState<string | null>(null);
   const buyingRef = useRef(false);
-  const mounted = useMountedRef();
   const [note, show] = useNote();
 
   const buy = async (def: ShopProductDefinition) => {
@@ -235,7 +227,7 @@ const ProductsSection: React.FC = () => {
       show('Something went wrong with the store. Please try again later.', 'warn');
     } finally {
       buyingRef.current = false;
-      if (mounted.current) setBuying(null);
+      setBuying(null);
     }
   };
 
@@ -243,7 +235,7 @@ const ProductsSection: React.FC = () => {
     <Panel tone="gold">
       <SectionTitle icon={<ShoppingBag size={13} className="text-gold" aria-hidden />} title="Store" />
       {!store.available && <p className="text-[10px] font-tech text-gold leading-tight">Purchases open when the game launches.</p>}
-      {SORTED_PRODUCTS.map((def) => (
+      {PRODUCTS.map((def) => (
         <ProductRow
           key={def.id}
           def={def}
@@ -270,21 +262,16 @@ const CosmeticCard: React.FC<{
   onBuy: () => void;
   onEquip: () => void;
 }> = ({ def, owned, equipped, shards, onBuy, onEquip }) => {
-  const trail = rgbaFromUnit(def.trailColor);
   const short = Math.max(0, def.shardPrice - shards);
   return (
     <div className={`bg-panel2 border p-2 flex flex-col gap-1.5 ${equipped ? 'border-neon' : 'border-line'}`}>
       <div
         className="h-8 border border-line flex items-center justify-end px-2 bg-void"
-        style={{ backgroundColor: rgbaFromUnit(def.trailColor, 0.18), borderLeft: `6px solid ${trail}` }}
+        // The tint is the trail colour at 18% (2e).
+        style={{ backgroundColor: `${def.trailColor}2e`, borderLeft: `6px solid ${def.trailColor}` }}
         aria-hidden
       >
-        <span
-          className="text-xs font-mono-code font-bold [text-shadow:2px_2px_0_var(--color-abyss)]"
-          style={{ color: rgbaFromUnit(def.numberColor) }}
-        >
-          128
-        </span>
+        <span className="text-xs font-mono-code font-bold text-hit [text-shadow:2px_2px_0_var(--color-abyss)]">128</span>
       </div>
       <div className="flex items-center justify-between gap-1 min-w-0">
         <span className="text-[10px] font-tech font-bold text-ink uppercase truncate">{def.displayName}</span>
@@ -350,7 +337,7 @@ const CosmeticsSection: React.FC = () => {
         Colours your tap trail and damage numbers. Looks only: no effect on stats. Earn Astral Shards from CODEX goals.
       </p>
       <div className="grid grid-cols-2 gap-1.5">
-        {SORTED_COSMETICS.map((def) => (
+        {COSMETICS.map((def) => (
           <CosmeticCard
             key={def.id}
             def={def}

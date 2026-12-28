@@ -2,20 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Clock, Gamepad2, Lock, Trophy, Tv } from 'lucide-react';
 import { MINIGAMES } from '../data/definitions';
 import type { MinigameDefinition } from '../types/game';
-import { isMinigameUnlocked } from '../game/arcade';
-import { selectNextTokenMs } from '../game/selectors';
+import { isMinigameUnlocked, msUntilNextToken } from '../game/arcade';
 import { ARCADE_UNLOCK_LEVEL, TOKEN_CAP, type GameState } from '../game/state';
 import { selectStats } from '../game/stats';
 import { shallowEqual, useDispatch, useGameState, useGameStore, useNow } from '../hooks/useGame';
 import { useAdOffer } from '../hooks/useMonetization';
-import { useMountedRef } from '../hooks/useMountedRef';
+import { useNotice } from '../hooks/useNotice';
 import { formatDuration, formatNumber } from '../utils/numberFormat';
 import { Button, Panel, PanelHeader, TabBody } from './ui';
 import { MinigameHost } from './minigames/MinigameHost';
 import { MINIGAME_COMPONENTS } from './minigames/registry';
-
-const SORTED_MINIGAMES = [...MINIGAMES].sort((a, b) => a.sortOrder - b.sortOrder);
-const NOTICE_MS = 5000;
 
 interface OpenRun {
   gameId: string;
@@ -32,7 +28,7 @@ const selectTokens = (s: GameState) => s.arcade.tokens;
 const selectRecords = (s: GameState) => s.arcade.records;
 const selectActiveRun = (s: GameState) => s.ui.activeRun;
 const selectRewardRate = (s: GameState) => selectStats(s).rewardRate;
-const selectUnlocked = (s: GameState) => SORTED_MINIGAMES.map((def) => isMinigameUnlocked(s, def));
+const selectUnlocked = (s: GameState) => MINIGAMES.map((def) => isMinigameUnlocked(s, def));
 
 /** "12m 5s" until the next token; never "0s" while one is still on its way. */
 const untilNext = (ms: number) => formatDuration(Math.max(1, Math.ceil(ms / 1000)));
@@ -145,19 +141,11 @@ export const ArcadeHub: React.FC = () => {
   const activeRun = useGameState(selectActiveRun);
   const rewardRate = useGameState(selectRewardRate);
   const gameUnlocked = useGameState(selectUnlocked, shallowEqual);
-  const nextMs = useGameState((s) => selectNextTokenMs(s, now));
+  const nextMs = useGameState((s) => msUntilNextToken(s.arcade, now));
   const tokenOffer = useAdOffer('arcade_token');
 
   const [open, setOpen] = useState<OpenRun | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
-
-  const mounted = useMountedRef();
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(t);
-  }, [notice]);
+  const [notice, setNotice] = useNotice<Notice>(5000);
 
   // A run with no host on screen (a hot reload, a remount) would hold the boss fight forever.
   useEffect(() => {
@@ -192,7 +180,6 @@ export const ArcadeHub: React.FC = () => {
 
   const claimToken = async () => {
     const ok = await tokenOffer.claim();
-    if (!mounted.current) return;
     setNotice(
       ok
         ? { text: '+1 token added.', tone: 'good' }
@@ -304,7 +291,7 @@ export const ArcadeHub: React.FC = () => {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              {SORTED_MINIGAMES.map((def, i) => (
+              {MINIGAMES.map((def, i) => (
                 <GameCard
                   key={def.id}
                   def={def}
