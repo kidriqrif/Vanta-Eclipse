@@ -15,6 +15,7 @@ export const CARD_COLLECTION_CAP = 200;
 export const GEAR_STORAGE_CAP = 200;
 export const PROCESSED_TRANSACTIONS_KEPT = 200;
 export const WORLD_TWO_FIRST_LEVEL = 51;
+export const WORLD_THREE_FIRST_LEVEL = 101;
 /** Every 50th level is a world boss (M5): it unlocks the next world and drops better gear. */
 export const WORLD_BOSS_EVERY = 50;
 

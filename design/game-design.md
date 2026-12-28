@@ -35,7 +35,7 @@ meaningful one every time the player returns after time away.
 | --- | --- |
 | Eclipse Essence | Main currency: kills, minigames; spent on upgrades. Reset by an Eclipse. |
 | Void Crystals | Prestige currency: Ascendant Powers (permanent skills). |
-| Void Scraps | From salvaged gear; spent at the forge. |
+| Void Scraps | From salvaged gear; spent at the forge and on tempering. |
 | Astral Shards | Cosmetics only. Earned from quests; also sold. Never power. |
 
 **Monetization stance.** Player-friendly. Rewarded videos are opt-in
@@ -51,9 +51,11 @@ to farm the level below with a CHALLENGE BOSS button. Each world's level-50
 boss is its world boss and opens the next world.
 
 Shipped: **Dark Forest** (1–50; auto-attack at 15, Arcade at 20, Eclipse at
-50) and **Frozen Ruins** (51 onward, with no upper end until World 3 exists;
-companions and relics awaken here). Planned: Molten Core (101–150, crafting),
-Astral Temple, Void Dimension (world modifiers), then more worlds as data.
+50), **Frozen Ruins** (51–100; companions and relics awaken here) and
+**Molten Core** (101 onward, with no upper end until World 4 exists; tempering
+awakens here and stays through every Eclipse). From level 101 enemy health also
+compounds by 6% a level, so the climb needs Eclipses: a simulated active player
+beats the level-150 boss after 3 to 5 of them. Planned: Astral Temple, Void Dimension (world modifiers), then more worlds as data.
 
 Auto-attack stays a Dark Forest level-15 unlock. Re-gating something players
 already have would be a take-back; later worlds bring their own new

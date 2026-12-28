@@ -190,6 +190,19 @@ test.describe('small screen', () => {
     }
     await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
 
+    // Taller still once the Molten Core is reached: a stored Legendary can also be tempered.
+    await patchState(page, 's.lifetimePeakLevel = 101; s.currencies.void_scraps = 1000; const { tap_pct, ...four } = s.inventory[0].affixes; s.inventory[0].rarity = 3; s.inventory[0].affixes = four;');
+    await openTab(page, /armor/i);
+    await page.getByRole('button', { name: /^legendary weapon, item level/i }).click();
+    for (const name of [/^equip/i, /salvage/i, /temper to mythic/i]) {
+      await expect.soft(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    await dialog.getByRole('button', { name: /temper to mythic/i }).click();
+    await dialog.getByRole('button', { name: /tap again/i }).click();
+    await expect(dialog.getByText('▸')).toHaveCount(5);
+    expect((await getState(page)).inventory[0].rarity).toBe(4);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+
     await page.getByRole('navigation').getByRole('button', { name: /more tabs/i }).click();
     const rows = page.getByRole('group', { name: /more tabs/i }).getByRole('button');
     await expect(rows).toHaveCount(5);

@@ -19,6 +19,7 @@ import {
   ECLIPSE_UNLOCK_LEVEL,
   TOKEN_CAP,
   TOKEN_REGEN_MS,
+  WORLD_THREE_FIRST_LEVEL,
   WORLD_TWO_FIRST_LEVEL,
   type GameState,
 } from './state';
@@ -333,7 +334,7 @@ export const TAB_HELP: Record<GuideTab, TabHelp> = {
     lines: [
       'Six slots. Tap a tile or a stored item to see its stats, compare it with what you wear, and EQUIP it.',
       'Rarity, from Common to Mythic: each pip is one more stat line.',
-      'Salvage spare gear for Void Scraps, then forge a new item in the slot you pick. Gear is kept through an Eclipse.',
+      `Salvage spare gear for Void Scraps, then forge a new item in the slot you pick. From level ${formatNumber(WORLD_THREE_FIRST_LEVEL)} you can also temper an item to the next rarity. Gear is kept through an Eclipse.`,
     ],
   },
   JOURNAL: {
@@ -357,13 +358,13 @@ export const TAB_HELP: Record<GuideTab, TabHelp> = {
     lines: [
       `Companions awaken in the Frozen Ruins (level ${formatNumber(WORLD_TWO_FIRST_LEVEL)}). The active one gains ${formatNumber(PET_XP_PER_KILL)} XP per kill and evolves at level ${formatNumber(evolveAt)}.`,
       'Only the active companion gives its bonus. Switching is free.',
-      `Frozen Ruins bosses have a ${pct(FROSTLING_DROP_CHANCE)} chance to bring a second companion.`,
+      `Bosses in the Frozen Ruins and beyond have a ${pct(FROSTLING_DROP_CHANCE)} chance to bring a second companion.`,
     ],
   },
   RELICS: {
     title: 'HOW RELICS WORK',
     lines: [
-      `Frozen Ruins bosses have a ${pct(RELIC_DROP_CHANCE)} chance to drop a relic you do not have yet.`,
+      `Bosses in the Frozen Ruins and beyond have a ${pct(RELIC_DROP_CHANCE)} chance to drop a relic you do not have yet.`,
       'Each relic is one permanent power. Attune one at a time; swapping is free.',
     ],
   },

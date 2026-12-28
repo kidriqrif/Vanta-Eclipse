@@ -67,12 +67,13 @@ same; re-check the page whenever the SDK version changes.
 ### What is in the game
 
 - **Combat.** You tap 64×64 pixel-art fantasy creatures (wisps, fiends,
-  shades, a red four-legged shade stalker, a robot-like sentinel, and round
-  sun- or orb-like bosses such as the Hollow Sovereign and the Silent Colossus;
-  see `public/art/enemies/`), and each has a health bar. A hit makes the sprite
+  hooded shades, a wolf-like shade stalker, a lava crawler, golems, an empty suit
+  of armour, and bosses such as a crowned skeleton, an ice giant and an armoured
+  forge king; see `public/art/enemies/`), and each has a health bar. A hit makes the sprite
   flash white and jolt. A defeated enemy breaks into square pieces of its own
   picture, which fade within a second (`src/components/arena/motion.ts`), and the
-  next one drops in. There is no player avatar, no human character and no blood on screen.
+  next one drops in. There is no player avatar, no living human and no blood on screen, but
+  some enemies have a human shape.
   The text says "kill" and "slay" ("Every kill pays essence",
   `src/game/guide.ts`), the first chain quest is called "First Blood" ("Slay
   10 enemies in the Dark Forest", `src/data/definitions.ts`, QUESTS), and a
@@ -148,9 +149,9 @@ topic, and the wording is (B). Follow-up questions appear only after a Yes.
 | Category (G) | Select a category | **Game** | It is an idle RPG with minigames. |
 | Violence | Does the game contain violence? | **Yes** | You tap to damage and defeat creatures. |
 | Violence: kind | Is it cartoon or fantasy violence, or realistic? | **Fantasy / cartoon, not realistic** | The enemies are stylised 64×64 pixel creatures (`public/art/enemies/`). A hit is a white flash and a jolt; a defeated enemy breaks into square pieces of its own picture that fade within a second, with no blood. |
-| Violence: targets | Is violence directed at human-looking characters or realistic animals? | **No** | The enemies are wisps, fiends, shades, a red four-legged shade stalker (a stylised beast, not a realistic animal), a robot-like sentinel and round sun- or orb-like bosses. There is no player avatar and no human. |
+| Violence: targets | Is violence directed at human-looking characters or realistic animals? | **Owner's call: look at the sprites and the exact wording.** No to realistic animals. For "human-looking", **Yes, fantasy characters** is the safe answer | The Hollow Sovereign (a crowned skeleton), the Derelict Sentinel (armour) and the Forge Tyrant (an armoured king) stand like people. The rest are wisps, fiends, golems and a stylised wolf-like beast. No living human appears. |
 | Blood and gore | Does the game show blood or gore? | **No** | Neither appears in any sprite or effect (`src/index.css`). The word appears only in the quest name "First Blood", an idiom for a first kill; nothing is shown. |
-| Fear | Does the game contain content that might frighten young children? | **No** | The palette is dark and a boss fight opens with a short warning sound and a vibration, and the arena turns red (the target frame, name plate and health bar), but there are no horror images or jump scares. If IARC treats this as mildly frightening, the result is PEGI 7 / IARC 7+, which the expected result below already allows for. |
+| Fear | Does the game contain content that might frighten young children? | **No** | The palette is dark and a boss fight opens with a short warning sound and a vibration, and the arena turns red (the target frame, name plate and health bar), and some enemies show fangs or a skull, all as small cartoon pixel art. There are no jump scares. If IARC treats this as mildly frightening, the result is PEGI 7 / IARC 7+, which the expected result below already allows for. |
 | Sexuality | Nudity, sexual content or suggestive themes? | **No** | None. |
 | Language | Profanity, crude humour or discriminatory language? | **No** | None in `src/data/definitions.ts` or the UI text. |
 | Controlled substances | References to drugs, alcohol or tobacco? | **No** | None. |
@@ -380,7 +381,7 @@ The light went out a long time ago. Something still hunts in the dark, and it is
 Vanta Eclipse is an idle RPG built for short visits and long absences. Tap to strike, or reach level 15 and let auto-attack fight for you. Come back later and the essence will be waiting.
 
 DESCEND
-Fifty levels of the Dark Forest, then the Frozen Ruins from level 51 on, with a boss guarding every tenth gate. Bosses fight on a 30-second timer. Lose, and you farm the level below until you are ready to challenge again.
+Fifty levels of the Dark Forest, fifty of the Frozen Ruins, then the Molten Core from level 101 on, with a boss guarding every tenth gate. Bosses fight on a 30-second timer. Lose, and you farm the level below until you are ready to challenge again.
 
 BUILD
 • Five upgrade lines, from tap damage and crits to essence gain
@@ -432,7 +433,7 @@ changes.
 | Claim | Source |
 |---|---|
 | auto-attack at level 15; Eternal Reflex from level one | `src/game/state.ts`, `src/game/stats.ts` |
-| Dark Forest 1–50, Frozen Ruins from 51; boss every 10th level, 30 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
+| Dark Forest 1–50, Frozen Ruins 51–100, Molten Core from 101; boss every 10th level, 30 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
 | 5 upgrade lines, 6 gear slots, 5 rarities | `src/data/definitions.ts` (`UPGRADES`, `SLOTS`, `RARITIES`) |
 | 5 relics, one active; Twin Fang ×2 auto-attack speed; Eclipse Heart ×3 offline | `src/data/definitions.ts` (`RELICS`) |
 | 2 companions (Ember → Blaze, Frostling → Frostwyrm), evolve at level 10 | `src/data/definitions.ts` (`PETS`) |

@@ -1,4 +1,4 @@
-import { CARD_RARITIES, COSMETICS, PETS, PRODUCTS, QUESTS, RELICS, SKILLS, SLOTS, UPGRADES } from '../data/definitions';
+import { CARD_RARITIES, COSMETICS, PETS, PRODUCTS, QUESTS, RELICS, SKILLS, SLOTS, UPGRADES, WORLDS } from '../data/definitions';
 import type { Card, CurrencyType, Item, ItemRarity, OwnedPet, OwnedRelic } from '../types/game';
 import { withFreshEnemy } from './reducer';
 import type { Rng } from './rng';
@@ -272,7 +272,7 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
     if (isObj(src)) for (const [k, v] of Object.entries(src)) if (v === true) tutorialsSeen[k] = true;
   }
 
-  const unlockedWorlds = uniq(['dark_forest', ...strArr(raw.unlockedWorlds).filter((w) => w === 'frozen_ruins')]);
+  const unlockedWorlds = uniq(['dark_forest', ...strArr(raw.unlockedWorlds).filter((w) => WORLDS.some((x) => x.id === w))]);
 
   const state: GameState = {
     ...base,
@@ -314,9 +314,9 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
       // A world unlocked but never celebrated (the app closed before CONTINUE) is celebrated now.
       // Saves from before this flag existed count it as celebrated once its tip was seen.
       worldUnlockModal:
-        unlockedWorlds.includes('frozen_ruins') && !tutorialsSeen['world:frozen_ruins'] && !tutorialsSeen['ruins']
-          ? 'frozen_ruins'
-          : null,
+        unlockedWorlds.find(
+          (w) => w !== 'dark_forest' && !tutorialsSeen[`world:${w}`] && !(w === 'frozen_ruins' && tutorialsSeen['ruins']),
+        ) ?? null,
     },
   };
   return withFreshEnemy(state, rng);

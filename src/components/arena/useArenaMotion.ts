@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { WORLD_TWO_FIRST_LEVEL } from '../../game/state';
+import { WORLD_THREE_FIRST_LEVEL, WORLD_TWO_FIRST_LEVEL } from '../../game/state';
 import { useArcadeOverlayOpen } from '../../hooks/useArcadeOverlay';
 import { ArenaMotion, type Picture, type Point } from './motion';
 import { paintBack, paintFront, type Scene } from './paint';
@@ -23,15 +23,15 @@ const tokens: Record<string, string> = {};
 const token = (name: string) => (tokens[name] ??= getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`));
 
 function sceneFor({ level, boss }: Fight): Scene {
-  const frozen = level >= WORLD_TWO_FIRST_LEVEL;
+  const world = level >= WORLD_THREE_FIRST_LEVEL ? 'core' : level >= WORLD_TWO_FIRST_LEVEL ? 'ruins' : 'forest';
   return {
     far: token('panel'),
     near: token('active'),
-    tip: token(frozen ? 'r1' : 'toxic'),
-    // Embers rise around a boss; otherwise spores drift up in the forest and snow falls in the ruins.
-    mote: token(boss ? 'amber' : frozen ? 'ink' : 'toxic'),
-    rise: boss ? 0.09 : frozen ? -0.035 : 0.02,
-    frozen,
+    tip: token({ forest: 'toxic', ruins: 'r1', core: 'amber' }[world]),
+    // Embers rise around a boss and in the core; spores drift up in the forest and snow falls in the ruins.
+    mote: token(boss ? 'amber' : { forest: 'toxic', ruins: 'ink', core: 'crimson' }[world]),
+    rise: boss ? 0.09 : { forest: 0.02, ruins: -0.035, core: 0.06 }[world],
+    world,
   };
 }
 

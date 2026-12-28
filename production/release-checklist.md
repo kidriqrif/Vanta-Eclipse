@@ -63,8 +63,8 @@ These are what a long-lived release would normally have. None stops a launch.
       key.properties, google-services.json, service-account JSON and built
       bundles. The web bundle that `npx cap sync` copies into the Android
       project is generated and untracked.
-- [x] **Launcher icon and splash** are the black sun (the Hollow Sovereign
-      sprite) on #080A12, with a monochrome layer for Android 13+ themed icons.
+- [x] **Launcher icon and splash** are the black sun (the first Hollow
+      Sovereign sprite) on #080A12, with a monochrome layer for Android 13+ themed icons.
       The Android 12+ system splash and the running app are pinned to that dark
       ground (`android/app/src/main/res/values/styles.xml`, `capacitor.config.ts`).
       Built and linted 2026-10-12; not yet seen on a device (see the device

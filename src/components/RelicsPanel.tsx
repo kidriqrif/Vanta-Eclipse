@@ -63,7 +63,7 @@ const UnknownRelicCard: React.FC<{ def: RelicDefinition }> = ({ def }) => (
       <span className="text-xs font-tech font-bold text-dim uppercase tracking-wide flex items-center gap-1">
         <Lock size={11} aria-hidden /> Undiscovered relic
       </span>
-      <span className="text-[10px] font-tech text-dim leading-tight">Drops from a Frozen Ruins boss.</span>
+      <span className="text-[10px] font-tech text-dim leading-tight">Drops from bosses in the Frozen Ruins and beyond.</span>
     </div>
   </div>
 );
@@ -143,7 +143,7 @@ export const RelicsPanel: React.FC = () => {
             ))}
 
             <p className="text-[10px] font-tech text-dim leading-snug px-0.5">
-              Relics drop from Frozen Ruins bosses ({formatNumber(Math.round(RELIC_DROP_CHANCE * 100))}% per boss) until you have all {formatNumber(RELICS.length)}. Each one is a
+              Relics drop from bosses in the Frozen Ruins and beyond ({formatNumber(Math.round(RELIC_DROP_CHANCE * 100))}% per boss) until you have all {formatNumber(RELICS.length)}. Each one is a
               single permanent power; only the attuned relic is active.
             </p>
           </>

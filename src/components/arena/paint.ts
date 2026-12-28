@@ -10,7 +10,7 @@ export interface Scene {
   tip: string;
   mote: string;
   rise: number;
-  frozen: boolean;
+  world: 'forest' | 'ruins' | 'core';
 }
 
 /** The scenery repeats over this width; the arena is at most 448 wide. */
@@ -36,12 +36,20 @@ export function paintBack(ctx: CanvasRenderingContext2D, m: ArenaMotion, scene: 
   const wind = 0.7 * Math.sin(m.time * 0.8) + 0.4 * Math.sin(m.time * 1.9 + 2);
   const at = (x: number, depth: number) => wrap(x - (m.travel + m.cam.x) * depth, SPAN) - 50;
 
-  // Far: firs that sway at the top, or broken pillars that do not.
+  // Far: firs that sway at the top, broken pillars, or volcanoes.
   ctx.fillStyle = scene.far;
   ctx.beginPath();
   for (const p of FAR) {
     const x = at(p.x, 0.35);
-    if (scene.frozen) {
+    if (scene.world === 'core') {
+      const tall = p.h * 0.7;
+      for (let y = 0; y < tall; y += 5) {
+        const half = 7 + (1 - y / tall) ** 1.6 * p.h * 0.5;
+        ctx.rect(Math.round(x - half), m.ground - y - 5, Math.round(half * 2), 5);
+      }
+      continue;
+    }
+    if (scene.world === 'ruins') {
       const tall = p.h * 0.75;
       ctx.rect(Math.round(x), m.ground - tall, 14, tall);
       ctx.rect(Math.round(x) - 3, m.ground - tall * 0.8, 20, 4);
@@ -64,7 +72,7 @@ export function paintBack(ctx: CanvasRenderingContext2D, m: ArenaMotion, scene: 
   for (const p of NEAR) {
     const x = at(p.x, 1);
     const away = x < m.centre.x ? -1 : 1;
-    const bend = ((wind + Math.sin(m.time * 2.3 + p.phase) * 0.5) * (scene.frozen ? 2 : 4) + m.gust * away * 9) * (p.h / 30) + p.lean;
+    const bend = ((wind + Math.sin(m.time * 2.3 + p.phase) * 0.5) * (scene.world === 'forest' ? 4 : 2) + m.gust * away * 9) * (p.h / 30) + p.lean;
     for (let y = 0; y < p.h; y += 3) {
       const u = y / p.h;
       ctx.rect(Math.round(x + bend * u * u), Math.round(m.ground - y - 3), u < 0.6 ? 3 : 2, 3);

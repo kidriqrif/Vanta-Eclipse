@@ -46,6 +46,20 @@ export const WORLDS: WorldDefinition[] = [
     ],
     essenceMultiplier: 2.5,
   },
+  {
+    id: 'molten_core',
+    displayName: 'Molten Core',
+    firstLevel: 101,
+    enemyIds: ['cinder_imp', 'magma_crawler', 'slag_brute'],
+    bossIds: [
+      'elder_cinder_imp',
+      'elder_magma_crawler',
+      'elder_slag_brute',
+      'elder_magma_crawler',
+      'forge_tyrant',
+    ],
+    essenceMultiplier: 6,
+  },
 ];
 
 export const ENEMIES: Record<string, EnemyDefinition> = {
@@ -79,6 +93,21 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     texture: '/art/enemies/hollow_sentinel.png',
     hpMultiplier: 1.0,
   },
+  cinder_imp: {
+    displayName: 'Cinder Imp',
+    texture: '/art/enemies/cinder_imp.png',
+    hpMultiplier: 0.85,
+  },
+  magma_crawler: {
+    displayName: 'Magma Crawler',
+    texture: '/art/enemies/magma_crawler.png',
+    hpMultiplier: 1.0,
+  },
+  slag_brute: {
+    displayName: 'Slag Brute',
+    texture: '/art/enemies/slag_brute.png',
+    hpMultiplier: 1.25,
+  },
   // Bosses
   elder_gloom_wisp: {
     displayName: 'Elder Gloom Wisp',
@@ -105,13 +134,13 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     viewScale: 1.4,
   },
   elder_frost_shade: {
-    displayName: 'Elder Comet Drifter',
+    displayName: 'Elder Frost Shade',
     texture: '/art/enemies/frost_shade.png',
     hpMultiplier: 0.85,
     viewScale: 1.3,
   },
   elder_rime_fiend: {
-    displayName: 'Elder Rime Cluster',
+    displayName: 'Elder Rime Fiend',
     texture: '/art/enemies/rime_fiend.png',
     hpMultiplier: 1.25,
     viewScale: 1.3,
@@ -125,6 +154,30 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
   silent_colossus: {
     displayName: 'Silent Colossus',
     texture: '/art/enemies/silent_colossus.png',
+    hpMultiplier: 1.5,
+    viewScale: 1.4,
+  },
+  elder_cinder_imp: {
+    displayName: 'Elder Cinder Imp',
+    texture: '/art/enemies/cinder_imp.png',
+    hpMultiplier: 0.85,
+    viewScale: 1.3,
+  },
+  elder_magma_crawler: {
+    displayName: 'Elder Magma Crawler',
+    texture: '/art/enemies/magma_crawler.png',
+    hpMultiplier: 1.0,
+    viewScale: 1.3,
+  },
+  elder_slag_brute: {
+    displayName: 'Elder Slag Brute',
+    texture: '/art/enemies/slag_brute.png',
+    hpMultiplier: 1.25,
+    viewScale: 1.3,
+  },
+  forge_tyrant: {
+    displayName: 'Forge Tyrant',
+    texture: '/art/enemies/forge_tyrant.png',
     hpMultiplier: 1.5,
     viewScale: 1.4,
   },
@@ -208,11 +261,11 @@ export const AFFIXES: AffixDefinition[] = [
 
 /** Item rarities. The pip count (affixes) is rarity + 1, so the word and the pips agree. */
 export const RARITIES: RarityDefinition[] = [
-  { displayName: 'Common', salvageYield: 2 },
-  { displayName: 'Rare', salvageYield: 5 },
-  { displayName: 'Epic', salvageYield: 12 },
-  { displayName: 'Legendary', salvageYield: 30 },
-  { displayName: 'Mythic', salvageYield: 75 },
+  { displayName: 'Common', salvageYield: 2, temperCost: 60 },
+  { displayName: 'Rare', salvageYield: 5, temperCost: 150 },
+  { displayName: 'Epic', salvageYield: 12, temperCost: 400 },
+  { displayName: 'Legendary', salvageYield: 30, temperCost: 1000 },
+  { displayName: 'Mythic', salvageYield: 75, temperCost: 0 },
 ];
 
 /** Affix values are multiplied by this per rarity tier. */
@@ -611,6 +664,39 @@ export const QUESTS: QuestDefinition[] = [
     rewardKind: 'SHARDS',
     rewardAmount: 100,
     prereqId: 'q_deeper',
+  },
+  {
+    id: 'q_molten',
+    displayName: 'Into the Fire',
+    description: 'Reach Level 101, where the Molten Core begins.',
+    kind: 'CHAIN',
+    metric: 'enemy_level',
+    targetValue: 101,
+    rewardKind: 'CRYSTALS',
+    rewardAmount: 40,
+    prereqId: 'q_ascendant',
+  },
+  {
+    id: 'q_temper',
+    displayName: 'Tempered',
+    description: 'Temper a piece of gear in the ARMOR tab.',
+    kind: 'CHAIN',
+    metric: 'temper',
+    targetValue: 1,
+    rewardKind: 'SHARDS',
+    rewardAmount: 75,
+    prereqId: 'q_molten',
+  },
+  {
+    id: 'q_tyrant',
+    displayName: 'The Forge Tyrant',
+    description: 'Defeat the boss of Level 150.',
+    kind: 'CHAIN',
+    metric: 'enemy_level',
+    targetValue: 151,
+    rewardKind: 'CRYSTALS',
+    rewardAmount: 75,
+    prereqId: 'q_temper',
   },
 
   // Daily Quests

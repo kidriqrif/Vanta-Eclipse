@@ -1,7 +1,7 @@
 import React from 'react';
-import { Gem, Mountain, PawPrint, Skull, TrendingUp, type LucideIcon } from 'lucide-react';
+import { Flame, Gem, Mountain, PawPrint, Skull, TrendingUp, type LucideIcon } from 'lucide-react';
 import { WORLDS } from '../data/definitions';
-import { WORLD_TWO_FIRST_LEVEL, type GameState } from '../game/state';
+import { WORLD_THREE_FIRST_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from '../game/state';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { useArcadeOverlayOpen } from '../hooks/useArcadeOverlay';
 import { formatNumber } from '../utils/numberFormat';
@@ -42,7 +42,7 @@ export const WorldUnlockModal: React.FC = () => {
 
   const world = WORLDS.find((w) => w.id === worldId);
   const name = world?.displayName ?? worldId.replace(/_/g, ' ');
-  // Companions and relics awaken with the second world (see unlockFrozenRuins in the reducer).
+  // Companions and relics awaken with the second world (see unlockWorlds in the reducer).
   const awakens = world?.firstLevel === WORLD_TWO_FIRST_LEVEL;
 
   return (
@@ -83,6 +83,9 @@ export const WorldUnlockModal: React.FC = () => {
             />
             <Change icon={Gem} title="Relics" detail="Relics now drop from bosses. Attune one in the RELICS tab." />
           </>
+        )}
+        {world?.firstLevel === WORLD_THREE_FIRST_LEVEL && (
+          <Change icon={Flame} title="Temper your gear" detail="Pay scraps to raise an item one rarity. Tap any gear in ARMOR. Yours to keep through every Eclipse." />
         )}
       </ul>
 

@@ -3,6 +3,7 @@ import { Check, Hammer, Package, Shield } from 'lucide-react';
 import { AFFIXES, LOOT_TABLES, RARITIES, SLOTS, getForgeCost } from '../data/definitions';
 import type { AffixDefinition, Item, RarityDefinition, SlotDefinition } from '../types/game';
 import { GEAR_STORAGE_CAP, type GameState } from '../game/state';
+import { selectCanTemper } from '../game/stats';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { useNotice } from '../hooks/useNotice';
 import { formatNumber } from '../utils/numberFormat';
@@ -243,7 +244,11 @@ const ItemDialog: React.FC<{
   onEquip: (item: Item) => void;
   onUnequip: (slot: string) => void;
   onSalvage: (item: Item) => void;
-}> = ({ item, stored, equipped, isNew, onClose, onEquip, onUnequip, onSalvage }) => {
+  onTemper: (item: Item) => void;
+}> = ({ item, stored, equipped, isNew, onClose, onEquip, onUnequip, onSalvage, onTemper }) => {
+  const canTemper = useGameState(selectCanTemper);
+  const scraps = useGameState(selectScraps);
+  const { temperCost } = rarityOf(item.rarity);
   const tone = toneOf(item.rarity);
   const yieldScraps = rarityOf(item.rarity).salvageYield;
   const img = GEAR_IMAGES[item.slot];
@@ -304,6 +309,17 @@ const ItemDialog: React.FC<{
             UNEQUIP
           </Button>
         </>
+      )}
+
+      {canTemper && temperCost > 0 && (
+        <TwoTapButton
+          variant="gold"
+          block
+          disabled={scraps < temperCost}
+          label={`TEMPER TO ${rarityOf(item.rarity + 1).displayName.toUpperCase()} · ${formatNumber(temperCost)} SCRAPS`}
+          armedLabel={`TAP AGAIN: -${formatNumber(temperCost)} SCRAPS`}
+          onConfirm={() => onTemper(item)}
+        />
       )}
 
       <Button variant="ghost" block onClick={onClose}>
@@ -451,6 +467,11 @@ export const GearPanel: React.FC = () => {
     setTarget(null);
     flash(res.ok ? `Salvaged: +${formatNumber(res.value ?? 0)} scraps.` : 'Could not salvage that item.');
   };
+  // The window stays open on the better item, so its new stats are the answer.
+  const temper = (item: Item) => {
+    const res = dispatch({ type: 'TEMPER_ITEM', itemId: item.id });
+    flash(res.ok ? `Tempered to ${rarityOf(item.rarity + 1).displayName}.` : 'Could not temper that item.');
+  };
   const salvageCommons = () => {
     const res = dispatch({ type: 'SALVAGE_COMMONS' });
     flash(res.ok ? `Salvaged commons: +${formatNumber(res.value ?? 0)} scraps.` : 'No commons to salvage.');
@@ -562,6 +583,7 @@ export const GearPanel: React.FC = () => {
           onEquip={equip}
           onUnequip={unequip}
           onSalvage={salvage}
+          onTemper={temper}
         />
       )}
     </div>
