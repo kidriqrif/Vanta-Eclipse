@@ -89,9 +89,9 @@ meet its needs.
    takes one tap; its power reads at a glance (rarity word, colour, pips, a
    few plain stat lines); equipping makes the next hit visibly bigger.
 9. **Gear routine.** Compare, equip, salvage, forge every few minutes.
-   Comparing is effortless, salvage can never destroy equipped gear, the
-   forge is a slot machine worth pulling, and ignoring gear only slows a
-   player down.
+   Comparing is effortless, salvage can never destroy equipped gear, full
+   storage salvages only its weakest item, the forge is a slot machine worth
+   pulling, and ignoring gear only slows a player down.
 10. **First relic.** A relic is a unique named effect, not a stat stick. One
     is attuned at a time, so the choice matters; swapping is free.
 11. **Companion.** A pet levels from kills, evolves at milestones, and its

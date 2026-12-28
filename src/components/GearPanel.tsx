@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Hammer, Package, Shield } from 'lucide-react';
 import { AFFIXES, LOOT_TABLES, RARITIES, SLOTS, getForgeCost } from '../data/definitions';
 import type { AffixDefinition, Item, RarityDefinition, SlotDefinition } from '../types/game';
-import type { GameState } from '../game/state';
+import { GEAR_STORAGE_CAP, type GameState } from '../game/state';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { useNotice } from '../hooks/useNotice';
 import { formatNumber } from '../utils/numberFormat';
@@ -483,7 +483,7 @@ export const GearPanel: React.FC = () => {
         title="ARMOR"
         subtitle={
           <span aria-live="polite" className={notice ? 'text-ink' : undefined}>
-            {notice?.text ?? 'Kept through every Eclipse.'}
+            {notice?.text ?? (inventory.length >= GEAR_STORAGE_CAP ? 'Full: drops salvage weakest.' : 'Kept through every Eclipse.')}
           </span>
         }
         right={

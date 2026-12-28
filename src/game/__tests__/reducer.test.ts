@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { Draft } from 'immer';
 import { ADS, QUESTS, getForgeCost } from '../../data/definitions';
 import { minigamePayout } from '../arcade';
 import { eclipsePayout } from '../reducer';
-import { BOSS_FIGHT_SECONDS, TOKEN_CAP, TOKEN_REGEN_MS } from '../state';
+import { BOSS_FIGHT_SECONDS, GEAR_STORAGE_CAP, TOKEN_CAP, TOKEN_REGEN_MS, type GameState } from '../state';
+import type { ItemRarity } from '../../types/game';
+import { deserialize, serialize } from '../save';
 import { selectStats } from '../stats';
 import { getQuestProgress } from '../quests';
 import { harness, newGame, overpowered, T0 } from './helpers';
@@ -177,6 +180,71 @@ describe('gear', () => {
     h.dispatch({ type: 'UNEQUIP_ITEM', slot: 'weapon' });
     expect(h.state.equipped.weapon).toBeUndefined();
     expect(h.state.inventory.map((i) => i.id).sort()).toEqual([1, 2]);
+  });
+
+  /** A boss is about to die, and always drops. `rarity` fills storage with `size` items; ids start at 1000. */
+  const fullStorage = (rarity: ItemRarity, size: number, edit?: (d: Draft<GameState>) => void) =>
+    harness(newGame((d) => {
+      overpowered(d);
+      d.combat.level = 9;
+      d.peakRunLevel = 9;
+      d.nextId = 5000;
+      d.inventory = Array.from({ length: size }, (_, i) => ({ id: 1000 + i, slot: 'ring', rarity, itemLevel: 5, affixes: {}, seen: true }));
+      edit?.(d);
+    }));
+  const beatBoss = (h: ReturnType<typeof harness>) => {
+    h.killEnemy();
+    const dropsBefore = h.state.quests.counters.items_dropped ?? 0;
+    h.killEnemy();
+    expect(h.state.quests.counters.items_dropped).toBeGreaterThan(dropsBefore);
+  };
+
+  it('a drop into full storage salvages the weakest item for its scraps, never better or worn gear', () => {
+    const h = fullStorage(0, GEAR_STORAGE_CAP, (d) => {
+      d.inventory[GEAR_STORAGE_CAP - 1].rarity = 4; // The oldest item is a Mythic.
+      d.inventory[7].itemLevel = 1;
+      d.equipped.boots = { id: 9, slot: 'boots', rarity: 0, itemLevel: 1, affixes: {}, seen: true };
+    });
+    beatBoss(h);
+    const ids = h.state.inventory.map((i) => i.id);
+    expect(ids).toHaveLength(GEAR_STORAGE_CAP);
+    expect(ids).not.toContain(1007);
+    expect(ids).toContain(1000 + GEAR_STORAGE_CAP - 1);
+    expect(h.state.equipped.boots.id).toBe(9);
+    expect(h.state.currencies.void_scraps).toBeGreaterThanOrEqual(2);
+    // Not the player's own salvage, so it moves no quest.
+    expect(h.state.quests.counters.salvage ?? 0).toBe(0);
+  });
+
+  it('a drop weaker than everything in full storage is the one salvaged, and is not announced as acquired', () => {
+    const h = fullStorage(4, GEAR_STORAGE_CAP);
+    beatBoss(h);
+    expect(h.state.inventory.every((i) => i.id < 5000)).toBe(true);
+    const toasts = h.fx.flatMap((f) => (f.type === 'toast' ? [f.text] : []));
+    expect(toasts.some((t) => t.startsWith('STORAGE FULL'))).toBe(true);
+    expect(toasts.some((t) => t.endsWith('acquired'))).toBe(false);
+  });
+
+  it('equally weak items go oldest first, also after a save and reload', () => {
+    const h = fullStorage(0, GEAR_STORAGE_CAP, (d) => {
+      d.inventory[GEAR_STORAGE_CAP - 1].affixes = { tap_flat: 1 }; // Marks the oldest.
+      d.inventory[0].affixes = { tap_flat: 2 }; // Marks the newest.
+    });
+    h.state = deserialize(serialize(h.state, T0), T0, () => 0.5)!.state;
+    beatBoss(h);
+    const marks = h.state.inventory.filter((i) => i.slot === 'ring' && i.itemLevel === 5).map((i) => i.affixes.tap_flat);
+    expect(marks).toContain(2);
+    expect(marks).not.toContain(1);
+  });
+
+  it('an oversized old save is trimmed on the next drop; taking gear off at the cap keeps it', () => {
+    const h = fullStorage(1, GEAR_STORAGE_CAP + 50, (d) => {
+      d.equipped.boots = { id: 9, slot: 'boots', rarity: 0, itemLevel: 1, affixes: {}, seen: true };
+    });
+    h.dispatch({ type: 'UNEQUIP_ITEM', slot: 'boots' });
+    expect(h.state.inventory[0].id).toBe(9);
+    beatBoss(h);
+    expect(h.state.inventory).toHaveLength(GEAR_STORAGE_CAP);
   });
 
   it('gear affixes reach the damage formula', () => {

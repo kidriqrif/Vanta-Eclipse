@@ -11,6 +11,8 @@ export const ECLIPSE_UNLOCK_LEVEL = 50;
 export const ARCADE_UNLOCK_LEVEL = 20;
 export const MIN_OFFLINE_SECONDS = 60;
 export const CARD_COLLECTION_CAP = 200;
+/** Checked when gear drops; items the player forges or takes off may pass it until the next drop. */
+export const GEAR_STORAGE_CAP = 200;
 export const PROCESSED_TRANSACTIONS_KEPT = 200;
 export const WORLD_TWO_FIRST_LEVEL = 51;
 /** Every 50th level is a world boss (M5): it unlocks the next world and drops better gear. */
