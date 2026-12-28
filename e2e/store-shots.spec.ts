@@ -144,7 +144,7 @@ async function setFight(page: Page, level: number, defId: string, { boss = false
   const laterRun = level < WORLD_TWO_FIRST_LEVEL ? `s.peakRunLevel = ${level}; s.unlockedWorlds = ['dark_forest'];` : '';
   await patchState(
     page,
-    `s.combat = { ...s.combat, mode: '${boss ? 'BOSS_FIGHT' : 'NORMAL'}', level: ${level}, autoAcc: 0, bossTimeLeft: 29.6,
+    `s.combat = { ...s.combat, mode: '${boss ? 'BOSS_FIGHT' : 'NORMAL'}', level: ${level}, autoAcc: 0, bossTimeLeft: 60,
        enemy: { defId: '${defId}', level: ${level}, maxHp: ${maxHp}, hp: ${Math.round(maxHp * hpFrac)}, isBoss: ${boss} } };
      s.ui.combo = { count: ${combo}, lastAt: Date.now() };
      ${laterRun}`,
