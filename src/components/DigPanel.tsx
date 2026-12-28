@@ -10,6 +10,8 @@ import { PanelHeader, TabBody } from './ui';
 const selectDig = (s: GameState) => s.dig;
 const selectOpen = (s: GameState) => s.lifetimePeakLevel >= DIG_UNLOCK_LEVEL;
 
+const DOUBLE_TAP_MS = 400;
+
 const FINDS: Record<DigFind, { name: string; icon: LucideIcon | null; tone: string }> = {
   stone: { name: 'stone', icon: null, tone: 'text-dim border-line' },
   scraps: { name: 'scraps', icon: Hammer, tone: 'text-gold border-gold/50' },
@@ -49,7 +51,7 @@ export const DigPanel: React.FC = () => {
   const dispatch = useDispatch();
   const dig = useGameState(selectDig);
   const open = useGameState(selectOpen);
-  const [last, setLast] = useState<{ text: string; index?: number } | null>(null);
+  const [last, setLast] = useState<{ text: string; index?: number; at?: number } | null>(null);
 
   const found = dig.tiles.some((t) => t.find === 'stairs' && t.dug);
   const empty = dig.picks < 1;
@@ -115,11 +117,13 @@ export const DigPanel: React.FC = () => {
                   type="button"
                   aria-disabled={dug ? !stairs : empty}
                   aria-label={`${where(i)}: ${label}`}
-                  onClick={() => {
+                  onClick={(e) => {
                     if (stairs) {
+                      // The second tap of a double tap must not leave the layer the first one just opened.
+                      if (last?.at !== undefined && e.timeStamp - last.at < DOUBLE_TAP_MS) return;
                       if (dispatch({ type: 'DIG_DESCEND' }).ok) setLast({ text: 'A fresh layer.' });
                     } else if (!dug && !empty) {
-                      setLast({ text: describe(dispatch({ type: 'DIG_TILE', index: i })), index: i });
+                      setLast({ text: describe(dispatch({ type: 'DIG_TILE', index: i })), index: i, at: e.timeStamp });
                     }
                   }}
                   className={`h-8 border flex items-center justify-center gap-1 text-xs font-mono-code font-bold ${

@@ -450,32 +450,33 @@ changes.
 
 ## 10. Release notes for 1.4.0 ("What's new", en-US)
 
-For the closed-testing release. **477 characters** including the 8 line breaks
-(485 if Play counts a line break as two), under the 500 limit.
+For the closed-testing release. **466 characters** including the 7 line breaks
+(473 if Play counts a line break as two), under the 500 limit.
 
 ```
 <en-US>
 Rebuilt so the rules work as described.
-• Bosses are a real 30-second gate fight. Lose, farm the level below, then try again.
+• New: a third world, and the Dig, a side game for the waits.
+• The climb is tougher from level 51. Deeper runs go back there and keep their best level.
+• Bosses are a real 30-second fight. Lose, farm, try again.
 • All seven minigames fixed, with one payout per game. Records start fresh.
-• Quests that could not be claimed now can be.
-• Forge cost, duplicate items and salvage fixed.
+• Quests, forge, salvage and saving fixed.
 • Real music, sound effects and vibration.
-• Progress saves when you leave the app.
-• The broken Play Games sign-in is removed.
 • Paid items show COMING SOON until purchases open.
 </en-US>
 ```
 
-Each line comes from the code: the 30-second timer (BOSS_FIGHT_SECONDS in
+Each line comes from the code: the third world (`src/data/definitions.ts`), the
+Dig (`src/game/dig.ts`), the tougher climb (`src/game/stats.ts`) and the move
+back to level 51 (`src/game/save.ts`); the 30-second timer (BOSS_FIGHT_SECONDS in
 `src/game/state.ts`) and farming below the gate (`src/game/reducer.ts`); one
 payout per run and records from wins only (`src/game/reducer.ts`); the quest,
-forge, audio, save and Play Games fixes from the 1.4.0 rebuild; COMING SOON
+forge, audio and save fixes from the 1.4.0 rebuild; COMING SOON
 (`src/components/ShopPanel.tsx`, `src/components/NoAdsModal.tsx`, gated by
 `src/services/billing.ts`).
 
 **Optional variant for the first production release**, when public players have
-never seen the old build. **401 characters** including the 7 line breaks (408
+never seen the old build. **438 characters** including the 7 line breaks (445
 if a line break counts as two):
 
 ```
@@ -483,9 +484,9 @@ if a line break counts as two):
 First public release.
 • Tap to fight; auto-attack takes over from level 15.
 • A boss guards every tenth level, on a 30-second timer.
-• Two worlds, gear in five rarities, five relics and two companions.
+• Three worlds, gear in five rarities, five relics and two companions.
 • Eclipse resets a run for Void Crystals and permanent powers.
-• Seven arcade minigames from level 20.
+• Dig for scraps and gear while you wait, and play seven arcade minigames.
 • Daily quests, quest chains and achievements.
 • Plays offline. Progress is saved on your phone.
 </en-US>
@@ -508,7 +509,7 @@ Play Store as usual. If the update has not appeared yet, wait a few hours and
 check Manage apps & device. Please stay opted in to the test.
 
 Your progress carries over by itself: levels, currencies, gear, relics,
-companions, cards, quest progress and trails. Three things are different:
+companions, cards, quest progress and trails. Four things are different:
 
 1. Remove Ads and the Starter Pack. The old build gave these to everyone
    without payment, so they are not carried over. The crystals, tokens and
@@ -521,6 +522,9 @@ companions, cards, quest progress and trails. Three things are different:
 
 3. Ads are Google's test ads for now, labelled as test ads.
 
+4. Enemies grow tougher from level 51. A run that is past it goes back to
+   level 51. Your best level, and what an Eclipse pays you, stay the same.
+
 The full list of changes is in the "What's new" notes on the Play Store page.
 If anything looks wrong, reply to this email or write to
 vantrexagames@gmail.com.
@@ -529,7 +533,8 @@ Thank you for testing.
 ```
 
 Where it comes from: `src/game/save.ts` (the v1 migration drops the
-entitlements and the minigame records, and keeps currencies and owned trails),
+entitlements and the minigame records, and keeps currencies and owned trails;
+a run past level 51 goes back there),
 `src/hooks/useMonetization.ts` (bonuses are instant only with Remove Ads), and
 `src/config/monetization.ts` (sample ad IDs, isTesting true).
 

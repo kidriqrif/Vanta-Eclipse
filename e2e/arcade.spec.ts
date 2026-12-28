@@ -47,9 +47,15 @@ test('the Dig plays while the fight goes on, and fits a small screen', async ({ 
   await first.press('Enter');
   await expect(first).not.toHaveAccessibleName(/: dig$/);
   await expect(first).toBeFocused();
-  const stairs = (await getState(page)).dig.tiles.findIndex((t) => t.find === 'stairs');
-  if (stairs > 0) await page.getByRole('button', { name: `Row ${Math.floor(stairs / 6) + 1}, column ${(stairs % 6) + 1}: dig` }).click();
-  await page.getByRole('button', { name: /go down/i }).click();
+
+  // The stairs at row 2, column 3. A double tap uncovers them and stays; a later tap goes down.
+  await patchState(page, "const t = s.dig.tiles; const from = t.find((x) => x.find === 'stairs'); from.find = t[8].find; t[8].find = 'stairs';");
+  await page.getByRole('button', { name: 'Row 2, column 3: dig' }).dblclick();
+  const down = page.getByRole('button', { name: /go down/i });
+  await expect(down).toBeVisible();
+  expect((await getState(page)).dig.depth).toBe(1);
+  await page.waitForTimeout(450);
+  await down.click();
   await expect(tiles).toHaveCount(30);
   expect((await getState(page)).dig.depth).toBe(2);
   await expect.poll(async () => (await getState(page)).quests.counters.kills ?? 0, { timeout: 20_000 }).toBeGreaterThan(kills);
