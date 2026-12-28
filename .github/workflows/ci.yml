@@ -45,5 +45,13 @@ jobs:
       - run: npm ci
       # The web build, then npx cap sync android.
       - run: npm run android:sync
-      - run: ./gradlew assembleDebug
+      # A throwaway key: proves the signing setup works. The real upload key never comes here.
+      - run: |
+          keytool -genkeypair -keystore ci.jks -alias ci -storepass ci-only -keypass ci-only -keyalg RSA -dname CN=ci
+          printf 'storeFile=ci.jks\nstorePassword=ci-only\nkeyAlias=ci\nkeyPassword=ci-only\n' > key.properties
+          ./gradlew assembleDebug bundleRelease
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q 'jar verified'
+        working-directory: android
+      # Play needs native libraries aligned to 16 KB pages. There are none; if this fails, check the new one.
+      - run: "! unzip -l app/build/outputs/bundle/release/app-release.aab | grep '\\.so$'"
         working-directory: android

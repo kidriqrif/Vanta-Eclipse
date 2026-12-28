@@ -52,12 +52,12 @@ These are what a long-lived release would normally have. None stops a launch.
 ## Build and sign
 
 - [x] **Identity.** Package `com.vantrexagames.vantaeclipse` in
-      `android/app/build.gradle` and `capacitor.config.ts`. Permanent once
+      `android/app/build.gradle.kts` and `capacitor.config.ts`. Permanent once
       published.
 - [x] **SDK levels** in `android/variables.gradle`: minSdk 24, compileSdk 36,
       targetSdk 36. Play raises the minimum target every August.
 - [x] **Version.** versionName 1.4.0 and versionCode 5 in
-      `android/app/build.gradle`, and 1.4.0 in `package.json` (the game shows
+      `android/app/build.gradle.kts`, and 1.4.0 in `package.json` (the game shows
       that one in Settings). Change them together.
 - [x] **Secrets cannot be committed.** `.gitignore` blocks keystores,
       key.properties, google-services.json, service-account JSON and built

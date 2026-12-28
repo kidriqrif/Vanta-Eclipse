@@ -6,7 +6,7 @@ message for the closed testers. Checked on 2026-10-06 against the code on the ma
 own pages, which were fetched the same day (listed under Sources at the end).
 
 The build in question: package com.vantrexagames.vantaeclipse, versionName
-1.4.0, versionCode 5, targetSdk 36 (`android/app/build.gradle`,
+1.4.0, versionCode 5, targetSdk 36 (`android/app/build.gradle.kts`,
 `android/variables.gradle`). The closed testing track still carries an
 earlier build; 1.4.0 has not been uploaded yet (see
 `production/release-checklist.md`).
