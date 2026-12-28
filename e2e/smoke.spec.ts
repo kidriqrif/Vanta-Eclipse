@@ -234,3 +234,21 @@ test('every sound decodes, and the music is music: once, half of the track was s
   expect(roughness.every(Number.isFinite)).toBe(true);
   expect(roughness.at(-1)).toBeLessThan(0.1);
 });
+
+test('a crash shows the error screen, which copies the save and restarts the game', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await freshGame(page);
+  await patchState(page, `${SKIP_GUIDE} s.currencies.essence = 777;`);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('vanta_eclipse_save_v1') ?? ''), { timeout: 10_000 }).toContain('"essence":777');
+
+  await patchState(page, 's.combat.enemy = null;').catch(() => undefined);
+  await expect(page.getByRole('heading', { name: /something went wrong/i })).toBeVisible();
+  await page.getByRole('button', { name: /copy save/i }).click();
+  await expect(page.getByText(/save copied/i)).toBeVisible();
+  expect(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())).currencies.essence).toBeGreaterThanOrEqual(777);
+
+  await page.getByRole('button', { name: /restart/i }).click();
+  await waitForStore(page);
+  await expect(page.getByRole('navigation')).toBeVisible();
+  expect((await getState(page)).currencies.essence).toBeGreaterThanOrEqual(777);
+});
