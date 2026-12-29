@@ -17,6 +17,7 @@ class AppReviewPlugin : Plugin() {
     fun requestReview(call: PluginCall) {
         val host = activity
         if (host == null) {
+            Log.w("AppReview", "Review request skipped: no activity")
             call.resolve()
             return
         }

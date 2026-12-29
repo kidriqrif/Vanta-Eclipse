@@ -308,7 +308,7 @@ is 10 s again. Two-thumb mashing for 30 s must never lock (thresholds in
 peak level 25, every guide tip seen and no review ask yet on this device (or play
 up to it; a fresh save gets there in its first run), stop tapping and sit in
 normal combat outside a boss fight, minigame, dialog and Eclipse flash: within
-20 s Play's review card appears once. Dismissing it changes nothing and the game goes on.
+20 s the game asks Play once, and Play's review card normally appears. Dismissing it changes nothing and the game goes on.
 No card appears before level 25, during a boss, minigame, guide tip or the
 Eclipse flash, or again within 60 days; after 3 asks it never appears again;
 replacing the save by import or reset keeps this device's ask count. A missing

@@ -67,10 +67,20 @@ describe('review prompt eligibility', () => {
   });
 
   it('waits out an autoclicker lockout, which clears the tap history', () => {
-    const s = calm((d) => { d.ui.tapGuard.lockedUntil = T0; });
-    expect(isReviewDue(s, T0 - 1)).toBe(false);
-    expect(isReviewDue(s, T0 + REVIEW_TAP_QUIET_MS - 1)).toBe(false);
-    expect(isReviewDue(s, T0 + REVIEW_TAP_QUIET_MS)).toBe(true);
+    const h = harness(calm());
+    const reasons: Array<string | undefined> = [];
+    for (let i = 0; i < 30; i++) {
+      reasons.push(h.dispatch({ type: 'TAP', x: 100, y: 100, touch: true }).reason);
+      expect(isReviewDue(h.state, T0 + i * 100), `tap ${i}`).toBe(false);
+      h.advance(100);
+    }
+    // The taps went through all three stages: accepted, caught, then ignored.
+    expect(reasons[0]).toBeUndefined();
+    expect(reasons).toContain('flagged');
+    expect(reasons.at(-1)).toBe('locked');
+    const open = h.state.ui.tapGuard.lockedUntil + REVIEW_TAP_QUIET_MS;
+    expect(isReviewDue(h.state, open - 1)).toBe(false);
+    expect(isReviewDue(h.state, open)).toBe(true);
   });
 
   it('holds the cooldown between asks and stops at the cap', () => {
