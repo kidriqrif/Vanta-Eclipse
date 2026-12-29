@@ -21,6 +21,8 @@ const BANNER_RETRY_MAX_MS = 5 * 60_000;
  * width, at least 50, at most 90 or 15% of the screen height.
  */
 const estimateBannerHeight = () => Math.round(Math.max(50, Math.min(window.innerWidth * (50 / 320), 90, window.screen.height * 0.15)));
+/** AdMob's plugin says a banner is removed just before it is, and a show in that gap would reuse the old one. */
+const BANNER_TURN_MS = 500;
 /** How long a rewarded ad may take to load, and then to appear, before the offer gives up. */
 const REWARDED_START_TIMEOUT_MS = 60_000;
 /** The game is back in front this long and AdMob still has not said the ad closed: it is over. */
@@ -112,6 +114,7 @@ class AdsService {
           this.bannerVisible = false;
           this.scheduleBannerRetry();
         });
+        window.screen.orientation.addEventListener('change', () => void this.remakeBanner());
       }
       let info = await AdMob.requestConsentInfo();
       if (!info.canRequestAds && info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
@@ -151,12 +154,16 @@ class AdsService {
     }
   }
 
-  private scheduleBannerRetry() {
-    if (!this.bannerWanted || this.bannerRetry) return;
+  private showBannerIn(ms: number) {
     this.bannerRetry = setTimeout(() => {
       this.bannerRetry = null;
       if (this.bannerWanted) void this.showBanner();
-    }, this.bannerRetryMs);
+    }, ms);
+  }
+
+  private scheduleBannerRetry() {
+    if (!this.bannerWanted || this.bannerRetry) return;
+    this.showBannerIn(this.bannerRetryMs);
     this.bannerRetryMs = Math.min(this.bannerRetryMs * 2, BANNER_RETRY_MAX_MS);
   }
 
@@ -196,6 +203,15 @@ class AdsService {
       this.scheduleBannerRetry();
     }
     this.notify();
+  }
+
+  /** A banner keeps the width it was made with, so a turned tablet needs a new one. */
+  private async remakeBanner() {
+    if (this.bannerShowing) await this.bannerShowing;
+    if (!this.bannerVisible) return;
+    this.bannerVisible = false;
+    await AdMob.removeBanner().catch(() => undefined);
+    if (this.bannerWanted && !this.bannerRetry) this.showBannerIn(BANNER_TURN_MS);
   }
 
   async hideBanner(): Promise<void> {

@@ -265,7 +265,7 @@ export const CombatArena: React.FC = () => {
               (min-h-0, with the width following the height) rather than pushing its corners into
               the chips above. */}
           <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 pointer-events-none">
-            <div ref={refs.box} className="relative h-28 min-h-0 max-h-full aspect-square shrink flex items-center justify-center">
+            <div ref={refs.box} className="relative h-28 wide:h-56 min-h-0 max-h-full aspect-square shrink flex items-center justify-center">
               <div ref={refs.sight} className="absolute inset-0" aria-hidden>
                 <span className={`absolute left-0 top-0 w-4 h-4 border-l-2 border-t-2 ${frameTone}`} aria-hidden />
                 <span className={`absolute right-0 top-0 w-4 h-4 border-r-2 border-t-2 ${frameTone}`} aria-hidden />

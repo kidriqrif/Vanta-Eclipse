@@ -17,7 +17,7 @@ updates.
   Capacitor 8. The game was built in Godot, ported to Unity, then to React;
   the old engines live only in git history.
 - **Orientation:** portrait, one column at most 448 CSS px wide, inside the
-  safe-area insets.
+  safe-area insets. Tablets may also be held sideways: arena left, tabs right.
 - **Audience:** idle-game players (Cookie Clicker, AdVenture Capitalist,
   Melvor Idle) who also want light RPG progression.
 

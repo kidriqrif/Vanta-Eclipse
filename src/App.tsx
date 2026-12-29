@@ -92,15 +92,16 @@ const GameShell: React.FC = () => {
     // Absolute, not fixed (like #root): a fixed frame is its own stacking context, and dialogs
     // portaled to the body would then cover the toasts and the full-screen overlays inside it.
     <div ref={shellRef} className="absolute inset-0 overflow-hidden select-none bg-abyss text-ink flex justify-center font-tech safe-top safe-bottom safe-x">
-      <div className="relative w-full max-w-md h-full flex flex-col bg-void sm:border-x-2 sm:border-line">
-        {/* Three fixed zones: the arena (45%), the data ticker (5%) and the tab deck (50%). */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-[minmax(0,45fr)_minmax(36px,5fr)_minmax(0,50fr)]">
+      <div className="relative w-full max-w-md wide:max-w-none h-full flex flex-col bg-void sm:border-x-2 sm:border-line">
+        {/* Three fixed zones: the arena (45%), the data ticker (5%) and the tab deck (50%).
+            On a tablet held sideways the deck moves to the right of the other two. */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-[minmax(0,45fr)_minmax(36px,5fr)_minmax(0,50fr)] wide:grid-cols-[minmax(0,1fr)_28rem] wide:grid-rows-[minmax(0,1fr)_48px]">
           <section aria-label="Arena" className="min-h-0 flex flex-col">
             <Header onOpenSettings={() => setSettingsOpen(true)} onOpenNoAds={() => setNoAdsOpen(true)} />
             <CombatArena />
           </section>
           <Ticker />
-          <section aria-label="Tabs" className="min-h-0 flex flex-col bg-void">
+          <section aria-label="Tabs" className="min-h-0 flex flex-col bg-void wide:col-start-2 wide:row-start-1 wide:row-span-2 wide:border-l-2 wide:border-line">
             <GuideBar tab={activeTab} onOpenGoal={openGoal} />
             {/* Only the active tab's body scrolls; containment keeps its redraws in here. Not on the
                 section: it would clip the MORE menu, which opens upward past the deck. */}

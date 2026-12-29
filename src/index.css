@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A tablet on its side: the arena and the tabs sit side by side. Phones never match, even turned. */
+@custom-variant wide (@media (orientation: landscape) and (min-width: 840px) and (min-height: 480px));
+
 /*
  * The palette. Use these as Tailwind classes (bg-panel, text-neon, border-line, text-gold/60 ...),
  * never hex literals in a component, so the theme lives in one place. Moody and hard: near-black

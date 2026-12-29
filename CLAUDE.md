@@ -54,7 +54,8 @@ Keep it to these. Add to the right one instead of starting a new document.
   Mono) for copy, labels and button text. No sans-serif.
 - **Layout:** `src/App.tsx` is a fixed, unscrollable frame of three zones: the
   arena (45%), the data ticker (5%) and the tab deck (50%), inside the
-  safe-area insets. Only a tab's `TabBody` scrolls.
+  safe-area insets. On a tablet held sideways (`wide:`) the deck sits to the
+  right of the other two. Only a tab's `TabBody` scrolls.
 - **UI primitives** in `src/components/ui/`: `Panel`, `PanelHeader`, `TabBody`,
   `Button`, `TwoTapButton` (destructive or expensive actions) and `Modal` (wires
   the Android back button). Any other overlay registers its own back handler

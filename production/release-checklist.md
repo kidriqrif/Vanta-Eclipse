@@ -315,9 +315,9 @@ replacing the save by import or reset keeps this device's ask count. A missing
 card is Play's choice (quota), unless logcat shows an `AppReview` warning: then
 the request itself failed.
 
-**Screen.** It stays portrait with auto-rotate on (Android 16 exempts games
-from forced landscape on large screens, and the manifest declares
-`appCategory="game"`; check once on a tablet or foldable). On an Android 15+
+**Screen.** A phone stays portrait with auto-rotate on. A tablet turns: sideways,
+the arena is on the left and the tabs on the right, an open tab, dialog or
+minigame survives the turn, and the banner is replaced by one of the new width. On an Android 15+
 phone with a camera cutout, nothing sits under the status bar, cutout or
 gesture handle. Text is legible at arm's length and taps land where they look.
 The frame never scrolls or bounces, and a double tap never zooms; only the open
