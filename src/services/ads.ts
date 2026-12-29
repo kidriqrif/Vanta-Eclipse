@@ -62,9 +62,12 @@ class AdsService {
     this.listeners.forEach((l) => l());
   }
 
-  /** Height in CSS px the native banner currently covers at the bottom of the screen. */
+  /**
+   * Height in CSS px kept free for the banner. It stays reserved while a failed banner waits to retry:
+   * otherwise every retry would move the tab bar under the player's finger.
+   */
   getBannerHeight(): number {
-    return this.bannerVisible ? this.bannerHeight : 0;
+    return this.bannerWanted ? this.bannerHeight : 0;
   }
 
   isPrivacyOptionsRequired(): boolean {
@@ -95,7 +98,7 @@ class AdsService {
       if (!this.listenersAdded) {
         this.listenersAdded = true;
         await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
-          this.bannerHeight = size.height || 0;
+          this.bannerHeight = size.height || this.bannerHeight;
           this.notify();
         });
         await AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
@@ -104,8 +107,6 @@ class AdsService {
         // A no-fill destroys the native view; schedule a retry instead of giving up for the session.
         await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
           this.bannerVisible = false;
-          this.bannerHeight = 0;
-          this.notify();
           this.scheduleBannerRetry();
         });
       }
@@ -193,6 +194,7 @@ class AdsService {
 
   async hideBanner(): Promise<void> {
     this.bannerWanted = false;
+    this.notify();
     if (this.bannerRetry) {
       clearTimeout(this.bannerRetry);
       this.bannerRetry = null;
@@ -201,7 +203,6 @@ class AdsService {
     if (this.bannerShowing) await this.bannerShowing;
     if (!this.isNative || !this.bannerVisible) return;
     this.bannerVisible = false;
-    this.notify();
     try {
       await AdMob.removeBanner();
     } catch {

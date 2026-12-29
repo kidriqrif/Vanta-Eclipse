@@ -12,13 +12,8 @@ import { Button, PanelHeader, TabBody, TwoTapButton } from './ui';
 type BranchId = SkillNodeDefinition['branch'];
 type Filter = 'ALL' | BranchId;
 
-const BRANCHES: { id: BranchId; blurb: string }[] = [
-  { id: 'Fortune', blurb: 'Essence and offline earnings' },
-  { id: 'Ascendance', blurb: 'Crystal payout and boss damage' },
-  { id: 'Automation', blurb: 'Auto-attack' },
-  { id: 'Might', blurb: 'Tap and crit damage' },
-];
-const FILTERS: Filter[] = ['ALL', ...BRANCHES.map((b) => b.id)];
+const BRANCHES: BranchId[] = ['Fortune', 'Ascendance', 'Automation', 'Might'];
+const FILTERS: Filter[] = ['ALL', ...BRANCHES];
 
 /** The branch filter survives tab switches for the session. */
 let lastFilter: Filter = 'ALL';
@@ -52,8 +47,6 @@ function effectLine(def: SkillNodeDefinition, level: number): string {
 
 const selectCrystals = (s: GameState) => s.currencies.void_crystals;
 const selectPeakRun = (s: GameState) => s.peakRunLevel;
-const selectPeakLifetime = (s: GameState) => s.lifetimePeakLevel;
-const selectEclipseCount = (s: GameState) => s.eclipseCount;
 /** What an Eclipse would pay at the unlock level, with the powers the player owns now. */
 const selectPayoutAtUnlock = (s: GameState) =>
   eclipsePayout({ ...s, peakRunLevel: Math.max(s.peakRunLevel, ECLIPSE_UNLOCK_LEVEL) });
@@ -137,8 +130,6 @@ export const EclipsePanel: React.FC = () => {
   const dispatch = useDispatch();
   const crystals = useGameState(selectCrystals);
   const peakRun = useGameState(selectPeakRun);
-  const peakLifetime = useGameState(selectPeakLifetime);
-  const eclipseCount = useGameState(selectEclipseCount);
   const payout = useGameState(eclipsePayout);
   const payoutAtUnlock = useGameState(selectPayoutAtUnlock);
   const hasReflex = useGameState(selectHasReflex);
@@ -166,7 +157,7 @@ export const EclipsePanel: React.FC = () => {
     }
   };
 
-  const shownBranches = filter === 'ALL' ? BRANCHES : BRANCHES.filter((b) => b.id === filter);
+  const shownBranches = filter === 'ALL' ? BRANCHES : BRANCHES.filter((b) => b === filter);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -174,7 +165,6 @@ export const EclipsePanel: React.FC = () => {
         icon={<Moon size={16} className="text-crimson" aria-hidden />}
         tone="crimson"
         title="ECLIPSE"
-        subtitle="Trade this run for powers."
         right={
           <span className="text-[11px] font-mono-code font-bold text-purple border border-purple/50 px-1.5 py-1">
             <span aria-hidden>◆ </span>
@@ -186,23 +176,10 @@ export const EclipsePanel: React.FC = () => {
 
       <TabBody>
         <section className="bg-panel border border-crimson/60 p-2.5 flex flex-col gap-2.5">
-          <div className="grid grid-cols-3 gap-1.5">
-            {[
-              { label: 'Run peak', value: `Lv ${formatNumber(peakRun)}` },
-              { label: 'Best ever', value: `Lv ${formatNumber(peakLifetime)}` },
-              { label: 'Eclipses', value: formatNumber(eclipseCount) },
-            ].map((s) => (
-              <div key={s.label} className="bg-panel2 border border-line px-1.5 py-1 flex flex-col items-center min-w-0">
-                <span className="text-[9px] font-tech text-dim uppercase tracking-wider">{s.label}</span>
-                <span className="text-xs font-mono-code font-bold text-ink truncate max-w-full">{s.value}</span>
-              </div>
-            ))}
-          </div>
-
           {unlocked ? (
             <p className="text-[11px] font-tech text-ink leading-snug">
               Collapse now for{' '}
-              <span className="font-mono-code font-bold text-purple">◆ {formatNumber(payout)} Void Crystals</span>. Higher peaks pay more.
+              <span className="font-mono-code font-bold text-purple">◆ {formatNumber(payout)} Void Crystals</span>.
             </p>
           ) : (
             <div className="flex flex-col gap-1">
@@ -226,34 +203,40 @@ export const EclipsePanel: React.FC = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-display font-bold text-crimson uppercase flex items-center gap-1">
-                <RotateCcw size={11} aria-hidden /> Reset
-              </span>
-              <ul className="flex flex-col gap-1">
-                <ListItem>Essence → 0</ListItem>
-                <ListItem>All upgrades</ListItem>
-                <ListItem>Level → 1, Dark Forest</ListItem>
-                <ListItem>Worlds re-lock</ListItem>
-                {!hasReflex && <ListItem>Auto-attack until level {formatNumber(AUTO_ATTACK_UNLOCK_LEVEL)}</ListItem>}
-              </ul>
+          <p className="text-[10px] font-tech text-dim leading-snug">
+            Level, essence and upgrades reset. Gear, relics, companions and powers stay.
+          </p>
+          <details>
+            <summary className="more min-h-[32px] text-[10px] font-tech font-bold text-ink uppercase">Full list</summary>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-display font-bold text-crimson uppercase flex items-center gap-1">
+                  <RotateCcw size={11} aria-hidden /> Reset
+                </span>
+                <ul className="flex flex-col gap-1">
+                  <ListItem>Essence → 0</ListItem>
+                  <ListItem>All upgrades</ListItem>
+                  <ListItem>Level → 1, Dark Forest</ListItem>
+                  <ListItem>Worlds re-lock</ListItem>
+                  {!hasReflex && <ListItem>Auto-attack until level {formatNumber(AUTO_ATTACK_UNLOCK_LEVEL)}</ListItem>}
+                </ul>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-display font-bold text-toxic uppercase flex items-center gap-1">
+                  <ShieldCheck size={11} aria-hidden /> Kept
+                </span>
+                <ul className="flex flex-col gap-1">
+                  <ListItem>Crystals and Ascendant Powers</ListItem>
+                  <ListItem>Equipment and boss cards</ListItem>
+                  <ListItem>Relics</ListItem>
+                  <ListItem>Companions and levels</ListItem>
+                  <ListItem>Scraps and shards</ListItem>
+                  <ListItem>Lifetime stats and settings</ListItem>
+                  {hasReflex && <ListItem>Auto-attack from the start (Eternal Reflex)</ListItem>}
+                </ul>
+              </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-display font-bold text-toxic uppercase flex items-center gap-1">
-                <ShieldCheck size={11} aria-hidden /> Kept
-              </span>
-              <ul className="flex flex-col gap-1">
-                <ListItem>Crystals and Ascendant Powers</ListItem>
-                <ListItem>Equipment and boss cards</ListItem>
-                <ListItem>Relics</ListItem>
-                <ListItem>Companions and levels</ListItem>
-                <ListItem>Scraps and shards</ListItem>
-                <ListItem>Lifetime stats and settings</ListItem>
-                {hasReflex && <ListItem>Auto-attack from the start (Eternal Reflex)</ListItem>}
-              </ul>
-            </div>
-          </div>
+          </details>
 
           <TwoTapButton
             size="lg"
@@ -278,7 +261,6 @@ export const EclipsePanel: React.FC = () => {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2 px-0.5">
             <h3 className="text-xs font-display font-bold text-ink uppercase">Ascendant Powers</h3>
-            <span className="text-[10px] font-tech text-dim">Kept through every Eclipse.</span>
           </div>
           <div className="grid grid-cols-5 border border-line bg-panel" role="group" aria-label="Filter powers by branch">
             {FILTERS.map((f) => {
@@ -301,12 +283,11 @@ export const EclipsePanel: React.FC = () => {
         </div>
 
         {shownBranches.map((b) => (
-          <div key={b.id} className="flex flex-col gap-1.5">
+          <div key={b} className="flex flex-col gap-1.5">
             <div className="flex items-baseline gap-2 px-0.5 pt-1">
-              <span className="text-[11px] font-tech font-bold text-neon uppercase tracking-wider">{b.id}</span>
-              <span className="text-[10px] font-tech text-dim truncate">{b.blurb}</span>
+              <span className="text-[11px] font-tech font-bold text-neon uppercase tracking-wider">{b}</span>
             </div>
-            {SKILLS.filter((s) => s.branch === b.id).map((def) => (
+            {SKILLS.filter((s) => s.branch === b).map((def) => (
               <SkillNode key={def.id} def={def} />
             ))}
           </div>

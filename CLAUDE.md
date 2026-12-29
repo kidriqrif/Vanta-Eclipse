@@ -59,6 +59,9 @@ Keep it to these. Add to the right one instead of starting a new document.
   `Button`, `TwoTapButton` (destructive or expensive actions) and `Modal` (wires
   the Android back button). Any other overlay registers its own back handler
   with `useBackHandler`.
+- **Keep screens calm.** Show a number once, on the screen that uses it. How a
+  tab works belongs in its `?` card (`TAB_HELP`), and detail folds into a
+  `<details>` with a `.more` summary.
 - **Touch targets** are at least 32 CSS px; never show state by colour alone
   (`design/game-design.md`).
 - **Timers** are cleared in effect cleanups; minigames unmount mid-play.

@@ -240,6 +240,22 @@
   background: #2a1218;
 }
 
+/* The heading of a folded section (<summary>): its arrow points down while folded, up while open. */
+.more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.more::after {
+  content: '▾';
+  margin-left: auto;
+  font-size: 16px;
+}
+details[open] > .more::after {
+  content: '▴';
+}
+
 .hud-btn-ghost {
   background: var(--color-panel);
   border-color: var(--color-line);

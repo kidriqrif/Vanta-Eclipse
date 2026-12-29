@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Anchor, ChevronsUp, CirclePause, Crown, Gem, Ghost, Skull, Swords, Timer, Undo2 } from 'lucide-react';
-import { ENEMIES, RELICS, UPGRADES, upgradeTier } from '../data/definitions';
+import { Anchor, ChevronsUp, CirclePause, Crown, Ghost, Skull, Swords, Timer, Undo2 } from 'lucide-react';
+import { ENEMIES, UPGRADES, upgradeTier } from '../data/definitions';
 import { comboBonus } from '../game/reducer';
 import { selectActiveCosmetic } from '../game/selectors';
 import { BOSS_FIGHT_SECONDS, WORLD_BOSS_EVERY, type GameState } from '../game/state';
-import { petDisplayName, petLevel, petSprite } from '../game/stats';
-import { shallowEqual, useDispatch, useFx, useGameState, useNow, useStats } from '../hooks/useGame';
+import { petLevel, petSprite } from '../game/stats';
+import { shallowEqual, useDispatch, useFx, useGameState, useNow } from '../hooks/useGame';
 import { formatDuration, formatNumber, formatPercent } from '../utils/numberFormat';
 import { useArenaMotion } from './arena/useArenaMotion';
 import { clamp } from './minigames/types';
@@ -110,27 +110,23 @@ const StageTrack: React.FC<{ level: number; bossFight: boolean }> = React.memo((
       role="img"
       aria-label={`Stage ${stage}, level ${level} of ${last}${worldGate}`}
     >
-      <span className="shrink-0 w-12 flex flex-col leading-none">
-        <span className="text-[8px] font-tech text-dim tracking-widest">STAGE</span>
-        <span className="text-sm font-mono-code font-black text-ink">{formatNumber(stage)}</span>
-      </span>
-      <ol className="flex-1 min-w-0 grid grid-cols-10 gap-[3px]" aria-hidden>
+      <ol className="flex-1 min-w-0 grid grid-cols-10 items-center gap-[3px]" aria-hidden>
         {Array.from({ length: 10 }, (_, i) => {
           const lv = first + i;
           const gate = lv % 10 === 0;
           const world = lv % WORLD_BOSS_EVERY === 0;
           const current = lv === level;
           const cleared = lv < level;
-          let cls = 'bg-panel border-line text-dim';
-          if (cleared) cls = 'bg-neon/25 border-neon/50 text-neon';
+          let cls = 'bg-panel border-line';
+          if (cleared) cls = 'bg-neon/25 border-neon/50';
           if (gate && !current) cls = world ? 'bg-abyss border-gold text-gold' : 'bg-abyss border-crimson text-crimson';
           if (current) cls = bossFight || gate ? 'bg-crimson border-crimson text-abyss' : 'bg-amber border-amber text-abyss';
           return (
             <li
               key={lv}
-              className={`h-6 border flex items-center justify-center shadow-hard ${cls} ${current ? 'scale-110 z-10' : ''}`}
+              className={`${gate ? 'h-4' : 'h-2'} border flex items-center justify-center shadow-hard ${cls}`}
             >
-              {world ? <Crown size={11} /> : gate ? <Skull size={11} /> : <span className="text-[9px] font-mono-code font-bold">{String(lv).slice(-3)}</span>}
+              {world ? <Crown size={11} /> : gate && <Skull size={11} />}
             </li>
           );
         })}
@@ -146,7 +142,6 @@ StageTrack.displayName = 'StageTrack';
  */
 export const CombatArena: React.FC = () => {
   const dispatch = useDispatch();
-  const stats = useStats();
   const mode = useGameState((s) => s.combat.mode);
   const level = useGameState((s) => s.combat.level);
   const enemy = useGameState((s) => s.combat.enemy);
@@ -158,7 +153,6 @@ export const CombatArena: React.FC = () => {
   const { trailColor } = useGameState(selectActiveCosmetic);
   const petId = useGameState((s) => s.activePetId);
   const petLvl = useGameState((s) => (s.activePetId ? petLevel(s, s.activePetId) : 0));
-  const relicId = useGameState((s) => s.activeRelicId);
   const locked = useActiveUntil(lockedUntil);
 
   const tiers = useGameState(selectTiers, shallowEqual);
@@ -227,14 +221,8 @@ export const CombatArena: React.FC = () => {
   const isBossFight = mode === 'BOSS_FIGHT';
   const isBoss = enemy.isBoss;
   const BossIcon = level % WORLD_BOSS_EVERY === 0 ? Crown : Skull;
-  const lv = formatNumber(level);
   const gateNext = (level + 1) % 10 === 0;
-  const nextLv = formatNumber(level + 1);
   const frameTone = isBoss ? 'border-crimson' : 'border-neon';
-
-  const relic = relicId ? RELICS.find((r) => r.id === relicId) : undefined;
-  const petName = petId ? petDisplayName(petId, petLvl) : '';
-  const petImg = petId ? petSprite(petId, petLvl) : '';
 
   return (
     <div
@@ -261,36 +249,16 @@ export const CombatArena: React.FC = () => {
         <div className="absolute inset-0 px-2 pt-2 pb-2 flex flex-col gap-1.5">
           <StageTrack level={level} bossFight={isBossFight} />
 
-          {/* Companion and relic, and the combo meter */}
+          {/* The active companion, and the combo meter */}
           <div className="relative h-6 shrink-0 flex items-start justify-between gap-2 pointer-events-none">
-            <div className="flex items-center gap-1 min-w-0">
-              {petId && (
-                <span className="h-6 flex items-center gap-1 bg-panel border border-line shadow-hard pl-0.5 pr-1.5 min-w-0">
-                  {petImg && <img src={petImg} alt="" draggable={false} className="w-5 h-5 object-contain pixelated anim-bob" />}
-                  <span className="text-[10px] font-tech font-bold text-neon truncate max-w-[72px]">{petName}</span>
+            {petId && <img src={petSprite(petId, petLvl)} alt="" draggable={false} className="w-6 h-6 object-contain pixelated anim-bob" />}
+            {combo >= COMBO_MIN && (
+              <span className="ml-auto h-6 flex items-center bg-gold text-abyss border border-gold shadow-hard px-1.5">
+                <span className="text-[10px] font-mono-code font-black whitespace-nowrap">
+                  ×{formatNumber(combo)} · {formatPercent(comboBonus(combo), 0)}
                 </span>
-              )}
-              {relic && (
-                <span className="h-6 flex items-center gap-1 bg-panel border border-line shadow-hard px-1.5 min-w-0">
-                  <Gem size={10} className="text-gold shrink-0 anim-bob" aria-hidden />
-                  <span className="text-[10px] font-tech font-bold text-gold truncate max-w-[72px]">{relic.displayName}</span>
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {combo >= COMBO_MIN && (
-                <span className="h-6 flex items-center bg-gold text-abyss border border-gold shadow-hard px-1.5">
-                  <span className="text-[10px] font-mono-code font-black whitespace-nowrap">
-                    ×{formatNumber(combo)} · {formatPercent(comboBonus(combo), 0)}
-                  </span>
-                </span>
-              )}
-              <span className="h-6 flex items-center gap-1 bg-panel border border-line shadow-hard px-1.5">
-                <span className="text-[9px] font-tech text-dim">CRIT</span>
-                <span className="text-[10px] font-mono-code font-bold text-gold">{formatNumber(stats.critChance * 100)}%</span>
-                <span className="text-[10px] font-mono-code font-bold text-crimson">×{formatNumber(stats.critDamage)}</span>
               </span>
-            </div>
+            )}
           </div>
 
           {/* The target: a hard bracket frame around the enemy. On a short screen the square shrinks
@@ -322,25 +290,18 @@ export const CombatArena: React.FC = () => {
                 </div>
               </div>
             </div>
-            <span
-              className={`shrink-0 max-w-full truncate px-2 py-0.5 bg-abyss border shadow-hard text-[11px] font-display font-bold uppercase ${
-                isBoss ? 'border-crimson text-crimson' : 'border-line text-ink'
-              }`}
-            >
-              {isBossFight && <BossIcon size={10} className="inline -mt-0.5 mr-1" aria-hidden />}
-              {enemyName}
-            </span>
           </div>
 
-          {/* HP */}
+          {/* Name and HP */}
           <div ref={refs.hud} className="shrink-0 flex flex-col gap-0.5 pointer-events-none">
             <div className="flex items-end justify-between px-0.5">
-              <span className={`text-[10px] font-tech font-bold tracking-widest uppercase ${isBoss ? 'text-crimson' : 'text-neon'}`}>
-                {isBoss ? 'Boss HP' : 'HP'}
+              <span className={`min-w-0 truncate text-[11px] font-display font-bold uppercase ${isBoss ? 'text-crimson' : 'text-ink'}`}>
+                {isBossFight && <BossIcon size={10} className="inline -mt-0.5 mr-1" aria-hidden />}
+                {enemyName}
               </span>
-              <span className="text-[10px] font-mono-code text-ink">
-                <span className="font-bold">{formatNumber(enemy.hp)}</span>
-                <span className="text-dim"> / {formatNumber(enemy.maxHp)}</span>
+              <span className="shrink-0 text-[10px] font-mono-code font-bold text-ink">
+                {formatNumber(enemy.hp)}
+                <span className="sr-only"> of {formatNumber(enemy.maxHp)} HP</span>
               </span>
             </div>
             <div className={`relative w-full bg-abyss border-2 shadow-hard ${isBoss ? 'h-4 border-crimson' : 'h-3 border-line'}`}>
@@ -377,15 +338,10 @@ export const CombatArena: React.FC = () => {
 
             {mode === 'FARM_MODE' && (
               <>
-                <div className="flex-1 min-w-0 flex flex-col leading-tight pointer-events-none">
-                  <span className="flex items-center gap-1 text-[10px] font-tech font-bold text-neon uppercase tracking-wider">
-                    <Anchor size={10} aria-hidden />
-                    Farming Lv. {lv}
-                  </span>
-                  <span className="text-[10px] font-tech text-dim uppercase truncate">
-                    {gateNext ? `Boss at Lv. ${nextLv}` : 'Kills repeat this level'}
-                  </span>
-                </div>
+                <span className="flex-1 min-w-0 flex items-center gap-1 text-[10px] font-tech font-bold text-neon uppercase tracking-wider pointer-events-none">
+                  <Anchor size={10} aria-hidden />
+                  Farming
+                </span>
                 {gateNext ? (
                   <Button size="sm" variant="solid" className="shrink-0" onPointerDown={stopTap} onClick={() => dispatch({ type: 'CHALLENGE_BOSS' })}>
                     <Swords size={12} aria-hidden />
@@ -402,12 +358,9 @@ export const CombatArena: React.FC = () => {
 
             {mode === 'NORMAL' && (
               <>
-                <div className="flex-1 min-w-0 flex flex-col leading-tight pointer-events-none">
-                  <span className="text-[10px] font-tech font-bold text-dim uppercase tracking-wider">Climbing</span>
-                  <span className="text-[10px] font-tech text-dim uppercase truncate">
-                    {gateNext ? `Next kill: boss at Lv. ${nextLv}` : 'Each kill goes up a level'}
-                  </span>
-                </div>
+                <span className="flex-1 min-w-0 text-[10px] font-tech font-bold text-dim uppercase tracking-wider pointer-events-none">
+                  {gateNext ? 'Boss next' : 'Climbing'}
+                </span>
                 <Button size="sm" variant="ghost" className="shrink-0" onPointerDown={stopTap} onClick={() => dispatch({ type: 'SET_FARM', on: true })}>
                   <Anchor size={12} aria-hidden />
                   HOLD LEVEL

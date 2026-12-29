@@ -277,8 +277,8 @@ restores it.
 **The banner never covers the game.** Every tab, the MORE sheet and the nav
 bar sit fully above it with a visible gap; no dialog, minigame or toast has a
 control under it; it sits above both gesture and three-button navigation; in
-airplane mode the strip collapses and the banner returns within minutes of
-reconnecting.
+airplane mode the strip stays, empty, so the nav bar never moves, and the
+banner returns within minutes of reconnecting.
 
 **Back button**, in this order: closes the open dialog; arms then forfeits a
 running minigame (a held boss resumes); goes from any tab to UPGRADES;

@@ -85,9 +85,11 @@ export const DigPanel: React.FC = () => {
               <span className="text-xs font-mono-code font-bold text-gold">
                 {formatNumber(dig.picks)} / {formatNumber(PICK_CAP)} <span className="text-[9px] font-tech font-normal text-dim">PICKS</span>
               </span>
-              <span className="text-[9px] font-tech text-dim">
-                {dig.picks >= PICK_CAP ? 'Full' : <>next in <NextPick anchor={dig.regenAnchor} /></>}
-              </span>
+              {dig.picks < PICK_CAP && (
+                <span className="text-[9px] font-tech text-dim">
+                  next in <NextPick anchor={dig.regenAnchor} />
+                </span>
+              )}
             </div>
           ) : undefined
         }

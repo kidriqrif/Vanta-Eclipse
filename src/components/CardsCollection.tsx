@@ -47,17 +47,12 @@ const CardRow: React.FC<{ card: Card; block: Block; noun: string; onAbsorb: (car
             <span className={`shrink-0 text-[9px] font-tech font-black uppercase border px-1 leading-4 ${tone.tag}`}>{rarityName}</span>
             <span className="text-[11px] font-tech font-bold text-ink truncate">{card.bossName}</span>
           </div>
-          <span className="text-[10px] font-tech text-dim leading-tight">
-            Boss Lv <span className="font-mono-code">{formatNumber(card.level)}</span> · Power <span className="font-mono-code">{formatNumber(card.power)}</span> · Vigor{' '}
-            <span className="font-mono-code">{formatNumber(card.vigor)}</span>
-          </span>
           <span className="text-[10px] font-tech text-ink leading-tight">
             <span className="text-gold">+{formatNumber(card.power)} XP</span>
             {' · '}
             <span className="text-neon">
               {pct(card.vigor * VIGOR_TO_BONUS)} {noun}
-            </span>{' '}
-            <span className="text-dim">permanent</span>
+            </span>
           </span>
         </div>
         <div className="shrink-0 w-[84px]">
@@ -132,7 +127,6 @@ export const CardsCollection: React.FC = () => {
       <PanelHeader
         icon={<Layers size={16} className="text-neon" aria-hidden />}
         title="BOSS CARDS"
-        subtitle="One per boss win."
         right={
           <span className="text-[10px] font-mono-code font-bold text-dim border border-line px-1.5 py-1">
             {formatNumber(cards.length)} / {formatNumber(CARD_COLLECTION_CAP)}
@@ -157,8 +151,7 @@ export const CardsCollection: React.FC = () => {
                 </span>
               </div>
               <span className="text-[10px] font-tech text-dim leading-tight">
-                Bonus <span className="text-neon font-bold">{pct(petBonusValue(activePetId, activePet))} {noun}</span> · from cards{' '}
-                {pct(absorbed)} of {pct(PET_ABSORB_CAP)} max
+                <span className="text-neon font-bold">{pct(petBonusValue(activePetId, activePet))} {noun}</span>
               </span>
             </div>
           </div>
@@ -201,11 +194,6 @@ export const CardsCollection: React.FC = () => {
             </div>
           )}
         </div>
-
-        <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-          {formatNumber(cards.length)} / {formatNumber(CARD_COLLECTION_CAP)} cards. When full, the oldest is discarded. Absorbing adds
-          companion XP and a permanent bonus, up to {pct(PET_ABSORB_CAP)}.
-        </p>
 
         {sorted.length === 0 ? (
           <div className="bg-panel border border-line p-6 flex flex-col items-center gap-2 text-center">

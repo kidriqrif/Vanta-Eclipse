@@ -11,26 +11,12 @@ interface HeaderProps {
   onOpenNoAds: () => void;
 }
 
-/** A compact wallet: glyph, number, and the word for screen readers. */
-const Wallet: React.FC<{ glyph: string; value: number; label: string; tone: string }> = ({ glyph, value, label, tone }) => (
-  <span className="h-7 px-1.5 flex items-center gap-1 bg-abyss border border-line" title={label}>
-    <span className={`text-[10px] ${tone}`} aria-hidden>
-      {glyph}
-    </span>
-    <span className="text-[11px] font-mono-code font-bold text-ink leading-none">{formatNumber(value)}</span>
-    <span className="sr-only"> {label}</span>
-  </span>
-);
-
 /**
- * The top bar of the arena zone: world and level, the secondary wallets (essence lives in the
- * ticker), Remove Ads when it is for sale, and Settings.
+ * The top bar of the arena zone: world and level, Remove Ads when it is for sale, and Settings. Each
+ * wallet shows on the tab that spends it; essence is in the ticker.
  */
 export const Header: React.FC<HeaderProps> = ({ onOpenSettings, onOpenNoAds }) => {
   const level = useGameState((s) => s.combat.level);
-  const crystals = useGameState((s) => s.currencies.void_crystals);
-  const scraps = useGameState((s) => s.currencies.void_scraps);
-  const tokens = useGameState((s) => s.arcade.tokens);
   const ownsNoAds = useGameState(selectHasRemovedAds);
   const store = useStore();
   const price = store.available && !ownsNoAds ? store.priceOf('remove_ads') : undefined;
@@ -49,9 +35,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings, onOpenNoAds }) =
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
-        <Wallet glyph="◆" value={crystals} label="Void Crystals" tone="text-purple" />
-        <Wallet glyph="⬢" value={scraps} label="Void Scraps" tone="text-gold" />
-        <Wallet glyph="◈" value={tokens} label="Arcade Tokens" tone="text-toxic" />
         {store.available &&
           (ownsNoAds ? (
             <span className="h-8 px-1.5 flex items-center gap-1 border border-neon/60 text-neon" title="Ads removed">

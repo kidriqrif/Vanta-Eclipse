@@ -18,8 +18,8 @@ const Cell: React.FC<{ label: string; value: string; tone: string; wide?: boolea
 );
 
 /**
- * The data ticker between the arena and the tabs: essence in the bank, what it earns per second,
- * damage per second and per tap. One thin, high-contrast ribbon that never scrolls.
+ * The data ticker between the arena and the tabs: essence in the bank, what it earns per second
+ * and damage per second. One thin, high-contrast ribbon that never scrolls.
  */
 export const Ticker: React.FC = () => {
   const essence = useGameState(selectEssence);
@@ -38,7 +38,6 @@ export const Ticker: React.FC = () => {
         value={stats.autoAttackUnlocked ? formatNumber(stats.dps) : `LV${formatNumber(AUTO_ATTACK_UNLOCK_LEVEL)}`}
         tone={stats.autoAttackUnlocked ? 'text-gold' : 'text-dim'}
       />
-      <Cell label="TAP" value={formatNumber(stats.tapDamage)} tone="text-ink" />
     </div>
   );
 };

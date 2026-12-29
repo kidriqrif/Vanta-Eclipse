@@ -343,8 +343,8 @@ only code to change.
 - **Banner.** An adaptive banner sits at the bottom. `BannerSlot` reserves its
   height plus a 12 px gap above the nav, and `Modal`, `MinigameHost` and
   `ToastHost` pad by the same height, so the banner never covers the game.
-  A banner that fails to load is retried with backoff (30 s up to 5 min). It
-  is removed once Remove Ads is owned.
+  A banner that fails to load is retried with backoff (30 s up to 5 min), and its
+  strip stays reserved so the nav never moves under a finger. It is removed once Remove Ads is owned.
 - **Rewarded.** Rewarded videos are opt-in. `showRewarded()` resolves
   `'rewarded'` only after AdMob's reward event. It gives up if the video has
   not loaded within 60 s, or not started 60 s after that. Once it is on screen it

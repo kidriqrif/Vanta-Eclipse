@@ -20,7 +20,6 @@ import {
   type DigFind,
   type CombatMode,
   type GameState,
-  type ShopSlice,
 } from './state';
 import { DIG_TILES } from './dig';
 import { PET_ABSORB_CAP, uncelebratedWorld } from './stats';
