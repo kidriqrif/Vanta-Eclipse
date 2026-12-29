@@ -489,7 +489,10 @@ plus an icon in `OnboardingManager`; give it a `known` test so veterans skip it.
   hard shadows, and the `.hud-btn*` button classes with their sink-on-press.
   Minigames run inside a handheld frame (`src/components/minigames/MinigameHost.tsx`).
 - The layout is a single portrait column (max width `max-w-md`) that respects
-  the safe-area insets. The Android activity is locked to portrait.
+  the safe-area insets. On a tablet held sideways (the `wide:` variant in
+  `src/index.css`) the tab deck moves to the right of the arena; it is the same
+  elements placed differently, so turning loses nothing. `MainActivity` keeps
+  phones upright and lets screens at least 600 dp wide turn.
 - Touch targets are at least 32 CSS px tall. `Button` sizes are 32, 40 and 48
   px. The full accessibility bar is in `design/game-design.md`.
 - No state is conveyed by colour alone.
