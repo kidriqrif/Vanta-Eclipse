@@ -10,6 +10,7 @@ import com.getcapacitor.BridgeActivity
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(PlayGamesPlugin::class.java)
+        registerPlugin(AppReviewPlugin::class.java)
         super.onCreate(savedInstanceState)
     }
 

@@ -16,8 +16,11 @@ type Listener = () => void;
 
 const BANNER_RETRY_MIN_MS = 30_000;
 const BANNER_RETRY_MAX_MS = 5 * 60_000;
-/** Used until AdMob reports the real adaptive-banner height. */
-const BANNER_FALLBACK_HEIGHT = 50;
+/**
+ * AdMob's adaptive-banner height in CSS px, estimated until it reports the real one: 50 per 320 of
+ * width, at least 50, at most 90 or 15% of the screen height.
+ */
+const estimateBannerHeight = () => Math.round(Math.max(50, Math.min(window.innerWidth * (50 / 320), 90, window.screen.height * 0.15)));
 /** How long a rewarded ad may take to load, and then to appear, before the offer gives up. */
 const REWARDED_START_TIMEOUT_MS = 60_000;
 /** The game is back in front this long and AdMob still has not said the ad closed: it is over. */
@@ -62,9 +65,12 @@ class AdsService {
     this.listeners.forEach((l) => l());
   }
 
-  /** Height in CSS px the native banner currently covers at the bottom of the screen. */
+  /**
+   * Height in CSS px kept free for the banner. It stays reserved while a failed banner waits to retry:
+   * otherwise every retry would move the tab bar under the player's finger.
+   */
   getBannerHeight(): number {
-    return this.bannerVisible ? this.bannerHeight : 0;
+    return this.bannerWanted ? this.bannerHeight : 0;
   }
 
   isPrivacyOptionsRequired(): boolean {
@@ -95,7 +101,7 @@ class AdsService {
       if (!this.listenersAdded) {
         this.listenersAdded = true;
         await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
-          this.bannerHeight = size.height || 0;
+          this.bannerHeight = size.height || this.bannerHeight;
           this.notify();
         });
         await AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
@@ -104,8 +110,6 @@ class AdsService {
         // A no-fill destroys the native view; schedule a retry instead of giving up for the session.
         await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
           this.bannerVisible = false;
-          this.bannerHeight = 0;
-          this.notify();
           this.scheduleBannerRetry();
         });
       }
@@ -169,6 +173,10 @@ class AdsService {
   private async doShowBanner() {
     await this.init();
     if (!this.bannerWanted || !this.isNative || !this.canRequestAds || this.bannerVisible) return;
+    if (!this.bannerHeight) {
+      this.bannerHeight = estimateBannerHeight();
+      this.notify();
+    }
     try {
       await AdMob.showBanner({
         adId: ADMOB.bannerAdUnitId,
@@ -183,7 +191,6 @@ class AdsService {
         return;
       }
       this.bannerVisible = true;
-      if (!this.bannerHeight) this.bannerHeight = BANNER_FALLBACK_HEIGHT;
     } catch (err) {
       console.warn('Banner failed to show', err);
       this.scheduleBannerRetry();
@@ -193,6 +200,7 @@ class AdsService {
 
   async hideBanner(): Promise<void> {
     this.bannerWanted = false;
+    this.notify();
     if (this.bannerRetry) {
       clearTimeout(this.bannerRetry);
       this.bannerRetry = null;
@@ -201,7 +209,6 @@ class AdsService {
     if (this.bannerShowing) await this.bannerShowing;
     if (!this.isNative || !this.bannerVisible) return;
     this.bannerVisible = false;
-    this.notify();
     try {
       await AdMob.removeBanner();
     } catch {

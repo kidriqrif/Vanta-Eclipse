@@ -35,6 +35,7 @@ It never keeps its own copy of game state and never changes it.
 | `src/game/dig.ts` | The Dig: rolling a layer, distance to the stairs, pick refill. |
 | `src/game/arcade.ts` | Wall-clock token regen, unlock checks, payout, and record direction. |
 | `src/game/offline.ts` | The offline reward. |
+| `src/game/review.ts` | `isReviewDue(state, now)`: whether now is a calm moment to ask Play for an in-app review (lifetime peak, cooldown, ask cap, and no boss, dialog, minigame, guide tip or Eclipse flash). |
 | `src/game/save.ts` | Load, save, the v1 → v2 migration, `sanitize`, backups, and the storage adapter. |
 | `src/game/store.ts` | A small external store: `getState`, `dispatch`, `subscribe`, `onFx`, `emit`, `replace`. |
 | `src/game/guide.ts` | The onboarding guide: every tip with the state that makes it due and the state that shows it is already learned (`nextGuideStep`, `isGuideBlocked`), the NEW markers on tabs (`isTabNew`) and each tab's "how it works" card (`TAB_HELP`). Seen flags live in `state.tutorialsSeen`. |
@@ -88,6 +89,8 @@ immediately, and no side effect ever runs inside a React state updater.
 - `useFx(handler)` listens to reducer side effects for visuals.
 - `useNow(ms)` and `useToday()` give a wall clock for countdowns and daily caps.
 - `useControls()` exposes `saveNow`, `exportSave`, `importSave` and `resetSave`.
+- `useReviewPrompt()` asks Play for an in-app review once the game is
+  eligible and nothing owns the screen (see Platform glue).
 
 `src/hooks/useMonetization.ts` has `useAdOffer`, `useStore` (the Play Billing
 store, not the game store: that one is `useGameStore`), `useRestorePurchases`,
@@ -206,8 +209,11 @@ Boss status comes **only** from how the enemy spawned (`enemy.isBoss`, set by
 loaded save never resumes inside a running boss timer: `withFreshEnemy` puts a
 save that stopped on a gate one level below, in farm mode.
 
-Auto-attack unlocks at run level 15 (`AUTO_ATTACK_UNLOCK_LEVEL`), or from the
-start with the Eternal Reflex skill.
+Auto-attack unlocks at run level 5 (`AUTO_ATTACK_UNLOCK_LEVEL`) and lands a
+hit every 0.5 s (`BASE_AUTO_INTERVAL` in `src/game/stats.ts`), or runs from
+the start with the Eternal Reflex skill. It arrives early on purpose, so a
+player who taps only now and then keeps climbing, gets past the first boss
+gate at level 10 and starts earning offline within the first minutes.
 
 The Eclipse (`PERFORM_ECLIPSE`) needs a run peak of at least 50. It pays
 floor((peak ÷ 10) ^ 1.6) × (1 + Crystalline) void crystals, rounded, at least
@@ -337,8 +343,8 @@ only code to change.
 - **Banner.** An adaptive banner sits at the bottom. `BannerSlot` reserves its
   height plus a 12 px gap above the nav, and `Modal`, `MinigameHost` and
   `ToastHost` pad by the same height, so the banner never covers the game.
-  A banner that fails to load is retried with backoff (30 s up to 5 min). It
-  is removed once Remove Ads is owned.
+  A banner that fails to load is retried with backoff (30 s up to 5 min), and its
+  strip stays reserved so the nav never moves under a finger. It is removed once Remove Ads is owned.
 - **Rewarded.** Rewarded videos are opt-in. `showRewarded()` resolves
   `'rewarded'` only after AdMob's reward event. It gives up if the video has
   not loaded within 60 s, or not started 60 s after that. Once it is on screen it
@@ -386,10 +392,12 @@ the bot, and AdMob treats that as invalid traffic.
   purchase that was never finalized, gets granted. `reconcile()` throws when
   Play cannot be reached, so Settings never says "nothing to restore" for a
   network error.
-- **Imports keep this device's purchases.** Importing a save, or resetting,
-  keeps `entitlements`, `processedTransactions` and `adWatches` from the
-  current device, so a save file cannot carry purchases or reset the ad caps.
-  A kept entitlement brings its cosmetic back, never its currencies.
+- **Imports keep this device's purchases and review history.** Importing a save,
+  or resetting, keeps `entitlements`, `processedTransactions` and `adWatches`
+  from the current device (`keepDeviceData`), so a save file cannot carry
+  purchases or reset the ad caps, and keeps `review`, so the review prompt
+  cannot be farmed by re-importing a save. A kept entitlement brings its
+  cosmetic back, never its currencies.
 - **Validation.** There is no server-side receipt validation (the game has no
   server).
 
@@ -413,6 +421,22 @@ the bot, and AdMob treats that as invalid traffic.
   Web Audio. Nothing loads before the first gesture.
 - **Haptics.** `src/services/haptics.ts` uses @capacitor/haptics on device
   and `navigator.vibrate` on the web.
+- **In-app review.** `useReviewPrompt` in `src/App.tsx` checks every 15 s
+  (never at launch) while the app is visible and no dialog or minigame is open.
+  `isReviewDue` in `src/game/review.ts` requires lifetime peak level 25
+  (`REVIEW_MIN_LIFETIME_LEVEL`), no ask in the last 60 days
+  (`REVIEW_COOLDOWN_MS`), fewer than 3 asks ever (`REVIEW_MAX_ASKS`), and a
+  calm moment: normal combat, no offline, world-unlock, guide or minigame
+  overlay, no pending guide tip, no Eclipse flash in the last 2.6 s and no tap in the
+  last 5 s. It
+  dispatches `REVIEW_PROMPTED`, then `src/services/review.ts` calls the
+  `AppReview` Capacitor plugin
+  (`android/app/src/main/java/com/vantrexagames/vantaeclipse/AppReviewPlugin.kt`),
+  which wraps Google Play's in-app review library (`com.google.android.play:review`). Play
+  decides whether a card shows; the game gets no answer and a failure is
+  silent. The web build does nothing. The `review` save slice (`lastAskedAt`,
+  `asked`) survives updates, save imports and resets; a reinstall keeps it
+  only if Android's backup restores the save.
 - **Service worker.** `public/sw.js` is network-first and is registered only by
   the installable web build. `src/main.tsx` unregisters it inside the Android
   app.
@@ -437,8 +461,8 @@ the bot, and AdMob treats that as invalid traffic.
 - **The guide strip** (`src/components/GuideBar.tsx`) above every tab: the
   current story goal (tap it to open CODEX on CHAIN, even from another CODEX
   page: `src/App.tsx` remounts the tab) and a ? that opens the
-  tab's "how it works" card. The card also opens by itself on a tab's first
-  visit (`help:<TAB>` in `tutorialsSeen`).
+  tab's "how it works" card. A tab's first visit shows only its first line
+  (`help:<TAB>` in `tutorialsSeen`).
 - **NEW markers** in the nav (`isTabNew`): a tab that just started to matter
   and has not been opened since (`tab:<TAB>`), and the MORE dot when one is
   inside. A visit is recorded only while the marker shows, so a tab opened
@@ -545,7 +569,10 @@ it to an outcome.
   - `src/game/__tests__/guide.test.ts`: which tip is due and when, veterans
     skipping what they know, waiting behind bosses and dialogs, the NEW tab
     markers, a tip holding a boss fight, and REPLAY TIPS keeping world
-    celebrations.
+    celebrations;
+  - `src/game/__tests__/review.test.ts`: review prompt eligibility (level
+    threshold, pending tips, blocked states, Eclipse flash, cooldown, cap),
+    `REVIEW_PROMPTED`, and the `review` slice in saves and imports.
 
   `src/game/__tests__/helpers.ts` provides `newGame()` and `harness()`, which
   give a fixed clock you can advance and a seeded RNG. Every change to a rule

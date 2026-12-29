@@ -153,7 +153,7 @@ export const OnboardingManager: React.FC<{ onOpenTab: (tab: GuideTab) => void; p
           GOT IT
         </Button>
       </div>
-      <p className="text-[10px] font-tech text-dim text-center">Read any tip again in Settings → GUIDE.</p>
+      <p className="text-[10px] font-tech text-dim text-center">Replay tips in Settings → GUIDE.</p>
     </Modal>
   );
 };

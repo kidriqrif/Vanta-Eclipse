@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Cpu, Layers, Lock, Sparkles } from 'lucide-react';
+import { Check, Cpu, Lock } from 'lucide-react';
 import { PETS } from '../data/definitions';
 import type { OwnedPet, PetDefinition } from '../types/game';
 import { WORLD_TWO_FIRST_LEVEL } from '../game/state';
-import { PET_ABSORB_CAP, PET_XP_PER_LEVEL, petBonusValue, petDisplayName, petLevelFromXp, petSprite, petStage } from '../game/stats';
-import { FROSTLING_DROP_CHANCE, PET_XP_PER_KILL } from '../game/reducer';
+import { PET_XP_PER_LEVEL, petBonusValue, petDisplayName, petLevelFromXp, petSprite, petStage } from '../game/stats';
+import { FROSTLING_DROP_CHANCE } from '../game/reducer';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { formatNumber, formatPercent } from '../utils/numberFormat';
 import { Button, PanelHeader, TabBody } from './ui';
@@ -35,15 +35,6 @@ const OwnedPetCard: React.FC<{ def: PetDefinition; pet: OwnedPet; active: boolea
   const xpPct = maxed ? 100 : Math.min(100, (xpInto / PET_XP_PER_LEVEL) * 100);
   const nextEvolution = def.evolutionLevels.find((l) => level < l);
   const nextName = def.stageNames[Math.min(stage + 1, def.stageNames.length - 1)];
-  const fromLevel = level * def.bonusPerLevel;
-  const fromCards = Math.min(PET_ABSORB_CAP, pet.absorbed || 0);
-  // Whole phrases, so a narrow card wraps between them and never leaves "cards" or a "·" alone.
-  const breakdown = [
-    `${formatPercent(fromLevel)} from level`,
-    fromCards > 0 ? `${formatPercent(fromCards)} from cards` : null,
-    active ? null : 'applies only while active',
-  ].filter((p): p is string => p !== null);
-
   return (
     <div className={`bg-panel border p-2.5 flex flex-col gap-2 ${active ? 'border-neon' : 'border-line'}`}>
       <div className="flex items-center gap-2.5">
@@ -67,17 +58,6 @@ const OwnedPetCard: React.FC<{ def: PetDefinition; pet: OwnedPet; active: boolea
             )}
           </div>
           <span className="text-[11px] font-mono-code font-bold text-neon leading-tight">{bonusText(def, petBonusValue(def.id, pet))}</span>
-          <span className="text-[10px] font-tech text-dim leading-tight">
-            {breakdown.map((part, i) => (
-              <React.Fragment key={part}>
-                {i > 0 && ' '}
-                <span className="whitespace-nowrap">
-                  {part}
-                  {i < breakdown.length - 1 && ' ·'}
-                </span>
-              </React.Fragment>
-            ))}
-          </span>
         </div>
 
         <div className="shrink-0 w-[104px]">
@@ -94,14 +74,6 @@ const OwnedPetCard: React.FC<{ def: PetDefinition; pet: OwnedPet; active: boolea
       </div>
 
       <div className="flex flex-col gap-1">
-        <div className="flex justify-between gap-2 text-[10px] font-mono-code text-dim">
-          <span>{maxed ? 'MAX LEVEL' : `XP to Lv ${formatNumber(level + 1)}`}</span>
-          {!maxed && (
-            <span>
-              {formatNumber(xpInto)} / {formatNumber(PET_XP_PER_LEVEL)}
-            </span>
-          )}
-        </div>
         <div
           className="w-full h-1.5 bg-void border border-line overflow-hidden"
           role="progressbar"
@@ -116,7 +88,6 @@ const OwnedPetCard: React.FC<{ def: PetDefinition; pet: OwnedPet; active: boolea
           {nextEvolution !== undefined
             ? `Evolves into ${nextName} at Lv ${formatNumber(nextEvolution)}`
             : 'Fully evolved'}
-          {` · ${bonusText(def, def.bonusPerLevel)} per level`}
         </span>
       </div>
     </div>
@@ -166,7 +137,6 @@ export const PetsPanel: React.FC = () => {
       <PanelHeader
         icon={<Cpu size={16} className="text-neon" aria-hidden />}
         title="COMPANIONS"
-        subtitle={awakened ? 'One at a time.' : 'Locked until the Frozen Ruins.'}
         right={
           awakened ? (
             <span className="text-[10px] font-mono-code font-bold text-dim border border-line px-1.5 py-1">
@@ -182,7 +152,7 @@ export const PetsPanel: React.FC = () => {
             <Lock size={22} className="text-gold" aria-hidden />
             <p className="text-xs font-display font-bold text-ink uppercase">Locked</p>
             <p className="text-[11px] font-tech text-ink leading-snug">
-              Companions awaken when you reach the Frozen Ruins (level {formatNumber(WORLD_TWO_FIRST_LEVEL)}).
+              Companions awaken in the Frozen Ruins (level {formatNumber(WORLD_TWO_FIRST_LEVEL)}).
             </p>
             <p className="text-[10px] font-tech text-dim">
               Best level so far: {formatNumber(bestLevel)} / {formatNumber(WORLD_TWO_FIRST_LEVEL)}
@@ -205,19 +175,6 @@ export const PetsPanel: React.FC = () => {
               );
             })}
 
-            <div className="bg-panel border border-line p-2.5 flex flex-col gap-1.5">
-              <span className="text-[10px] font-tech font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles size={12} className="text-gold" aria-hidden /> How companions grow
-              </span>
-              <span className="text-[10px] font-tech text-dim leading-snug">
-                The active companion gains {formatNumber(PET_XP_PER_KILL)} XP for every kill, and levels up every{' '}
-                {formatNumber(PET_XP_PER_LEVEL)} XP.
-              </span>
-              <span className="text-[10px] font-tech text-dim leading-snug flex items-start gap-1">
-                <Layers size={11} className="shrink-0 mt-px text-neon" aria-hidden />
-                <span>Absorbing boss cards (CARDS tab) gives a big chunk of XP plus a small permanent bonus.</span>
-              </span>
-            </div>
           </>
         )}
       </TabBody>

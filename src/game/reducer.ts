@@ -33,6 +33,8 @@ import {
   GEAR_STORAGE_CAP,
   ECLIPSE_UNLOCK_LEVEL,
   PROCESSED_TRANSACTIONS_KEPT,
+  REVIEW_COOLDOWN_MS,
+  REVIEW_MAX_ASKS,
   TOKEN_CAP,
   WORLD_BOSS_EVERY,
   WORLD_TWO_FIRST_LEVEL,
@@ -879,6 +881,15 @@ function handle(d: D, a: Action, c: Ctx, base: GameState): ActionResult {
       for (const k of Object.keys(d.tutorialsSeen)) if (!k.startsWith('world:')) delete d.tutorialsSeen[k];
       for (const w of d.unlockedWorlds) if (w !== 'dark_forest') d.tutorialsSeen[`world:${w}`] = true;
       return OK;
+
+    case 'REVIEW_PROMPTED': {
+      const asked = d.review.asked;
+      if (asked >= REVIEW_MAX_ASKS) return fail('capped');
+      if (asked > 0 && c.now - d.review.lastAskedAt < REVIEW_COOLDOWN_MS) return fail('cooldown');
+      d.review.lastAskedAt = c.now;
+      d.review.asked = asked + 1;
+      return OK;
+    }
   }
 }
 

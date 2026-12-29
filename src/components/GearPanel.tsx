@@ -34,6 +34,8 @@ const FORGE_ODDS = LOOT_TABLES.forge.map((w, r) => `${RARITIES[r]?.displayName ?
 
 /** The last slot forged, preselected next time this session. */
 let lastForgeSlot = SLOTS[0].id;
+/** So does whether the forge is unfolded. */
+let lastForgeOpen = false;
 
 const selectEquipped = (s: GameState) => s.equipped;
 const selectInventory = (s: GameState) => s.inventory;
@@ -226,7 +228,7 @@ type InspectTarget = { kind: 'item'; itemId: number } | { kind: 'slot'; slot: st
 const EmptySlotDialog: React.FC<{ slot: string; onClose: () => void }> = ({ slot, onClose }) => (
   <Modal open onClose={onClose} title={`${slotName(slot).toUpperCase()} — EMPTY`} icon={<Shield size={14} className="text-neon" aria-hidden />}>
     <p className="text-xs font-tech text-dim leading-snug">
-      Nothing equipped here. Enemies sometimes drop gear and bosses always do, or forge one below.
+      Nothing equipped. Bosses always drop gear, or forge one below.
     </p>
     <Button variant="ghost" block onClick={onClose}>
       CLOSE
@@ -367,49 +369,47 @@ const ForgeSection: React.FC<{ onForged: (item: Item) => void; onNotice: (text: 
 
   return (
     <Panel tone="gold">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[10px] font-display font-bold text-gold uppercase">
+      <details open={lastForgeOpen} onToggle={(e) => (lastForgeOpen = e.currentTarget.open)}>
+        <summary className="more min-h-[32px] text-[10px] font-display font-bold text-gold uppercase">
           <Hammer size={12} aria-hidden /> Gear forge
-        </span>
-        <span className="text-[10px] font-tech text-dim">
-          Item level <span className="font-mono-code text-ink font-bold">{formatNumber(level)}</span>
-        </span>
-      </div>
-      <p className="text-[10px] font-tech text-dim leading-snug">
-        Pay scraps for a random item in the slot you pick, at the level you are fighting.
-      </p>
+        </summary>
+        <div className="flex flex-col gap-2 pt-1">
 
-      <div className="grid grid-cols-3 gap-1" role="group" aria-label="Slot to forge">
-        {SLOTS.map((s) => {
-          const active = s.id === slot;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={active}
-              disabled={forging}
-              onClick={() => pickSlot(s.id)}
-              className={`min-h-[32px] px-1 text-[10px] font-tech font-bold uppercase border transition-colors disabled:opacity-50 ${
-                active ? 'bg-gold text-void border-gold' : 'bg-panel2 text-dim border-line hover:text-ink'
-              }`}
-            >
-              {active && '✓ '}
-              {s.displayName}
-            </button>
-          );
-        })}
-      </div>
+          <div className="grid grid-cols-3 gap-1" role="group" aria-label="Slot to forge">
+            {SLOTS.map((s) => {
+              const active = s.id === slot;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={forging}
+                  onClick={() => pickSlot(s.id)}
+                  className={`min-h-[32px] px-1 text-[10px] font-tech font-bold uppercase border transition-colors disabled:opacity-50 ${
+                    active ? 'bg-gold text-void border-gold' : 'bg-panel2 text-dim border-line hover:text-ink'
+                  }`}
+                >
+                  {active && '✓ '}
+                  {s.displayName}
+                </button>
+              );
+            })}
+          </div>
 
-      <Button variant={canForge ? 'gold' : 'ghost'} size="md" block disabled={!canForge || forging} onClick={forge}>
-        <Hammer size={14} aria-hidden className={forging ? 'motion-safe:animate-pulse' : ''} />
-        {forging ? 'FORGING…' : `FORGE ${slotName(slot).toUpperCase()} · ${formatNumber(cost)} SCRAPS`}
-      </Button>
-      {!canForge && (
-        <p className="text-[10px] font-tech text-crimson">
-          Need {formatNumber(short)} more scraps. Salvage gear you don't need to get scraps.
-        </p>
-      )}
-      <p className="text-[9px] font-tech text-dim">Odds: {FORGE_ODDS}</p>
+          <Button variant={canForge ? 'gold' : 'ghost'} size="md" block disabled={!canForge || forging} onClick={forge}>
+            <Hammer size={14} aria-hidden className={forging ? 'motion-safe:animate-pulse' : ''} />
+            {forging ? 'FORGING…' : `FORGE ${slotName(slot).toUpperCase()} · ${formatNumber(cost)} SCRAPS`}
+          </Button>
+          {!canForge && (
+            <p className="text-[10px] font-tech text-crimson">
+              Need {formatNumber(short)} more scraps.
+            </p>
+          )}
+          <p className="text-[9px] font-tech text-dim">
+            Item level {formatNumber(level)}. Odds: {FORGE_ODDS}
+          </p>
+        </div>
+      </details>
     </Panel>
   );
 };
@@ -447,6 +447,7 @@ export const GearPanel: React.FC = () => {
   const slotCounts: Record<string, number> = {};
   for (const i of inventory) slotCounts[i.slot] = (slotCounts[i.slot] || 0) + 1;
   const commons = inventory.filter((i) => i.rarity === 0).length;
+  const showFilters = inventory.length > 10 || filter !== 'ALL';
   const shown = filter === 'ALL' ? inventory : inventory.filter((i) => i.slot === filter);
 
   // The dialog reads live state, so it never shows an item that has moved or gone.
@@ -477,7 +478,7 @@ export const GearPanel: React.FC = () => {
     flash(res.ok ? `Salvaged commons: +${formatNumber(res.value ?? 0)} scraps.` : 'No commons to salvage.');
   };
 
-  // A filter cell: the slot over its count, sized to share one row with the others, never scrolled.
+  // A filter cell, sized to share one row with the others, never scrolled.
   const chip = (id: string, label: string, count: number) => {
     const active = filter === id;
     return (
@@ -491,8 +492,7 @@ export const GearPanel: React.FC = () => {
           active ? 'bg-neon text-abyss border-neon' : 'bg-panel text-dim border-line hover:text-ink'
         }`}
       >
-        <span className="max-w-full truncate text-[9px] font-tech font-bold uppercase leading-none">{label}</span>
-        <span className="text-[10px] font-mono-code font-bold leading-none">{formatNumber(count)}</span>
+        <span className="max-w-full truncate text-[8px] font-tech font-bold uppercase leading-none">{label}</span>
       </button>
     );
   };
@@ -504,14 +504,15 @@ export const GearPanel: React.FC = () => {
         title="ARMOR"
         subtitle={
           <span aria-live="polite" className={notice ? 'text-ink' : undefined}>
-            {notice?.text ?? (inventory.length >= GEAR_STORAGE_CAP ? 'Full: drops salvage weakest.' : 'Kept through every Eclipse.')}
+            {notice?.text ?? (inventory.length >= GEAR_STORAGE_CAP ? 'Full: drops salvage weakest.' : '')}
           </span>
         }
         right={
-          <div className="flex flex-col items-end leading-tight">
-            <span className="text-[9px] font-tech text-dim uppercase tracking-wider">Scraps</span>
-            <span className="text-xs font-mono-code font-bold text-gold">⬢ {formatNumber(scraps)}</span>
-          </div>
+          <span className="text-xs font-mono-code font-bold text-gold">
+            <span aria-hidden>⬢ </span>
+            {formatNumber(scraps)}
+            <span className="sr-only"> Void Scraps</span>
+          </span>
         }
       />
 
@@ -523,31 +524,36 @@ export const GearPanel: React.FC = () => {
           ))}
         </section>
 
-        {/* The seven filters share one row with SALVAGE; nothing scrolls sideways or hides behind it. */}
-        <div className="flex items-stretch gap-1">
-          <div className="flex-1 min-w-0 grid grid-cols-7 gap-1" role="group" aria-label="Filter storage">
-            {chip('ALL', 'All', inventory.length)}
-            {SLOTS.map((s) => chip(s.id, s.displayName, slotCounts[s.id] || 0))}
+        {/* SALVAGE shows once there is a common to salvage, and the filters once storage passes two rows. */}
+        {(showFilters || commons > 0) && (
+          <div className="flex items-stretch gap-1">
+            {showFilters && (
+              <div className="flex-1 min-w-0 grid grid-cols-7 gap-1" role="group" aria-label="Filter storage">
+                {chip('ALL', 'All', inventory.length)}
+                {SLOTS.map((s) => chip(s.id, s.displayName, slotCounts[s.id] || 0))}
+              </div>
+            )}
+            {commons > 0 && (
+              <TwoTapButton
+                variant="ghost"
+                size="sm"
+                className="ml-auto shrink-0 min-w-[60px] !px-1.5"
+                label={
+                  <>
+                    SALVAGE {formatNumber(commons)}
+                    <span className="sr-only"> commons for {formatNumber(commons * COMMON_YIELD)} scraps</span>
+                  </>
+                }
+                armedLabel={
+                  <>
+                    +{formatNumber(commons * COMMON_YIELD)} ⬢ ?<span className="sr-only">, tap again to salvage every common</span>
+                  </>
+                }
+                onConfirm={salvageCommons}
+              />
+            )}
           </div>
-          <TwoTapButton
-            variant="ghost"
-            size="sm"
-            className="shrink-0 min-w-[60px] !px-1.5"
-            disabled={commons === 0}
-            label={
-              <>
-                SALVAGE {formatNumber(commons)}
-                <span className="sr-only"> commons for {formatNumber(commons * COMMON_YIELD)} scraps</span>
-              </>
-            }
-            armedLabel={
-              <>
-                +{formatNumber(commons * COMMON_YIELD)} ⬢ ?<span className="sr-only">, tap again to salvage every common</span>
-              </>
-            }
-            onConfirm={salvageCommons}
-          />
-        </div>
+        )}
 
         {/* Storage: a dense five-column grid of squares, newest first. */}
         {shown.length === 0 ? (
@@ -555,7 +561,7 @@ export const GearPanel: React.FC = () => {
             <Package size={20} className="opacity-40" aria-hidden />
             <span className="text-[10px] font-tech">
               {inventory.length === 0
-                ? 'Storage is empty. Enemies sometimes drop gear and bosses always do.'
+                ? 'Storage is empty. Enemies sometimes drop gear; bosses always do.'
                 : `No ${slotName(filter).toLowerCase()} gear in storage.`}
             </span>
           </div>

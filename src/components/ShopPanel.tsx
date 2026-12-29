@@ -97,7 +97,6 @@ const OfferRow: React.FC<{ def: AdPlacementDefinition }> = ({ def }) => {
     <div className="bg-panel2 border border-line p-2 flex items-center gap-2">
       <div className="flex flex-col min-w-0 flex-1">
         <span className="text-[11px] font-tech font-bold text-ink uppercase truncate">{def.displayName}</span>
-        <span className="text-[10px] font-tech text-dim leading-tight">{def.description}</span>
         <span className="text-[11px] font-mono-code font-bold text-neon">{rewardText(def, rewardRate)}</span>
         <span className="text-[10px] font-tech text-dim">
           {formatNumber(offer.remaining)}/{formatNumber(offer.cap)} left today
@@ -142,9 +141,7 @@ const OffersSection: React.FC = () => {
         }
       />
       <p className="text-[10px] font-tech text-dim leading-tight">
-        {adsRemoved
-          ? 'Every offer is instant, with no video. Daily limits still apply.'
-          : 'Optional: watch a short video for a bonus. Skipping costs you nothing.'}
+        {adsRemoved ? 'Instant offers, no video.' : 'Optional short videos for a bonus.'}
       </p>
       {OFFERS.map((def) => (
         <OfferRow key={def.id} def={def} />
@@ -234,7 +231,6 @@ const ProductsSection: React.FC = () => {
   return (
     <Panel tone="gold">
       <SectionTitle icon={<ShoppingBag size={13} className="text-gold" aria-hidden />} title="Store" />
-      {!store.available && <p className="text-[10px] font-tech text-gold leading-tight">Purchases open when the game launches.</p>}
       {PRODUCTS.map((def) => (
         <ProductRow
           key={def.id}
@@ -273,10 +269,7 @@ const CosmeticCard: React.FC<{
       >
         <span className="text-xs font-mono-code font-bold text-hit [text-shadow:2px_2px_0_var(--color-abyss)]">128</span>
       </div>
-      <div className="flex items-center justify-between gap-1 min-w-0">
-        <span className="text-[10px] font-tech font-bold text-ink uppercase truncate">{def.displayName}</span>
-        <span className="text-[9px] font-tech text-dim uppercase shrink-0">{equipped ? 'Equipped' : owned ? 'Owned' : 'Not owned'}</span>
-      </div>
+      <span className="text-[10px] font-tech font-bold text-ink uppercase truncate">{def.displayName}</span>
       {equipped ? (
         <StateBadge className="w-full">
           <Check size={11} aria-hidden /> EQUIPPED
@@ -294,10 +287,10 @@ const CosmeticCard: React.FC<{
           onClick={onBuy}
           aria-label={short > 0 ? `${def.displayName}: costs ${formatNumber(def.shardPrice)} shards, need ${formatNumber(short)} more` : undefined}
         >
-          {short > 0 ? `NEED ${formatNumber(short)} MORE` : `BUY · ${formatNumber(def.shardPrice)} SHARDS`}
+          {short > 0 ? '' : 'BUY · '}
+          {formatNumber(def.shardPrice)} SHARDS
         </Button>
       )}
-      {!owned && short > 0 && <span className="text-[9px] font-tech text-dim">Costs {formatNumber(def.shardPrice)} shards</span>}
     </div>
   );
 };
@@ -333,9 +326,6 @@ const CosmeticsSection: React.FC = () => {
           </span>
         }
       />
-      <p className="text-[10px] font-tech text-dim leading-tight">
-        Colours your taps, strikes and sparks. Looks only: no effect on stats. Earn Astral Shards from CODEX goals.
-      </p>
       <div className="grid grid-cols-2 gap-1.5">
         {COSMETICS.map((def) => (
           <CosmeticCard
@@ -362,7 +352,6 @@ export const ShopPanel: React.FC = () => (
     <PanelHeader
       icon={<ShoppingBag size={16} className="text-neon" aria-hidden />}
       title="BAZAAR"
-      subtitle="Bonuses, the store and tap trails."
     />
     <TabBody>
       <OffersSection />

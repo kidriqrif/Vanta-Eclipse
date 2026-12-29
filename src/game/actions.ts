@@ -84,7 +84,9 @@ export type Action =
   /** The guide shows or closes a tip (session-only; holds a boss fight while open). */
   | { type: 'SET_GUIDE_OPEN'; open: boolean }
   /** Settings → Guide → REPLAY TIPS: every tip and tab card can show again. */
-  | { type: 'RESET_TUTORIALS' };
+  | { type: 'RESET_TUTORIALS' }
+  /** The in-app review card was requested; starts the cooldown and counts toward the cap. */
+  | { type: 'REVIEW_PROMPTED' };
 
 export interface ActionResult {
   ok: boolean;

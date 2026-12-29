@@ -43,10 +43,10 @@ export const Modal: React.FC<{
         aria-labelledby={titleId}
         className={`bg-panel border-2 ${border} w-full max-w-sm max-h-full flex flex-col outline-none shadow-hard-lg`}
       >
-        <div className="flex items-center justify-between gap-2 px-3 py-2 bg-panel2 border-b border-line">
+        <div className="flex items-start justify-between gap-2 px-3 py-2 bg-panel2 border-b border-line">
           <div className="flex items-center gap-2 min-w-0">
-            {icon}
-            <h2 id={titleId} className="text-xs font-display font-bold text-ink uppercase truncate">
+            {icon && <span className="shrink-0">{icon}</span>}
+            <h2 id={titleId} className="min-w-0 text-xs font-display font-bold text-ink uppercase leading-snug break-words">
               {title}
             </h2>
           </div>

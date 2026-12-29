@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
-import { BACKUP_KEY, SAVE_KEY, deserialize, keepDeviceShop, loadGame, localStorageAdapter, serialize, writeSave } from '../game/save';
+import { BACKUP_KEY, SAVE_KEY, deserialize, keepDeviceData, loadGame, localStorageAdapter, serialize, writeSave } from '../game/save';
 import { createInitialState, type GameState } from '../game/state';
 import { withFreshEnemy } from '../game/reducer';
 import { selectHasRemovedAds } from '../game/selectors';
@@ -90,9 +90,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         store.emit({ type: 'toast', text: 'Could not save. Free up storage; the game keeps trying.', tone: 'warn' });
       }
     };
-    /** Swaps in an imported or new game, keeps this device's purchases, then asks Play for anything owned. */
+    /** Swaps in an imported or new game, keeps this device's purchases and review history, then asks Play for anything owned. */
     const replaceGame = (next: GameState) => {
-      store.replace(keepDeviceShop(next, store.getState().shop));
+      store.replace(keepDeviceData(next, store.getState()));
       saveNow();
       void syncPurchases(store.dispatch).catch(() => undefined);
     };

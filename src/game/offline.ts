@@ -14,7 +14,7 @@ interface OfflineReward {
 }
 
 /**
- * Essence earned while away. Only accrues once auto-attack is running (at level 15, or from
+ * Essence earned while away. Only accrues once auto-attack is running (at level 5, or from
  * the start with Eternal Reflex), at the rate of whatever the player was doing — farming a
  * walled boss pays the farm rate, honestly.
  *  - cap: 8 h + Long Slumber

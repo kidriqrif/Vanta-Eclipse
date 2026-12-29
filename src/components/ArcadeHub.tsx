@@ -90,7 +90,7 @@ const GameCard: React.FC<{
         onClick={() => onPlay(def)}
         aria-label={`Play ${def.displayName} for ${formatNumber(def.tokenCost)} token${def.tokenCost === 1 ? '' : 's'}`}
       >
-        PLAY <span className="font-mono-code">◈ {formatNumber(def.tokenCost)}</span>
+        PLAY
       </Button>
     );
   }
@@ -108,20 +108,22 @@ const GameCard: React.FC<{
 
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         <h3 className="text-xs font-tech font-bold text-ink uppercase tracking-wide leading-tight">{def.displayName}</h3>
-        <p className="text-[10px] font-tech text-dim leading-snug">{def.description}</p>
+        {/* How to play, until the first score replaces it. */}
+        {best === undefined && <p className="text-[10px] font-tech text-dim leading-snug">{def.description}</p>}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {best !== undefined && (
             <span className="text-[10px] font-tech font-bold text-gold flex items-center gap-1">
               <Trophy size={10} aria-hidden />
-              Best: <span className="font-mono-code">{formatNumber(best)}</span> {def.scoreUnit}
+              <span className="sr-only">Best: </span>
+              <span className="font-mono-code">{formatNumber(best)}</span> {def.scoreUnit}
             </span>
           )}
           {unlocked && (
             <span className="text-[10px] font-tech text-dim">
-              Win: up to <span className="font-mono-code text-neon">● {formatNumber(Math.round(rewardRate * def.rewardSeconds))}</span>
+              <span className="sr-only">Win up to </span>
+              <span className="font-mono-code text-neon">● {formatNumber(Math.round(rewardRate * def.rewardSeconds))}</span>
             </span>
           )}
-          {!unlocked && <span className="text-[10px] font-tech text-dim">Locked</span>}
         </div>
       </div>
 
@@ -196,21 +198,17 @@ export const ArcadeHub: React.FC = () => {
   const full = tokens >= TOKEN_CAP;
 
   const meter = (
-    <div className="flex flex-col items-end leading-tight">
+    <div className="flex flex-row-reverse items-center gap-2 leading-tight">
       <span className="text-sm font-mono-code font-bold text-toxic">
         <span aria-hidden>◈ </span>
         {formatNumber(tokens)} / {formatNumber(TOKEN_CAP)}
         <span className="sr-only"> tokens</span>
       </span>
-      <span className="text-[10px] font-tech text-dim flex items-center gap-1">
-        {full ? (
-          'FULL'
-        ) : (
-          <>
-            <Clock size={10} aria-hidden /> next in {untilNext(nextMs)}
-          </>
-        )}
-      </span>
+      {!full && (
+        <span className="text-[10px] font-tech text-dim flex items-center gap-1">
+          <Clock size={10} aria-hidden /> next in {untilNext(nextMs)}
+        </span>
+      )}
     </div>
   );
 
@@ -219,7 +217,6 @@ export const ArcadeHub: React.FC = () => {
       <PanelHeader
         icon={<Gamepad2 size={16} className="text-neon" aria-hidden />}
         title="ARCADE"
-        subtitle="One token per short game."
         right={unlocked ? meter : undefined}
       />
 
@@ -248,11 +245,6 @@ export const ArcadeHub: React.FC = () => {
           </Panel>
         ) : (
           <>
-            <p className="text-[10px] font-tech text-dim leading-snug px-0.5">
-              Each game costs a token. Payouts scale with your current essence rate; a loss still pays a little. Tokens refill over time, up
-              to {formatNumber(TOKEN_CAP)}.
-            </p>
-
             {tokens < 1 && (
               <Panel tone="gold">
                 <p className="text-xs font-display font-bold text-ink uppercase">Out of tokens</p>

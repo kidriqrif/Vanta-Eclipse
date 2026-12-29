@@ -6,7 +6,7 @@ export const SAVE_VERSION = 2;
 export const TOKEN_CAP = 5;
 export const TOKEN_REGEN_MS = 30 * 60 * 1000;
 export const BOSS_FIGHT_SECONDS = 60;
-export const AUTO_ATTACK_UNLOCK_LEVEL = 15;
+export const AUTO_ATTACK_UNLOCK_LEVEL = 5;
 export const ECLIPSE_UNLOCK_LEVEL = 50;
 export const ARCADE_UNLOCK_LEVEL = 20;
 export const MIN_OFFLINE_SECONDS = 60;
@@ -21,6 +21,12 @@ export const WORLD_TWO_FIRST_LEVEL = 51;
 export const WORLD_THREE_FIRST_LEVEL = 101;
 /** Every 50th level is a world boss (M5): it unlocks the next world and drops better gear. */
 export const WORLD_BOSS_EVERY = 50;
+/** Lifetime peak level from which the game may ask for a Play Store review. */
+export const REVIEW_MIN_LIFETIME_LEVEL = 25;
+/** Minimum time between review prompts. Play may still decide not to show its card. */
+export const REVIEW_COOLDOWN_MS = 60 * 24 * 60 * 60 * 1000;
+/** Most review prompts ever dispatched for one save. */
+export const REVIEW_MAX_ASKS = 3;
 
 /**
  * NORMAL: climbing; each kill advances a level.
@@ -97,6 +103,14 @@ export interface ShopSlice {
   processedTransactions: string[];
 }
 
+/** In-app review prompt bookkeeping. Kept for the life of the save so asks stay rare. */
+export interface ReviewSlice {
+  /** Wall-clock ms when a review prompt was last dispatched, or 0 if never. */
+  lastAskedAt: number;
+  /** How many review prompts have been dispatched. */
+  asked: number;
+}
+
 export interface TapGuardState {
   times: number[];
   xs: number[];
@@ -155,6 +169,7 @@ export interface GameState {
   dig: DigSlice;
   quests: QuestSlice;
   shop: ShopSlice;
+  review: ReviewSlice;
   settings: GameSettings;
   tutorialsSeen: Record<string, boolean>;
   /** Monotonic id source for items and cards. */
@@ -244,6 +259,7 @@ export function createInitialState(now: number): GameState {
       adWatches: {},
       processedTransactions: [],
     },
+    review: { lastAskedAt: 0, asked: 0 },
     settings: { ...DEFAULT_SETTINGS },
     tutorialsSeen: {},
     nextId: 1,

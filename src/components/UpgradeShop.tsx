@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Crosshair, Flame, Gem, Target, Zap, type LucideIcon } from 'lucide-react';
-import { UPGRADES, UPGRADE_TIER_LEVELS, upgradeTier } from '../data/definitions';
+import { UPGRADES, upgradeTier } from '../data/definitions';
 import type { UpgradeDefinition } from '../types/game';
 import { affordableUpgrades, upgradeCost } from '../game/reducer';
-import type { GameState } from '../game/state';
 import { shallowEqual, useDispatch, useGameState, useStats } from '../hooks/useGame';
 import { formatNumber, formatPercent, formatPercentTight } from '../utils/numberFormat';
 import { PanelHeader, TabBody } from './ui';
@@ -30,12 +29,9 @@ const STAT_COPY: Record<string, { noun: string; icon: LucideIcon; tone: string }
 };
 const FALLBACK_TONE = 'text-neon border-neon/50 bg-neon/10';
 
-const selectEssence = (s: GameState) => s.currencies.essence;
-
 const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, want }) => {
   const dispatch = useDispatch();
   const level = useGameState((s) => s.upgrades[def.id] || 0);
-  const essence = useGameState(selectEssence);
   const offer = useGameState((s) => affordableUpgrades(s, def.id, want), shallowEqual);
 
   const copy = STAT_COPY[`${def.stat}:${def.modifierType}`];
@@ -47,7 +43,6 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, wan
   const canBuy = isMax ? offer.count > 0 : offer.limit > 0 && offer.count === offer.limit;
   const buyCount = isMax ? Math.max(1, offer.count) : offer.limit;
   const price = canBuy ? offer.cost : upgradeCost(level, def.id, buyCount);
-  const shortBy = canBuy ? 0 : Math.max(0, Math.ceil(price - essence));
 
   // The effect line is read from the definition rather than hard-coded.
   const asPercent = def.modifierType === 'PERCENT' || def.displayAsPercent;
@@ -63,14 +58,6 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, wan
     >
       <div className={`w-11 shrink-0 border-r flex flex-col items-center justify-center gap-1 ${copy?.tone ?? FALLBACK_TONE}`}>
         <Icon size={tier > 0 ? 15 + tier : 20} aria-hidden />
-        {/* The same tier as the upgrade's crystal in the arena. */}
-        {tier > 0 && (
-          <span key={tier} className="animate-fade-in flex gap-0.5" role="img" aria-label={`Tier ${tier} of ${UPGRADE_TIER_LEVELS.length}`}>
-            {UPGRADE_TIER_LEVELS.map((l, i) => (
-              <span key={l} className={`w-1 h-1 border border-current ${i < tier ? 'bg-current' : 'opacity-40'}`} />
-            ))}
-          </span>
-        )}
       </div>
 
       <div className="flex-1 min-w-0 px-2 flex flex-col justify-center gap-1">
@@ -89,10 +76,9 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, wan
               {/* ● is essence; ◆ is Void Crystals, so the two never differ by colour alone. */}
               <span aria-hidden>● </span>
               {formatNumber(price)}
-              {!canBuy && <span className="font-tech font-normal"> · need {formatNumber(shortBy)}</span>}
             </span>
           )}
-          <span className="min-w-0 truncate text-[10px] font-tech text-dim">{per}/lv</span>
+          <span className="min-w-0 truncate text-[10px] font-tech text-dim">{per}</span>
         </div>
       </div>
 
@@ -111,7 +97,7 @@ const UpgradeRow: React.FC<{ def: UpgradeDefinition; want: Want }> = ({ def, wan
           }`}
         >
           <span className="text-xs leading-none">BUY</span>
-          <span className="text-[10px] font-mono-code leading-none">×{formatNumber(buyCount)}</span>
+          {buyCount > 1 && <span className="text-[10px] font-mono-code leading-none">×{formatNumber(buyCount)}</span>}
         </button>
       )}
     </div>
@@ -140,19 +126,10 @@ export const UpgradeShop: React.FC = () => {
       <PanelHeader
         icon={<Zap size={16} className="text-neon" aria-hidden />}
         title="UPGRADES"
-        subtitle="Spend essence. Eclipse resets them."
       />
 
       <TabBody>
-        <div className="grid grid-cols-4 gap-1.5" aria-label="Current stats">
-          <StatCell label="Tap" value={formatNumber(stats.tapDamage)} tone="text-neon" />
-          <StatCell label="Crit" value={formatPercent(stats.critChance).replace(/^\+/, '')} tone="text-gold" />
-          <StatCell label="Crit dmg" value={`×${formatNumber(stats.critDamage)}`} tone="text-crimson" />
-          <StatCell label="Essence" value={`×${formatNumber(stats.essenceMultiplier)}`} tone="text-toxic" />
-        </div>
-
         <div className="flex items-center gap-2">
-          <span className="text-[9px] font-tech text-dim uppercase tracking-wider shrink-0">Buy amount</span>
           <div className="flex-1 grid grid-cols-4 border border-line bg-panel shadow-hard divide-x divide-line" role="group" aria-label="Buy amount">
             {WANTS.map(({ want: w, label }) => {
               const active = w === want;
@@ -176,6 +153,13 @@ export const UpgradeShop: React.FC = () => {
         {UPGRADES.map((def) => (
           <UpgradeRow key={def.id} def={def} want={want} />
         ))}
+
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Current stats">
+          <StatCell label="Tap" value={formatNumber(stats.tapDamage)} tone="text-neon" />
+          <StatCell label="Crit" value={formatPercent(stats.critChance).replace(/^\+/, '')} tone="text-gold" />
+          <StatCell label="Crit dmg" value={`×${formatNumber(stats.critDamage)}`} tone="text-crimson" />
+          <StatCell label="Essence" value={`×${formatNumber(stats.essenceMultiplier)}`} tone="text-toxic" />
+        </div>
       </TabBody>
     </div>
   );

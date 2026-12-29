@@ -10,6 +10,7 @@ import {
   DEFAULT_CURRENCIES,
   DEFAULT_SETTINGS,
   PROCESSED_TRANSACTIONS_KEPT,
+  REVIEW_MAX_ASKS,
   SAVE_VERSION,
   TOKEN_CAP,
   createInitialState,
@@ -19,7 +20,6 @@ import {
   type DigFind,
   type CombatMode,
   type GameState,
-  type ShopSlice,
 } from './state';
 import { DIG_TILES } from './dig';
 import { PET_ABSORB_CAP, uncelebratedWorld } from './stats';
@@ -255,6 +255,7 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
         }
       : freshDaily(today);
 
+  const reviewRaw = isObj(raw.review) ? raw.review : {};
   const shopRaw = isObj(raw.shop) ? raw.shop : {};
   const ownedCosmetics = uniq(['trail_void', ...strArr(shopRaw.ownedCosmetics).filter((c) => VALID_COSMETICS.has(c))]);
   const activeCosmeticId = str(shopRaw.activeCosmeticId, 'trail_void');
@@ -332,6 +333,11 @@ export function sanitize(raw: Loose, now: number, rng: Rng, legacyTutorials?: Lo
       activeCosmeticId: ownedCosmetics.includes(activeCosmeticId) ? activeCosmeticId : 'trail_void',
       adWatches,
       processedTransactions: uniq(strArr(shopRaw.processedTransactions)).slice(-PROCESSED_TRANSACTIONS_KEPT),
+    },
+    review: {
+      // A last ask stamped in the future (clock set back) counts as now, so the cooldown still holds.
+      lastAskedAt: Math.min(num(reviewRaw.lastAskedAt, 0), now),
+      asked: Math.min(REVIEW_MAX_ASKS, int(reviewRaw.asked, 0)),
     },
     settings,
     tutorialsSeen,
@@ -426,12 +432,13 @@ export function isPurchaseSaved(storage: SaveStorage, transactionId: string): bo
 }
 
 /**
- * Purchases and today's ad counts belong to this device and this Google account, never to a pasted
- * or reset save. A bought pack's trail comes along, because a restore skips a pack already owned;
- * its crystals and tokens were spent or lost with the old save and are not given twice.
+ * Purchases, today's ad counts and review prompt history belong to this device and this Google
+ * account, never to a pasted or reset save. A bought pack's trail comes along, because a restore
+ * skips a pack already owned; its crystals and tokens were spent or lost with the old save and are
+ * not given twice.
  */
-export function keepDeviceShop(next: GameState, device: ShopSlice): GameState {
-  const { entitlements, processedTransactions, adWatches } = device;
+export function keepDeviceData(next: GameState, device: Pick<GameState, 'shop' | 'review'>): GameState {
+  const { entitlements, processedTransactions, adWatches } = device.shop;
   const bought = PRODUCTS.flatMap((p) => (p.cosmeticId && entitlements.includes(p.id) ? [p.cosmeticId] : []));
   return {
     ...next,
@@ -442,5 +449,6 @@ export function keepDeviceShop(next: GameState, device: ShopSlice): GameState {
       adWatches,
       ownedCosmetics: uniq([...next.shop.ownedCosmetics, ...bought]),
     },
+    review: { ...device.review },
   };
 }

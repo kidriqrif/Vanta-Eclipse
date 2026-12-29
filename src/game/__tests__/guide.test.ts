@@ -40,8 +40,9 @@ describe('guide tips', () => {
   });
 
   it('explains how to get past a boss that held, only below the gate it lost to', () => {
-    const h = harness(newGame((d) => { overpowered(d); d.tutorialsSeen = seen('welcome', 'forge'); }));
-    for (let i = 0; i < 9; i++) h.killEnemy();
+    // A fresh player at the level-10 gate cannot beat the boss in time, even with auto-attack on.
+    const h = harness(newGame((d) => { d.combat.level = 10; d.peakRunLevel = 10; d.lifetimePeakLevel = 10; d.tutorialsSeen = seen('welcome', 'forge'); }));
+    expect(h.dispatch({ type: 'CHALLENGE_BOSS' }).ok).toBe(true);
     expect(h.state.combat.mode).toBe('BOSS_FIGHT');
     for (let i = 0; i < BOSS_FIGHT_SECONDS * 10 + 5; i++) {
       h.advance(100);
@@ -55,9 +56,9 @@ describe('guide tips', () => {
   });
 
   it('only says auto-attack is on when it is on in this run', () => {
-    const afterEclipse = newGame((d) => { d.lifetimePeakLevel = 120; d.peakRunLevel = 3; d.combat.level = 3; });
+    const afterEclipse = newGame((d) => { d.lifetimePeakLevel = 120; d.peakRunLevel = 4; d.combat.level = 4; });
     expect(step('auto').due(afterEclipse)).toBe(false);
-    const run = newGame((d) => { d.peakRunLevel = 15; d.combat.level = 15; });
+    const run = newGame((d) => { d.peakRunLevel = 5; d.combat.level = 5; });
     expect(step('auto').due(run)).toBe(true);
   });
 
@@ -158,10 +159,10 @@ describe('guide state in the reducer', () => {
   });
 
   it('announces auto-attack with a toast only after the first time, when the tip already said it', () => {
-    const first = harness(newGame((d) => { overpowered(d); d.combat.level = 14; d.peakRunLevel = 14; d.lifetimePeakLevel = 14; }));
+    const first = harness(newGame((d) => { overpowered(d); d.combat.level = 4; d.peakRunLevel = 4; d.lifetimePeakLevel = 4; }));
     first.killEnemy();
     expect(first.fx.some((f) => f.type === 'toast' && /AUTO-ATTACK/.test(f.text))).toBe(false);
-    const later = harness(newGame((d) => { overpowered(d); d.combat.level = 14; d.peakRunLevel = 14; d.lifetimePeakLevel = 80; d.tutorialsSeen = seen('auto'); }));
+    const later = harness(newGame((d) => { overpowered(d); d.combat.level = 4; d.peakRunLevel = 4; d.lifetimePeakLevel = 80; d.tutorialsSeen = seen('auto'); }));
     later.killEnemy();
     expect(later.fx.some((f) => f.type === 'toast' && /AUTO-ATTACK/.test(f.text))).toBe(true);
   });

@@ -52,25 +52,6 @@ function rewardText(kind: RewardKind, n: number): string {
   return `+${amount(n)} ${n === 1 ? r.one : r.many}`;
 }
 
-/** A tag for quests whose definition has no category. */
-const METRIC_TAG: Record<string, string> = {
-  kills: 'COMBAT',
-  taps: 'STRIKE',
-  boss_wins: 'BOSS',
-  enemy_level: 'CLIMB',
-  upgrades_bought: 'UPGRADES',
-  items_dropped: 'GEAR',
-  temper: 'GEAR',
-  dig_depth: 'DIG',
-  eclipses: 'ECLIPSE',
-  minigame_wins: 'ARCADE',
-  minigame_played: 'ARCADE',
-  pets_owned: 'COMPANION',
-  relics_owned: 'RELIC',
-  skills_bought: 'SKILL',
-  crystals_earned: 'RESOURCE',
-};
-
 function questStatus(s: GameState, q: QuestDefinition): QuestStatus {
   if (isQuestClaimed(s, q)) return 'done';
   if (isQuestLocked(s, q)) return 'locked';
@@ -116,7 +97,6 @@ const QuestRow: React.FC<{ quest: QuestDefinition }> = ({ quest }) => {
   const shown = status === 'done' ? target : Math.min(progress, target);
   const pct = target > 0 ? Math.min(100, (shown / target) * 100) : 100;
   const reward = rewardText(quest.rewardKind, quest.rewardAmount);
-  const tag = quest.category ?? METRIC_TAG[quest.metric];
   const prereqName = (quest.prereqId && QUEST_NAMES.get(quest.prereqId)) || 'the previous quest';
 
   const claim = () => {
@@ -138,11 +118,6 @@ const QuestRow: React.FC<{ quest: QuestDefinition }> = ({ quest }) => {
             <span className="text-xs font-tech font-bold text-ink uppercase tracking-wide leading-tight">
               {quest.displayName}
             </span>
-            {tag && (
-              <span className="text-[9px] font-tech text-dim border border-line bg-panel2 px-1 leading-4 uppercase">
-                {tag}
-              </span>
-            )}
           </div>
           <p className="text-[10px] font-tech text-dim leading-tight">{quest.description}</p>
         </div>
@@ -287,9 +262,6 @@ const DailySection: React.FC = () => {
           CLAIMED
         </span>
       </div>
-      <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-        New goals every day. Rewards not claimed by the reset are lost.
-      </p>
       <AllClearBanner total={dailies.length} claimed={claimed} />
       {dailies.map((q) => (
         <QuestRow key={q.id} quest={q} />
@@ -304,44 +276,36 @@ const ChainSection: React.FC = () => {
   const inState = (c: string) => CHAIN.filter((_, i) => key[i] === c);
   const open = inState('o');
   const done = inState('d');
-  const [next, ...hidden] = inState('l');
+  const [next] = inState('l');
 
   return (
     <>
-      <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-        Story quests unlock one at a time, in order. {amount(done.length)}/{amount(CHAIN.length)} complete.
-      </p>
       {open.map((q) => (
         <QuestRow key={q.id} quest={q} />
       ))}
       {next && <QuestRow key={next.id} quest={next} />}
-      {hidden.length > 0 && (
-        <p className="text-[10px] font-tech text-dim text-center py-1">
-          {amount(hidden.length)} more {hidden.length === 1 ? 'quest unlocks' : 'quests unlock'} after that.
-        </p>
-      )}
       {open.length === 0 && !next && (
         <p className="text-[10px] font-tech text-neon text-center py-1">Every story quest is complete.</p>
       )}
       {done.length > 0 && (
-        <>
-          <h3 className="text-[10px] font-display font-bold text-dim uppercase mt-1 px-0.5">Completed</h3>
-          {done.map((q) => (
-            <QuestRow key={q.id} quest={q} />
-          ))}
-        </>
+        <details>
+          <summary className="more min-h-[32px] px-0.5 text-[10px] font-display font-bold text-dim uppercase">
+            Completed {amount(done.length)}/{amount(CHAIN.length)}
+          </summary>
+          <div className="flex flex-col gap-2 pt-1">
+            {done.map((q) => (
+              <QuestRow key={q.id} quest={q} />
+            ))}
+          </div>
+        </details>
       )}
     </>
   );
 };
 
 const FeatsSection: React.FC = () => {
-  const done = useGameState((s) => FEATS.filter((q) => isQuestClaimed(s, q)).length);
   return (
     <>
-      <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-        Lifetime milestones. They are kept through every Eclipse. {amount(done)}/{amount(FEATS.length)} claimed.
-      </p>
       {FEATS.map((q) => (
         <QuestRow key={q.id} quest={q} />
       ))}
@@ -359,7 +323,6 @@ const SECTIONS: { id: Section; icon: LucideIcon }[] = [
 export const JournalPanel: React.FC = () => {
   const [section, setSection] = useState<Section>(lastSection);
   const ready = useGameState(selectReady, shallowEqual);
-  const totalReady = ready.reduce((a, b) => a + b, 0);
 
   const choose = (s: Section) => {
     lastSection = s;
@@ -371,14 +334,6 @@ export const JournalPanel: React.FC = () => {
       <PanelHeader
         icon={<BookOpen size={16} className="text-neon" aria-hidden />}
         title="CODEX"
-        subtitle="Claim each goal’s reward."
-        right={
-          totalReady > 0 ? (
-            <span className="px-1.5 py-1 border border-gold/60 text-[10px] font-tech font-bold text-gold">
-              {amount(totalReady)} READY
-            </span>
-          ) : undefined
-        }
       />
 
       <div className="px-2.5 pt-2 bg-void">

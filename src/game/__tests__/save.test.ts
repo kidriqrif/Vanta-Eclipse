@@ -6,7 +6,7 @@ import {
   SAVE_KEY,
   deserialize,
   isPurchaseSaved,
-  keepDeviceShop,
+  keepDeviceData,
   loadGame,
   localStorageAdapter,
   serialize,
@@ -212,12 +212,12 @@ describe('import and reset', () => {
       d.shop.entitlements = ['remove_ads'];
       d.shop.ownedCosmetics = ['trail_void', 'trail_frost'];
     });
-    const s = keepDeviceShop(imported, h.state.shop);
+    const s = keepDeviceData(imported, h.state);
     expect(s.shop.entitlements).toEqual(['starter_pack']);
     expect(s.shop.processedTransactions).toEqual(['GPA.2']);
     expect(s.shop.ownedCosmetics).toEqual(['trail_void', 'trail_frost', 'trail_ember']);
     expect(s.currencies).toEqual(imported.currencies);
     expect(s.arcade.tokens).toBe(imported.arcade.tokens);
-    expect(keepDeviceShop(imported, newGame().shop).shop.ownedCosmetics).not.toContain('trail_ember');
+    expect(keepDeviceData(imported, newGame()).shop.ownedCosmetics).not.toContain('trail_ember');
   });
 });

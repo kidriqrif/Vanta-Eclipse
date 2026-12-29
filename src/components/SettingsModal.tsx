@@ -186,7 +186,7 @@ const AudioSection: React.FC = () => {
         />
         <ToggleRow
           label="Screen shake"
-          detail="Shakes the arena on your hits, kills and boss landings."
+          detail="Shakes the arena on hits and kills."
           on={settings.screenShake}
           onToggle={() => update({ screenShake: !settings.screenShake })}
         />
@@ -215,7 +215,7 @@ const PrivacySection: React.FC = () => {
   };
   return (
     <Section title="Ad privacy" icon={<ShieldCheck size={13} className="text-neon" aria-hidden />}>
-      <Hint>Review or change the choices you made about ads and your data.</Hint>
+      <Hint>Review your ad and data choices.</Hint>
       <Button size="md" variant="primary" block disabled={busy} aria-busy={busy} onClick={() => void open()}>
         {busy && <Loader2 size={12} className="animate-spin" aria-hidden />}
         AD PRIVACY OPTIONS
@@ -248,7 +248,7 @@ const PurchasesSection: React.FC = () => {
 
   return (
     <Section title="Purchases" icon={<RotateCcw size={13} className="text-gold" aria-hidden />}>
-      <Hint>New phone, or reinstalled? Restore what you bought with this Google Play account.</Hint>
+      <Hint>Restore purchases from your Google Play account.</Hint>
       <Button size="md" variant="gold" block disabled={busy} aria-busy={busy} onClick={() => void restore()}>
         {busy ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <RotateCcw size={12} aria-hidden />}
         {busy ? 'CHECKING…' : 'RESTORE PURCHASES'}
@@ -300,7 +300,7 @@ const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <>
       <Section title="Save data" icon={<Save size={13} className="text-neon" aria-hidden />}>
-        <Hint>Your progress is saved on this device. Export it to keep a copy, or to move it to another device.</Hint>
+        <Hint>Saved on this device. Export a copy to move it to another device.</Hint>
         <Button size="md" variant="primary" block onClick={() => void exportSave()}>
           <Download size={12} aria-hidden /> EXPORT SAVE
         </Button>
@@ -347,7 +347,7 @@ const SaveSection: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       </Section>
 
       <Section title="Reset" icon={<Trash2 size={13} className="text-crimson" aria-hidden />} danger>
-        <Hint>Erases all progress on this device and starts a new game. This cannot be undone. Export your save first if you might want it back.</Hint>
+        <Hint>Erases all progress on this device and starts over. Cannot be undone.</Hint>
         <TwoTapButton
           size="md"
           block

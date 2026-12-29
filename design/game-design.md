@@ -43,6 +43,11 @@ bonuses on top of something already earned, each with a daily cap; one
 banner; one-time purchases (Remove Ads, Starter Pack, shards for cosmetics).
 No mechanic is ever pay-gated, and there are no interstitials or forced ads.
 
+**Review prompt.** The game may ask for a Play Store review at most three
+times, starting from lifetime level 25 and at least 60 days apart, and only in
+a calm moment: never during a boss, a minigame, a dialog, a guide tip or the
+Eclipse flash. Play decides whether its card shows, and a no is silent.
+
 ## Worlds
 
 Each world spans 50 levels with its own enemy roster and essence multiplier.
@@ -50,7 +55,7 @@ A boss guards every 10th level on a 60-second timer; failing drops the player
 to farm the level below with a CHALLENGE BOSS button. Each world's level-50
 boss is its world boss and opens the next world.
 
-Shipped: **Dark Forest** (1–50; auto-attack at 15, Arcade at 20, Eclipse at
+Shipped: **Dark Forest** (1–50; auto-attack at 5, Arcade at 20, Eclipse at
 50), **Frozen Ruins** (51–100; companions and relics awaken here) and
 **Molten Core** (101 onward, with no upper end until World 4 exists; tempering
 awakens here and stays through every Eclipse). Planned: Astral Temple, Void Dimension (world modifiers), then more
@@ -62,10 +67,12 @@ level 15. Ordinary enemies carry the effort, not the bosses: a boss that is too
 strong makes the player wait, a sturdy enemy makes them fight, and it pays more
 in return. From level 51 enemy health also compounds by 5% a level, so the climb
 needs Eclipses. Simulated players who tap about 3 times a second without a break
-and buy well need about 100 taps a level in the first world (30 to 50 after an
-Eclipse), reach level 5 in half a minute, level 51 in 22 to 26 minutes and level
-101 in 2.5 to 5 hours with 2 to 5 Eclipses. None beat the level-150 boss within
-17 hours. Real players are slower.
+and buy well reach level 5 in half a minute, level 51 in about 20 minutes and
+level 101 in about 3.5 hours with 3 Eclipses. One who leaves the fight to
+auto-attack reaches level 51 in just under an hour and level 101 in about 8
+hours with 6 Eclipses (one simulated run each). Real players are slower. Auto-attack from level 5 lands two hits a
+second, so a player who taps only now and then still passes the level-10 gate
+and comes back to offline earnings within the first minutes.
 
 **The Dig** (from level 10, its own tab) is what to do while the climb is slow
 or stuck. The fight goes on above it. Each layer hides one stairway, and every
@@ -76,9 +83,10 @@ going straight down or 230 clearing every layer, against about 250 from
 fighting. It is a help at a wall, not a replacement for the fight. It never
 pays shards and sells nothing.
 
-Auto-attack stays a Dark Forest level-15 unlock. Re-gating something players
-already have would be a take-back; later worlds bring their own new
-mechanics instead.
+Auto-attack stays a Dark Forest level-5 unlock, deliberately early: the first
+boss gate is at level 10, and a player who taps only now and then must be able
+to get past it and earn while away. Re-gating something players already have
+would be a take-back; later worlds bring their own new mechanics instead.
 
 ## Player journey
 
@@ -94,9 +102,9 @@ meet its needs.
    about ten taps.
 3. **First purchase.** After a few kills the first upgrade is affordable.
    The buy button visibly lights up, and the next tap hits harder.
-4. **Idle discovery (level 15).** Auto-attack unlocks with a celebratory
+4. **Idle discovery (level 5).** Auto-attack unlocks with a celebratory
    moment, not a silent change. The player understands the game now plays
-   without them.
+   without them, well before the first boss gate.
 5. **Return session.** Coming back after minutes or days, one clear number
    says what was earned while away, dismissed in one tap. If the offline
    cap cut the reward, say so and say what raises it.
@@ -136,8 +144,8 @@ How the guide teaches (`src/game/guide.ts`, `docs/ARCHITECTURE.md`):
   tap. A double tap on the dialog before it cannot skip it.
 - **Durable breadcrumbs.** Badges, NEW markers and the goal strip come from
   state, so a missed tip is never a lost lesson.
-- **Always re-readable.** Every screen has a ? with how it works, opened by
-  itself on the first visit; Settings → GUIDE lists every tip reached and can
+- **Always re-readable.** Every screen has a ? with how it works; the first visit
+  shows only its first line. Settings → GUIDE lists every tip reached and can
   replay them.
 
 ## Accessibility

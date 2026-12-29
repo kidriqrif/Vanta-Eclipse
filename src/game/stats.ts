@@ -3,7 +3,8 @@ import type { OwnedPet, WorldDefinition } from '../types/game';
 import { AUTO_ATTACK_UNLOCK_LEVEL, WORLD_THREE_FIRST_LEVEL, WORLD_TWO_FIRST_LEVEL, type GameState } from './state';
 
 const CRIT_CHANCE_CAP = 0.5;
-const BASE_AUTO_INTERVAL = 1.0;
+/** Seconds between auto-attack hits before any attack-speed power or relic (2 hits per second). */
+const BASE_AUTO_INTERVAL = 0.5;
 export const PET_XP_PER_LEVEL = 60;
 export const PET_ABSORB_CAP = 0.5;
 const BOSS_HP_MULT = 9;
