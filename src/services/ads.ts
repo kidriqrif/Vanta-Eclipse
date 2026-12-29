@@ -16,8 +16,11 @@ type Listener = () => void;
 
 const BANNER_RETRY_MIN_MS = 30_000;
 const BANNER_RETRY_MAX_MS = 5 * 60_000;
-/** Used until AdMob reports the real adaptive-banner height. */
-const BANNER_FALLBACK_HEIGHT = 50;
+/**
+ * AdMob's adaptive-banner height in CSS px, estimated until it reports the real one: 50 per 320 of
+ * width, at least 50, at most 90 or 15% of the screen height.
+ */
+const estimateBannerHeight = () => Math.round(Math.max(50, Math.min(window.innerWidth * (50 / 320), 90, window.screen.height * 0.15)));
 /** How long a rewarded ad may take to load, and then to appear, before the offer gives up. */
 const REWARDED_START_TIMEOUT_MS = 60_000;
 /** The game is back in front this long and AdMob still has not said the ad closed: it is over. */
@@ -170,6 +173,10 @@ class AdsService {
   private async doShowBanner() {
     await this.init();
     if (!this.bannerWanted || !this.isNative || !this.canRequestAds || this.bannerVisible) return;
+    if (!this.bannerHeight) {
+      this.bannerHeight = estimateBannerHeight();
+      this.notify();
+    }
     try {
       await AdMob.showBanner({
         adId: ADMOB.bannerAdUnitId,
@@ -184,7 +191,6 @@ class AdsService {
         return;
       }
       this.bannerVisible = true;
-      if (!this.bannerHeight) this.bannerHeight = BANNER_FALLBACK_HEIGHT;
     } catch (err) {
       console.warn('Banner failed to show', err);
       this.scheduleBannerRetry();

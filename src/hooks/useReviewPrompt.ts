@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isReviewDue } from '../game/review';
+import { REVIEW_TAP_QUIET_MS, isReviewDue } from '../game/review';
 import { review } from '../services/review';
 import { useGameStore } from './useGame';
 
@@ -15,8 +15,12 @@ export function useReviewPrompt(): void {
   const store = useGameStore();
   useEffect(() => {
     if (!review.isNative) return;
+    // Taps anywhere count; the game state only knows the ones in the arena.
+    let lastTap = -Infinity;
+    const onTap = (e: PointerEvent) => (lastTap = e.timeStamp);
     const check = () => {
       if (document.visibilityState !== 'visible') return;
+      if (performance.now() - lastTap < REVIEW_TAP_QUIET_MS) return;
       // Dialogs a tab opens itself (gear, companions) are not in the game state.
       if (document.querySelector('[aria-modal="true"]')) return;
       if (!isReviewDue(store.getState(), Date.now())) return;
@@ -24,6 +28,10 @@ export function useReviewPrompt(): void {
       if (res.ok) void review.request();
     };
     const id = window.setInterval(check, REVIEW_CHECK_MS);
-    return () => window.clearInterval(id);
+    window.addEventListener('pointerdown', onTap, true);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('pointerdown', onTap, true);
+    };
   }, [store]);
 }
