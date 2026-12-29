@@ -198,7 +198,7 @@ export const ArcadeHub: React.FC = () => {
   const full = tokens >= TOKEN_CAP;
 
   const meter = (
-    <div className="flex flex-col items-end leading-tight">
+    <div className="flex flex-row-reverse items-center gap-2 leading-tight">
       <span className="text-sm font-mono-code font-bold text-toxic">
         <span aria-hidden>◈ </span>
         {formatNumber(tokens)} / {formatNumber(TOKEN_CAP)}
