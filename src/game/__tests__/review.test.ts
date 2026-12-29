@@ -66,6 +66,13 @@ describe('review prompt eligibility', () => {
     expect(isReviewDue(s, T0 + REVIEW_TAP_QUIET_MS)).toBe(true);
   });
 
+  it('waits out an autoclicker lockout, which clears the tap history', () => {
+    const s = calm((d) => { d.ui.tapGuard.lockedUntil = T0; });
+    expect(isReviewDue(s, T0 - 1)).toBe(false);
+    expect(isReviewDue(s, T0 + REVIEW_TAP_QUIET_MS - 1)).toBe(false);
+    expect(isReviewDue(s, T0 + REVIEW_TAP_QUIET_MS)).toBe(true);
+  });
+
   it('holds the cooldown between asks and stops at the cap', () => {
     const asked = (n: number, lastAskedAt: number) => calm((d) => { d.review = { lastAskedAt, asked: n }; });
     expect(isReviewDue(asked(1, T0), T0 + REVIEW_COOLDOWN_MS - 1)).toBe(false);

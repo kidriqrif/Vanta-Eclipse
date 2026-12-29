@@ -20,6 +20,8 @@ export function isReviewDue(s: GameState, now: number): boolean {
   if (s.ui.pendingOffline !== null || s.ui.worldUnlockModal !== null || s.ui.activeRun !== null) return false;
   if (s.ui.guideOpen) return false;
   if (s.ui.eclipseAt > 0 && now - s.ui.eclipseAt < REVIEW_ECLIPSE_QUIET_MS) return false;
+  // A lockout clears the tap history, and an autoclicker is usually still tapping through it.
+  if (now < s.ui.tapGuard.lockedUntil + REVIEW_TAP_QUIET_MS) return false;
   const lastTap = s.ui.tapGuard.times[s.ui.tapGuard.times.length - 1];
   if (lastTap !== undefined && now - lastTap < REVIEW_TAP_QUIET_MS) return false;
   if (nextGuideStep(s) !== null) return false;

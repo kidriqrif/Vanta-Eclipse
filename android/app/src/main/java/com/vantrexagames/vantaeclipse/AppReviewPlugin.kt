@@ -1,5 +1,6 @@
 package com.vantrexagames.vantaeclipse
 
+import android.util.Log
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -22,6 +23,7 @@ class AppReviewPlugin : Plugin() {
         val manager = ReviewManagerFactory.create(host)
         manager.requestReviewFlow().addOnCompleteListener { task ->
             if (!task.isSuccessful) {
+                Log.w("AppReview", "Review request failed", task.exception)
                 call.resolve()
                 return@addOnCompleteListener
             }
