@@ -205,6 +205,9 @@ Answers, with sources, are in `production/play-console.md`.
       history once billing is on.
 - [ ] **Target audience:** 13 and over. Under-13 groups bring in the Families
       policy, which this build does not meet.
+- [ ] **In-app review:** nothing to set in the console and no Data safety
+      change. The build ships `com.google.android.play:review` 2.0.2; the
+      prompt's rules live in `src/game/review.ts`.
 - [ ] **Content rating** (IARC): stylised pixel-art combat. Retake it when
       purchases go on.
 - [ ] **Sign-in details** (no login) and the news, financial, health and
@@ -231,7 +234,7 @@ Answers, with sources, are in `production/play-console.md`.
 | Command | What it proves |
 | --- | --- |
 | `npm run typecheck` | `tsc --noEmit`, strict. |
-| `npm test` | Vitest: the reducer, the onboarding guide, tap guard, save migration and number formatting, with a fixed clock and a seeded RNG. |
+| `npm test` | Vitest: the reducer, the onboarding guide, the review prompt, tap guard, save migration and number formatting, with a fixed clock and a seeded RNG. |
 | `npm run e2e` | Playwright on a Pixel 7 viewport against the dev server: the core loop and every tab, boss retreat and challenge, the autoclicker lockout, v1 save migration and the offline double, billing off, ad caps, all seven minigames paying exactly once, a boss held behind a minigame, a second tab taking over the save, and the onboarding guide. |
 | `npm run build` | The production web bundle. |
 
@@ -284,8 +287,8 @@ minimizes the app from UPGRADES. It never kills the app.
 **Lifecycle.** Music and sound stop in the background and resume on return
 (no sound before the first tap on a cold start is expected). After a
 force-stop, level, essence and gear are as they were a few seconds earlier;
-try it straight after an Eclipse too. Offline earnings (after run level 15):
-press home for 2+ minutes, or force-stop and relaunch, and the Welcome-back
+try it straight after an Eclipse too. Offline earnings (from run level 5, when
+auto-attack unlocks): press home for 2+ minutes, or force-stop and relaunch, and the Welcome-back
 dialog shows an amount already in the total, about 50% of the idle rate
 capped at 8 h; doubling works once. The token meter refills one per 30
 minutes while closed.
@@ -294,11 +297,21 @@ minutes while closed.
 (medium), a boss dying and the Eclipse (heavy), Epic or better drops. With it
 off, nothing vibrates.
 
-**Autoclicker.** Point an autoclicker app at the enemy at about 100 ms: manual
-taps lock within seconds for 10 s, then 30 s, then 60 s; auto-attack keeps
-hitting; locked taps do not count toward quests; no ad ever appears; after 5
-clean minutes the next lockout is 10 s again. Two-thumb mashing for 30 s must
-never lock (thresholds in `src/game/tapGuard.ts`).
+**Autoclicker.** Reach level 5 first so auto-attack is running. Point an
+autoclicker app at the enemy at about 100 ms: manual taps lock within seconds
+for 10 s, then 30 s, then 60 s; auto-attack keeps hitting; locked taps do not
+count toward quests; no ad ever appears; after 5 clean minutes the next lockout
+is 10 s again. Two-thumb mashing for 30 s must never lock (thresholds in
+`src/game/tapGuard.ts`).
+
+**Review prompt.** From a save with lifetime peak level 25 and every guide tip
+seen (or play up to it; a fresh save gets there in its first run), sit in normal combat
+outside a boss fight, minigame, dialog and Eclipse flash: within 15 s Play's
+review card appears once. Dismissing it changes nothing and the game goes on.
+No card appears before level 25, during a boss, minigame, guide tip or the
+Eclipse flash, or again within 60 days; after 3 asks it never appears again;
+replacing the save by import or reset keeps this device's ask count. A missing
+card is Play's choice (quota), not a failure.
 
 **Screen.** It stays portrait with auto-rotate on (Android 16 exempts games
 from forced landscape on large screens, and the manifest declares
@@ -312,8 +325,9 @@ bar and the boss controls, and the ticker and nav are fully visible. With the
 phone in light mode, the status and navigation bar icons are light on the dark
 game and nothing flashes white at launch.
 
-**One long session from a fresh save:** reach level 15 and see auto-attack
-unlock; lose a boss on the timer, farm, CHALLENGE BOSS and win; equip, salvage
+**One long session from a fresh save:** reach level 5 and see auto-attack
+unlock; watch it carry the climb while you buy upgrades and keep hitting during
+a boss fight; lose a boss on the timer, farm, CHALLENGE BOSS and win; equip, salvage
 and forge; play every unlocked minigame to a win and a loss; beat the level-50
 world boss and receive Ember; Eclipse and spend crystals. Over ten minutes the
 phone should not get hot.

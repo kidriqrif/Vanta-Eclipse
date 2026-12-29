@@ -3,7 +3,7 @@ import type { Draft } from 'immer';
 import { ADS, QUESTS, getForgeCost } from '../../data/definitions';
 import { minigamePayout } from '../arcade';
 import { eclipsePayout } from '../reducer';
-import { BOSS_FIGHT_SECONDS, GEAR_STORAGE_CAP, TOKEN_CAP, TOKEN_REGEN_MS, type GameState } from '../state';
+import { AUTO_ATTACK_UNLOCK_LEVEL, BOSS_FIGHT_SECONDS, GEAR_STORAGE_CAP, TOKEN_CAP, TOKEN_REGEN_MS, type GameState } from '../state';
 import type { ItemRarity } from '../../types/game';
 import { deserialize, serialize } from '../save';
 import { selectStats } from '../stats';
@@ -35,8 +35,10 @@ describe('combat and boss gates', () => {
   });
 
   it('starts a timed boss on reaching a gate and drops to farm below it on timeout', () => {
-    const h = harness(newGame((d) => { overpowered(d); }));
-    for (let i = 0; i < 9; i++) h.killEnemy();
+    // A fresh player at the level-10 gate is too weak to beat the boss in time, even with auto-attack on.
+    const h = harness(newGame((d) => { d.combat.level = 10; d.peakRunLevel = 10; d.lifetimePeakLevel = 10; }));
+    expect(h.state.combat).toMatchObject({ mode: 'FARM_MODE', level: 9 });
+    expect(h.dispatch({ type: 'CHALLENGE_BOSS' }).ok).toBe(true);
     expect(h.state.combat.level).toBe(10);
     expect(h.state.combat.mode).toBe('BOSS_FIGHT');
     expect(h.state.combat.enemy.isBoss).toBe(true);
@@ -99,12 +101,17 @@ describe('combat and boss gates', () => {
     expect(h.fx.some((f) => f.type === 'save')).toBe(true);
   });
 
-  it('auto-attack runs on ticks only after unlock', () => {
+  it('auto-attack runs on ticks only after unlock at level 5', () => {
+    expect(AUTO_ATTACK_UNLOCK_LEVEL).toBe(5);
     const h = harness(newGame());
     const hp = h.state.combat.enemy.hp;
     for (let i = 0; i < 20; i++) h.dispatch({ type: 'TICK', dtMs: 100 });
     expect(h.state.combat.enemy.hp).toBe(hp);
-    const h2 = harness(newGame((d) => { d.peakRunLevel = 15; d.combat.level = 15; }));
+    const below = harness(newGame((d) => { d.peakRunLevel = 4; d.combat.level = 4; }));
+    const belowHp = below.state.combat.enemy.hp;
+    for (let i = 0; i < 20; i++) below.dispatch({ type: 'TICK', dtMs: 100 });
+    expect(below.state.combat.enemy.hp).toBe(belowHp);
+    const h2 = harness(newGame((d) => { d.peakRunLevel = 5; d.combat.level = 5; }));
     const hp2 = h2.state.combat.enemy.hp;
     for (let i = 0; i < 20; i++) h2.dispatch({ type: 'TICK', dtMs: 100 });
     expect(h2.state.combat.enemy.hp).toBeLessThan(hp2);

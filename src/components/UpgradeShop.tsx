@@ -140,7 +140,7 @@ export const UpgradeShop: React.FC = () => {
       <PanelHeader
         icon={<Zap size={16} className="text-neon" aria-hidden />}
         title="UPGRADES"
-        subtitle="Spend essence. Eclipse resets them."
+        subtitle="Spend essence. Reset by Eclipse."
       />
 
       <TabBody>

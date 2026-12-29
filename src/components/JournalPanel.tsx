@@ -288,7 +288,7 @@ const DailySection: React.FC = () => {
         </span>
       </div>
       <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-        New goals every day. Rewards not claimed by the reset are lost.
+        New goals daily. Unclaimed rewards expire at reset.
       </p>
       <AllClearBanner total={dailies.length} claimed={claimed} />
       {dailies.map((q) => (
@@ -309,7 +309,7 @@ const ChainSection: React.FC = () => {
   return (
     <>
       <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-        Story quests unlock one at a time, in order. {amount(done.length)}/{amount(CHAIN.length)} complete.
+        Story quests unlock in order. {amount(done.length)}/{amount(CHAIN.length)} complete.
       </p>
       {open.map((q) => (
         <QuestRow key={q.id} quest={q} />
@@ -340,7 +340,7 @@ const FeatsSection: React.FC = () => {
   return (
     <>
       <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
-        Lifetime milestones. They are kept through every Eclipse. {amount(done)}/{amount(FEATS.length)} claimed.
+        Lifetime milestones, kept through every Eclipse. {amount(done)}/{amount(FEATS.length)} claimed.
       </p>
       {FEATS.map((q) => (
         <QuestRow key={q.id} quest={q} />
@@ -371,7 +371,7 @@ export const JournalPanel: React.FC = () => {
       <PanelHeader
         icon={<BookOpen size={16} className="text-neon" aria-hidden />}
         title="CODEX"
-        subtitle="Claim each goal’s reward."
+        subtitle="Claim each reward."
         right={
           totalReady > 0 ? (
             <span className="px-1.5 py-1 border border-gold/60 text-[10px] font-tech font-bold text-gold">

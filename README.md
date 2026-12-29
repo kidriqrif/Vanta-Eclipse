@@ -61,7 +61,7 @@ debugging.
 ## Tests
 
 ```bash
-npm test           # Vitest: the reducer, guide, tap guard, save migration, number formatting
+npm test           # Vitest: the reducer, guide, review prompt, tap guard, save migration, number formatting
 npm run e2e        # Playwright: e2e/, against a dev server it starts on port 5173
 ```
 
@@ -171,6 +171,7 @@ and rerun; downloads are cached, so each run gets further.
 | `android/app/src/main/AndroidManifest.xml` | Permissions, the activity, the AdMob and Play Games ids |
 | `android/app/src/main/java/com/vantrexagames/vantaeclipse/MainActivity.kt` | Hosts the game, full screen |
 | `android/app/src/main/java/com/vantrexagames/vantaeclipse/PlayGamesPlugin.kt` | Play Games placeholder: off until `playGamesId` is set in `android/gradle.properties`, and not called by the game yet |
+| `android/app/src/main/java/com/vantrexagames/vantaeclipse/AppReviewPlugin.kt` | Google Play's in-app review sheet, called by `src/services/review.ts` when the game is eligible and calm |
 
 AdMob and Google Play Billing are not in Kotlin: their Capacitor plugins are
 driven from `src/services/ads.ts` and `src/services/billing.ts`. A second copy
@@ -208,10 +209,10 @@ the save as a string and import one (`exportSave` and `importSave` from
 
 | Path | Contents |
 | --- | --- |
-| `src/game/` | The ruleset: state, actions, reducer, stats, loot, tap guard, quests, arcade, offline, save, store and RNG. Pure TypeScript with unit tests in `src/game/__tests__/`. |
+| `src/game/` | The ruleset: state, actions, reducer, stats, loot, tap guard, quests, arcade, offline, review eligibility, save, store and RNG. Pure TypeScript with unit tests in `src/game/__tests__/`. |
 | `src/context/GameProvider.tsx` | Creates the store and runs the 100 ms tick, autosave, pause and resume, offline earnings, the Android back button, and sound and haptics. It also initialises ads and billing. |
-| `src/hooks/` | `src/hooks/useGame.ts` (state selectors, dispatch, fx), `src/hooks/useMonetization.ts` (ad offers, the Play store, restore), `src/hooks/useBackHandler.ts` |
-| `src/services/` | AdMob, Play Billing, Web Audio and haptics wrappers |
+| `src/hooks/` | `src/hooks/useGame.ts` (state selectors, dispatch, fx), `src/hooks/useMonetization.ts` (ad offers, the Play store, restore), `src/hooks/useReviewPrompt.ts` (the periodic review check), `src/hooks/useBackHandler.ts` |
+| `src/services/` | AdMob, Play Billing, in-app review, Web Audio and haptics wrappers |
 | `src/config/monetization.ts` | Ad unit IDs, `isTesting`, `BILLING_ENABLED` |
 | `src/data/definitions.ts` | All content: worlds, enemies, upgrades, gear, relics, pets, skills, minigames, quests, products, cosmetics and ad placements |
 | `src/types/game.ts` | Types for the content definitions |

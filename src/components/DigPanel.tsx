@@ -66,7 +66,7 @@ export const DigPanel: React.FC = () => {
         subtitle={
           open ? (
             <span className="block whitespace-normal text-ink" aria-live="polite">
-              {last?.text ?? (outOfPicks ? '' : 'Dig. Numbers count the steps to the stairs.')}
+              {last?.text ?? (outOfPicks ? '' : 'Numbers count steps to the stairs.')}
               {last?.index !== undefined && dig.tiles[last.index]?.dug && (
                 <span className="sr-only">
                   {' '}
@@ -98,7 +98,7 @@ export const DigPanel: React.FC = () => {
           <div className="bg-panel border border-line p-4 flex flex-col items-center gap-2 text-center">
             <Lock size={22} className="text-gold" aria-hidden />
             <p className="text-[11px] font-tech text-ink leading-snug">
-              Reach level {formatNumber(DIG_UNLOCK_LEVEL)} to dig for scraps, essence and gear while the fight goes on.
+              Reach level {formatNumber(DIG_UNLOCK_LEVEL)} to dig for scraps, essence and gear.
             </p>
           </div>
         ) : (

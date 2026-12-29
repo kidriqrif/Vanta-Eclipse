@@ -226,7 +226,7 @@ type InspectTarget = { kind: 'item'; itemId: number } | { kind: 'slot'; slot: st
 const EmptySlotDialog: React.FC<{ slot: string; onClose: () => void }> = ({ slot, onClose }) => (
   <Modal open onClose={onClose} title={`${slotName(slot).toUpperCase()} — EMPTY`} icon={<Shield size={14} className="text-neon" aria-hidden />}>
     <p className="text-xs font-tech text-dim leading-snug">
-      Nothing equipped here. Enemies sometimes drop gear and bosses always do, or forge one below.
+      Nothing equipped. Bosses always drop gear, or forge one below.
     </p>
     <Button variant="ghost" block onClick={onClose}>
       CLOSE
@@ -375,8 +375,8 @@ const ForgeSection: React.FC<{ onForged: (item: Item) => void; onNotice: (text: 
           Item level <span className="font-mono-code text-ink font-bold">{formatNumber(level)}</span>
         </span>
       </div>
-      <p className="text-[10px] font-tech text-dim leading-snug">
-        Pay scraps for a random item in the slot you pick, at the level you are fighting.
+      <p className="text-[10px] font-tech text-dim leading-tight">
+        Random item in the chosen slot at your current level.
       </p>
 
       <div className="grid grid-cols-3 gap-1" role="group" aria-label="Slot to forge">
@@ -491,7 +491,7 @@ export const GearPanel: React.FC = () => {
           active ? 'bg-neon text-abyss border-neon' : 'bg-panel text-dim border-line hover:text-ink'
         }`}
       >
-        <span className="max-w-full truncate text-[9px] font-tech font-bold uppercase leading-none">{label}</span>
+        <span className="max-w-full truncate text-[8px] font-tech font-bold uppercase leading-none">{label}</span>
         <span className="text-[10px] font-mono-code font-bold leading-none">{formatNumber(count)}</span>
       </button>
     );
@@ -555,7 +555,7 @@ export const GearPanel: React.FC = () => {
             <Package size={20} className="opacity-40" aria-hidden />
             <span className="text-[10px] font-tech">
               {inventory.length === 0
-                ? 'Storage is empty. Enemies sometimes drop gear and bosses always do.'
+                ? 'Storage is empty. Enemies sometimes drop gear; bosses always do.'
                 : `No ${slotName(filter).toLowerCase()} gear in storage.`}
             </span>
           </div>

@@ -25,19 +25,22 @@ test.describe('core loop', () => {
   test('boss gate: retreat farms below the gate, challenge re-fights it', async ({ page }) => {
     const errors = watchErrors(page);
     await freshGame(page);
-    await patchState(page, `s.upgrades.void_claws = 1000000; s.combat.level = 9; s.combat.enemy = { ...s.combat.enemy, level: 9, hp: 1, maxHp: 1 }; ${SKIP_GUIDE} return s;`);
-    await humanTaps(page, 1);
-    await expect.poll(async () => (await getState(page)).combat.mode).toBe('BOSS_FIGHT');
+    // A one-hit player parked in the level-10 boss fight. The boss has far too much health to
+    // fall to auto-attack (on from level 5, two hits a second) while the test retreats.
+    await patchState(
+      page,
+      `s.upgrades.void_claws = 1000000; s.peakRunLevel = 10; s.lifetimePeakLevel = 10; s.combat = { mode: 'BOSS_FIGHT', level: 10, enemy: { ...s.combat.enemy, level: 10, isBoss: true, hp: 1e12, maxHp: 1e12 }, bossTimeLeft: 60, autoAcc: 0 }; ${SKIP_GUIDE} return s;`,
+    );
     // RETREAT is a two-tap confirm because it sits inside the tap field.
     await page.getByRole('button', { name: /retreat/i }).click();
     await page.getByRole('button', { name: /confirm retreat/i }).click();
     await expect.poll(async () => (await getState(page)).combat).toMatchObject({ mode: 'FARM_MODE', level: 9 });
     await page.getByRole('button', { name: /challenge boss/i }).click();
-    await expect.poll(async () => (await getState(page)).combat).toMatchObject({ mode: 'BOSS_FIGHT', level: 10 });
-    await humanTaps(page, 1); // damage is one-shot here: one tap kills the boss
-    await expect.poll(async () => (await getState(page)).combat.level).toBe(11);
+    // The refought boss has ordinary health, so the one-hit auto-attack fells it within half a
+    // second and the run moves on to level 11 (it may climb further while the test reads state).
+    await expect.poll(async () => (await getState(page)).combat.level).toBeGreaterThanOrEqual(11);
     const s = await getState(page);
-    expect(s.cards.length).toBe(1);
+    expect(s.cards.length).toBeGreaterThanOrEqual(1);
     expect(s.inventory.length).toBeGreaterThanOrEqual(1);
     expect(errors).toEqual([]);
   });

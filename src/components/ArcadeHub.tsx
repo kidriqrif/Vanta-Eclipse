@@ -219,7 +219,7 @@ export const ArcadeHub: React.FC = () => {
       <PanelHeader
         icon={<Gamepad2 size={16} className="text-neon" aria-hidden />}
         title="ARCADE"
-        subtitle="One token per short game."
+        subtitle="One token per game."
         right={unlocked ? meter : undefined}
       />
 
@@ -248,11 +248,6 @@ export const ArcadeHub: React.FC = () => {
           </Panel>
         ) : (
           <>
-            <p className="text-[10px] font-tech text-dim leading-snug px-0.5">
-              Each game costs a token. Payouts scale with your current essence rate; a loss still pays a little. Tokens refill over time, up
-              to {formatNumber(TOKEN_CAP)}.
-            </p>
-
             {tokens < 1 && (
               <Panel tone="gold">
                 <p className="text-xs font-display font-bold text-ink uppercase">Out of tokens</p>

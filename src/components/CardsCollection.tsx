@@ -202,10 +202,9 @@ export const CardsCollection: React.FC = () => {
           )}
         </div>
 
-        <p className="text-[10px] font-tech text-dim leading-snug px-0.5">
-          {formatNumber(cards.length)} / {formatNumber(CARD_COLLECTION_CAP)} — the oldest card is discarded when full. Absorbing a
-          card gives its power as companion XP and adds vigor × {pct(VIGOR_TO_BONUS).replace(/^\+/, '')} to the active
-          companion’s bonus, permanently (up to {pct(PET_ABSORB_CAP)} in total).
+        <p className="text-[10px] font-tech text-dim leading-tight px-0.5">
+          {formatNumber(cards.length)} / {formatNumber(CARD_COLLECTION_CAP)} cards. When full, the oldest is discarded. Absorbing adds
+          companion XP and a permanent bonus, up to {pct(PET_ABSORB_CAP)}.
         </p>
 
         {sorted.length === 0 ? (

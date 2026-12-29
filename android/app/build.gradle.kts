@@ -77,6 +77,8 @@ dependencies {
     implementation(project(":capacitor-cordova-android-plugins"))
     // compileOnly: PlayGamesPlugin.kt compiles, but nothing is packaged until there is an id.
     add(if (playGamesId.isEmpty()) "compileOnly" else "implementation", "com.google.android.gms:play-services-games-v2:22.1.0")
+    // In-app review sheet (AppReviewPlugin.kt). No key or console setup; Play decides when a card shows.
+    implementation("com.google.android.play:review:2.0.2")
 }
 
 apply(from = "capacitor.build.gradle")

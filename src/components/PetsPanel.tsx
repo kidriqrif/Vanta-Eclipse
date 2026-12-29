@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Cpu, Layers, Lock, Sparkles } from 'lucide-react';
+import { Check, Cpu, Lock, Sparkles } from 'lucide-react';
 import { PETS } from '../data/definitions';
 import type { OwnedPet, PetDefinition } from '../types/game';
 import { WORLD_TWO_FIRST_LEVEL } from '../game/state';
@@ -166,7 +166,7 @@ export const PetsPanel: React.FC = () => {
       <PanelHeader
         icon={<Cpu size={16} className="text-neon" aria-hidden />}
         title="COMPANIONS"
-        subtitle={awakened ? 'One at a time.' : 'Locked until the Frozen Ruins.'}
+        subtitle={awakened ? 'One at a time.' : 'Locked until Frozen Ruins.'}
         right={
           awakened ? (
             <span className="text-[10px] font-mono-code font-bold text-dim border border-line px-1.5 py-1">
@@ -182,7 +182,7 @@ export const PetsPanel: React.FC = () => {
             <Lock size={22} className="text-gold" aria-hidden />
             <p className="text-xs font-display font-bold text-ink uppercase">Locked</p>
             <p className="text-[11px] font-tech text-ink leading-snug">
-              Companions awaken when you reach the Frozen Ruins (level {formatNumber(WORLD_TWO_FIRST_LEVEL)}).
+              Companions awaken in the Frozen Ruins (level {formatNumber(WORLD_TWO_FIRST_LEVEL)}).
             </p>
             <p className="text-[10px] font-tech text-dim">
               Best level so far: {formatNumber(bestLevel)} / {formatNumber(WORLD_TWO_FIRST_LEVEL)}
@@ -205,17 +205,10 @@ export const PetsPanel: React.FC = () => {
               );
             })}
 
-            <div className="bg-panel border border-line p-2.5 flex flex-col gap-1.5">
-              <span className="text-[10px] font-tech font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles size={12} className="text-gold" aria-hidden /> How companions grow
-              </span>
-              <span className="text-[10px] font-tech text-dim leading-snug">
-                The active companion gains {formatNumber(PET_XP_PER_KILL)} XP for every kill, and levels up every{' '}
-                {formatNumber(PET_XP_PER_LEVEL)} XP.
-              </span>
-              <span className="text-[10px] font-tech text-dim leading-snug flex items-start gap-1">
-                <Layers size={11} className="shrink-0 mt-px text-neon" aria-hidden />
-                <span>Absorbing boss cards (CARDS tab) gives a big chunk of XP plus a small permanent bonus.</span>
+            <div className="bg-panel border border-line p-2 flex items-center gap-1.5">
+              <Sparkles size={12} className="shrink-0 text-gold" aria-hidden />
+              <span className="text-[10px] font-tech text-dim leading-tight">
+                {formatNumber(PET_XP_PER_KILL)} XP per kill. Cards absorbed in CARDS add XP and a permanent bonus.
               </span>
             </div>
           </>

@@ -4,7 +4,6 @@ import { RELICS } from '../data/definitions';
 import type { RelicDefinition } from '../types/game';
 import type { GameState } from '../game/state';
 import { WORLD_TWO_FIRST_LEVEL } from '../game/state';
-import { RELIC_DROP_CHANCE } from '../game/reducer';
 import { useDispatch, useGameState } from '../hooks/useGame';
 import { formatNumber } from '../utils/numberFormat';
 import { Button, PanelHeader, TabBody } from './ui';
@@ -98,7 +97,7 @@ export const RelicsPanel: React.FC = () => {
         icon={<Sword size={16} className="text-gold" aria-hidden />}
         tone="gold"
         title="RELICS"
-        subtitle={awakened ? 'Attune one. Swap for free.' : 'Locked until the Frozen Ruins.'}
+        subtitle={awakened ? 'Attune one. Swap for free.' : 'Locked until Frozen Ruins.'}
         right={
           awakened ? (
             <span className="text-[10px] font-mono-code font-bold text-dim border border-line px-1.5 py-1">
@@ -114,7 +113,7 @@ export const RelicsPanel: React.FC = () => {
             <Lock size={22} className="text-gold" aria-hidden />
             <p className="text-xs font-display font-bold text-ink uppercase">Locked</p>
             <p className="text-[11px] font-tech text-ink leading-snug">
-              Relics awaken when you reach the Frozen Ruins (level {formatNumber(WORLD_TWO_FIRST_LEVEL)}).
+              Relics unlock in the Frozen Ruins (level {formatNumber(WORLD_TWO_FIRST_LEVEL)}).
             </p>
             <p className="text-[10px] font-tech text-dim">
               Best level so far: {formatNumber(bestLevel)} / {formatNumber(WORLD_TWO_FIRST_LEVEL)}
@@ -141,11 +140,6 @@ export const RelicsPanel: React.FC = () => {
             {missing.map((def) => (
               <UnknownRelicCard key={def.id} def={def} />
             ))}
-
-            <p className="text-[10px] font-tech text-dim leading-snug px-0.5">
-              Relics drop from bosses in the Frozen Ruins and beyond ({formatNumber(Math.round(RELIC_DROP_CHANCE * 100))}% per boss) until you have all {formatNumber(RELICS.length)}. Each one is a
-              single permanent power; only the attuned relic is active.
-            </p>
           </>
         )}
       </TabBody>

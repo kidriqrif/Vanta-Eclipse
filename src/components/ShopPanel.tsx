@@ -142,9 +142,7 @@ const OffersSection: React.FC = () => {
         }
       />
       <p className="text-[10px] font-tech text-dim leading-tight">
-        {adsRemoved
-          ? 'Every offer is instant, with no video. Daily limits still apply.'
-          : 'Optional: watch a short video for a bonus. Skipping costs you nothing.'}
+        {adsRemoved ? 'Instant offers, no video. Daily limits still apply.' : 'Optional short videos for a bonus. Skipping costs nothing.'}
       </p>
       {OFFERS.map((def) => (
         <OfferRow key={def.id} def={def} />
@@ -234,7 +232,7 @@ const ProductsSection: React.FC = () => {
   return (
     <Panel tone="gold">
       <SectionTitle icon={<ShoppingBag size={13} className="text-gold" aria-hidden />} title="Store" />
-      {!store.available && <p className="text-[10px] font-tech text-gold leading-tight">Purchases open when the game launches.</p>}
+      {!store.available && <p className="text-[10px] font-tech text-gold leading-tight">Purchases open at launch.</p>}
       {PRODUCTS.map((def) => (
         <ProductRow
           key={def.id}
@@ -334,7 +332,7 @@ const CosmeticsSection: React.FC = () => {
         }
       />
       <p className="text-[10px] font-tech text-dim leading-tight">
-        Colours your taps, strikes and sparks. Looks only: no effect on stats. Earn Astral Shards from CODEX goals.
+        Looks only, no stat changes. Shards come from CODEX goals.
       </p>
       <div className="grid grid-cols-2 gap-1.5">
         {COSMETICS.map((def) => (
@@ -362,7 +360,7 @@ export const ShopPanel: React.FC = () => (
     <PanelHeader
       icon={<ShoppingBag size={16} className="text-neon" aria-hidden />}
       title="BAZAAR"
-      subtitle="Bonuses, the store and tap trails."
+      subtitle="Offers, store and trails."
     />
     <TabBody>
       <OffersSection />

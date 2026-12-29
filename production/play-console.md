@@ -99,6 +99,12 @@ same; re-check the page whenever the SDK version changes.
   offers, capped at 3, 3 and 5 a day. The IDs are Google's sample IDs until
   launch. Google's disclosure makes no exception for test ads, so the same
   data types apply.
+- **Review prompt.** From lifetime level 25 the game may ask Google Play for
+  its in-app review card: at most 3 times, 60 days apart, only in a calm moment
+  (`src/game/review.ts`, the `AppReview` plugin, `com.google.android.play:review`
+  2.0.2). Play decides whether a card shows and the game receives no answer.
+  The game collects nothing new, so the Data safety answers and privacy policy
+  stay as they are; there is no Play Console setting for it.
 
 ---
 
@@ -378,7 +384,7 @@ Use this version while `BILLING_ENABLED` in `src/config/monetization.ts` is
 ```
 The light went out a long time ago. Something still hunts in the dark, and it is yours.
 
-Vanta Eclipse is an idle RPG built for short visits and long absences. Tap to strike, or reach level 15 and let auto-attack fight for you. Come back later and the essence will be waiting.
+Vanta Eclipse is an idle RPG built for short visits and long absences. Tap to strike, or reach level 5 and let auto-attack fight for you. Come back later and the essence will be waiting.
 
 DESCEND
 Fifty levels of the Dark Forest, fifty of the Frozen Ruins, then the Molten Core from level 101 on, with a boss guarding every tenth gate. Bosses fight on a 60-second timer. Lose, and you farm the level below until you are ready to challenge again.
@@ -435,7 +441,7 @@ changes.
 
 | Claim | Source |
 |---|---|
-| auto-attack at level 15; Eternal Reflex from level one | `src/game/state.ts`, `src/game/stats.ts` |
+| auto-attack at level 5, two hits a second; Eternal Reflex from level one | `src/game/state.ts`, `src/game/stats.ts` |
 | Dark Forest 1–50, Frozen Ruins 51–100, Molten Core from 101; boss every 10th level, 60 s timer | `src/data/definitions.ts` (`WORLDS`), `src/game/state.ts` |
 | the Dig: numbers count steps to the stairs; scraps, essence, gear | `src/game/dig.ts` |
 | 5 upgrade lines, 6 gear slots, 5 rarities | `src/data/definitions.ts` (`UPGRADES`, `SLOTS`, `RARITIES`) |
@@ -476,13 +482,13 @@ forge, audio and save fixes from the 1.4.0 rebuild; COMING SOON
 `src/services/billing.ts`).
 
 **Optional variant for the first production release**, when public players have
-never seen the old build. **438 characters** including the 7 line breaks (445
+never seen the old build. **437 characters** including the 7 line breaks (444
 if a line break counts as two):
 
 ```
 <en-US>
 First public release.
-• Tap to fight; auto-attack takes over from level 15.
+• Tap to fight; auto-attack takes over from level 5.
 • A boss guards every tenth level, on a 60-second timer.
 • Three worlds, gear in five rarities, five relics and two companions.
 • Eclipse resets a run for Void Crystals and permanent powers.

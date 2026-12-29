@@ -9,6 +9,10 @@ const armed = (tap: number, level = 11) =>
   });
 
 describe('reward rate', () => {
+  it('strikes twice a second at base speed', () => {
+    expect(selectStats(newGame()).autoAttackInterval).toBe(0.5);
+  });
+
   it('counts whole hits: a one-hit kill still waits for the attack interval', () => {
     const s = selectStats(armed(1e9));
     expect(s.rewardRate).toBe(essencePerKill(11, s.essenceMultiplier) / s.autoAttackInterval);

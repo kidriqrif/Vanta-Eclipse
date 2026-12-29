@@ -5,6 +5,7 @@ import type { GameState } from './game/state';
 import { useDispatch, useGameState } from './hooks/useGame';
 import { useBackHandler } from './hooks/useBackHandler';
 import { useArcadeOverlayOpen } from './hooks/useArcadeOverlay';
+import { useReviewPrompt } from './hooks/useReviewPrompt';
 import { usePanelSprings } from './hooks/usePanelSprings';
 import { Header } from './components/Header';
 import { CombatArena } from './components/CombatArena';
@@ -81,6 +82,8 @@ const GameShell: React.FC = () => {
   useEffect(() => {
     if (shellRef.current) shellRef.current.inert = arcadeOpen;
   }, [arcadeOpen]);
+
+  useReviewPrompt();
 
   const ActivePanel = TABS[activeTab];
 

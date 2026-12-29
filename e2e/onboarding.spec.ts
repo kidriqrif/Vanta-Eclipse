@@ -21,6 +21,10 @@ test.describe('onboarding guide', () => {
     // The UPGRADES "how it works" card opens by itself on the first visit, and stays dismissed.
     const help = page.getByRole('region', { name: /how upgrades work/i });
     await expect(help).toBeVisible();
+    // A first visit shows one line; the ? shows the rest.
+    await expect(help.getByRole('listitem')).toHaveCount(0);
+    await page.getByRole('button', { name: 'How this screen works' }).click();
+    await expect(help.getByRole('listitem').first()).toBeVisible();
     await help.getByRole('button', { name: /got it/i }).click();
     await expect(help).toHaveCount(0);
     expect((await getState(page)).tutorialsSeen['help:UPGRADES']).toBe(true);

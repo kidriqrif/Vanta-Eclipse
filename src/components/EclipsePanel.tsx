@@ -201,9 +201,8 @@ export const EclipsePanel: React.FC = () => {
 
           {unlocked ? (
             <p className="text-[11px] font-tech text-ink leading-snug">
-              Collapsing now yields{' '}
-              <span className="font-mono-code font-bold text-purple">◆ {formatNumber(payout)} Void Crystals</span>. A higher run peak pays
-              more.
+              Collapse now for{' '}
+              <span className="font-mono-code font-bold text-purple">◆ {formatNumber(payout)} Void Crystals</span>. Higher peaks pay more.
             </p>
           ) : (
             <div className="flex flex-col gap-1">
@@ -221,8 +220,8 @@ export const EclipsePanel: React.FC = () => {
                 <div className="h-full bg-gold" style={{ width: `${progress}%` }} />
               </div>
               <span className="text-[10px] font-tech text-dim leading-snug">
-                Run peak Lv {formatNumber(peakRun)} / {formatNumber(ECLIPSE_UNLOCK_LEVEL)}. At level{' '}
-                {formatNumber(ECLIPSE_UNLOCK_LEVEL)} an Eclipse pays ◆ {formatNumber(payoutAtUnlock)}; deeper peaks pay more.
+                Peak Lv {formatNumber(peakRun)} / {formatNumber(ECLIPSE_UNLOCK_LEVEL)}. At level{' '}
+                {formatNumber(ECLIPSE_UNLOCK_LEVEL)} it pays ◆ {formatNumber(payoutAtUnlock)}; deeper pays more.
               </span>
             </div>
           )}
@@ -234,14 +233,10 @@ export const EclipsePanel: React.FC = () => {
               </span>
               <ul className="flex flex-col gap-1">
                 <ListItem>Essence → 0</ListItem>
-                <ListItem>Every upgrade (UPGRADES tab)</ListItem>
-                <ListItem>Level → 1 (Dark Forest)</ListItem>
-                <ListItem>World unlocks re-lock</ListItem>
-                {!hasReflex && (
-                  <ListItem>
-                    Auto-attack re-locks until level {formatNumber(AUTO_ATTACK_UNLOCK_LEVEL)} unless you own Eternal Reflex
-                  </ListItem>
-                )}
+                <ListItem>All upgrades</ListItem>
+                <ListItem>Level → 1, Dark Forest</ListItem>
+                <ListItem>Worlds re-lock</ListItem>
+                {!hasReflex && <ListItem>Auto-attack until level {formatNumber(AUTO_ATTACK_UNLOCK_LEVEL)}</ListItem>}
               </ul>
             </div>
             <div className="flex flex-col gap-1">
@@ -249,10 +244,10 @@ export const EclipsePanel: React.FC = () => {
                 <ShieldCheck size={11} aria-hidden /> Kept
               </span>
               <ul className="flex flex-col gap-1">
-                <ListItem>Void Crystals and every Ascendant Power</ListItem>
-                <ListItem>All equipment and boss cards</ListItem>
+                <ListItem>Crystals and Ascendant Powers</ListItem>
+                <ListItem>Equipment and boss cards</ListItem>
                 <ListItem>Relics</ListItem>
-                <ListItem>Companions and their levels</ListItem>
+                <ListItem>Companions and levels</ListItem>
                 <ListItem>Scraps and shards</ListItem>
                 <ListItem>Lifetime stats and settings</ListItem>
                 {hasReflex && <ListItem>Auto-attack from the start (Eternal Reflex)</ListItem>}
@@ -283,7 +278,7 @@ export const EclipsePanel: React.FC = () => {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2 px-0.5">
             <h3 className="text-xs font-display font-bold text-ink uppercase">Ascendant Powers</h3>
-            <span className="text-[10px] font-tech text-dim">Permanent. Kept through every Eclipse.</span>
+            <span className="text-[10px] font-tech text-dim">Kept through every Eclipse.</span>
           </div>
           <div className="grid grid-cols-5 border border-line bg-panel" role="group" aria-label="Filter powers by branch">
             {FILTERS.map((f) => {

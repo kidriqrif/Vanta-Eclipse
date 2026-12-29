@@ -24,7 +24,7 @@ const selectGoal = (s: GameState) => {
 
 /**
  * The strip above the tabs: the current story goal (tap to see it in CODEX) and the ? that opens the
- * active tab's "how it works" card. That card also opens by itself on a tab's first visit.
+ * active tab's "how it works" card. A tab's first visit shows only that card's first line.
  */
 export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ tab, onOpenGoal }) => {
   const dispatch = useDispatch();
@@ -32,7 +32,8 @@ export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ 
   const helpSeen = useGameState((s) => !!s.tutorialsSeen[tabHelpKey(tab)]);
   /** The tab whose card the player reopened with ?, if any. */
   const [reopened, setReopened] = useState<GuideTab | null>(null);
-  const helpOpen = !helpSeen || reopened === tab;
+  const fullHelp = reopened === tab;
+  const helpOpen = !helpSeen || fullHelp;
   const help = TAB_HELP[tab];
 
   const closeHelp = () => {
@@ -74,9 +75,9 @@ export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ 
         )}
         <button
           type="button"
-          onClick={() => (helpOpen ? closeHelp() : setReopened(tab))}
-          aria-expanded={helpOpen}
-          aria-label={helpOpen ? `Hide how ${TAB_LABEL[tab]} works` : 'How this screen works'}
+          onClick={() => (fullHelp ? closeHelp() : setReopened(tab))}
+          aria-expanded={fullHelp}
+          aria-label={fullHelp ? `Hide how ${TAB_LABEL[tab]} works` : 'How this screen works'}
           className={`shrink-0 w-10 min-h-[32px] flex items-center justify-center border-l border-line transition-colors ${
             helpOpen ? 'bg-active text-neon' : 'text-dim hover:text-ink hover:bg-panel'
           }`}
@@ -92,21 +93,27 @@ export const GuideBar: React.FC<{ tab: GuideTab; onOpenGoal: () => void }> = ({ 
           className="animate-fade-in mx-2.5 mt-2 max-h-[24dvh] overflow-y-auto overscroll-contain bg-panel border border-neon/50 border-l-4 border-l-neon p-2.5 flex flex-col gap-1.5 shadow-hard"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[11px] font-display font-bold text-neon">{help.title}</h3>
+            {fullHelp ? (
+              <h3 className="text-[11px] font-display font-bold text-neon">{help.title}</h3>
+            ) : (
+              <p className="text-[11px] font-tech text-ink leading-snug">{help.lines[0]}</p>
+            )}
             <button type="button" onClick={closeHelp} className="hud-btn shrink-0 min-h-[32px] px-3 text-[10px]">
               GOT IT
             </button>
           </div>
-          <ul className="flex flex-col gap-1">
-            {help.lines.map((line) => (
-              <li key={line} className="text-[11px] font-tech text-ink leading-snug flex gap-1.5">
-                <span className="text-neon shrink-0" aria-hidden>
-                  ▸
-                </span>
-                {line}
-              </li>
-            ))}
-          </ul>
+          {fullHelp && (
+            <ul className="flex flex-col gap-1">
+              {help.lines.map((line) => (
+                <li key={line} className="text-[11px] font-tech text-ink leading-snug flex gap-1.5">
+                  <span className="text-neon shrink-0" aria-hidden>
+                    ▸
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </div>
