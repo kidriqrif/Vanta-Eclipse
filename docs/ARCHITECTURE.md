@@ -324,13 +324,12 @@ The code is in three places; the go-live steps are in
 
 **`src/config/monetization.ts`** holds every switch:
 
-- the banner and rewarded ad unit IDs (currently Google's public sample IDs);
+- the banner and rewarded ad unit IDs;
 - `isTesting`;
 - `BILLING_ENABLED`, which is `false`.
 
-At launch this file and the AdMob `APPLICATION_ID` in
-`android/app/src/main/AndroidManifest.xml` (also a sample ID today) are the
-only code to change.
+The AdMob `APPLICATION_ID` in `android/app/src/main/AndroidManifest.xml` must be
+the app that owns both units.
 
 **`src/services/ads.ts`** wraps @capacitor-community/admob:
 

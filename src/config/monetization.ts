@@ -1,21 +1,14 @@
 /**
- * Every monetization switch in one place. At launch you edit this file and
- * android/app/src/main/AndroidManifest.xml (the AdMob APPLICATION_ID) — nothing else.
- *
- * The IDs below are Google's public SAMPLE IDs: they serve test ads only and earn nothing.
- * Replace them with your own AdMob app's unit IDs before the production release.
+ * Every monetization switch in one place. The AdMob app that owns the units below is the
+ * APPLICATION_ID in android/app/src/main/AndroidManifest.xml.
  */
 
-/** Google's documented sample ad units. https://developers.google.com/admob/android/test-ads */
-const SAMPLE_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
-const SAMPLE_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
-
 export const ADMOB = {
-  bannerAdUnitId: SAMPLE_BANNER_ID,
-  rewardedAdUnitId: SAMPLE_REWARDED_ID,
+  bannerAdUnitId: 'ca-app-pub-1979028261942677/6706431880',
+  rewardedAdUnitId: 'ca-app-pub-1979028261942677/6427084494',
   /**
-   * Marks requests as test traffic. Keep true until real unit IDs are in place and the app is
-   * live; clicking your own live ads gets an AdMob account suspended.
+   * Serves Google's test ads instead of the units above. Keep true until the production build;
+   * clicking your own live ads gets an AdMob account suspended.
    */
   isTesting: true,
 };

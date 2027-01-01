@@ -184,7 +184,7 @@ To release a new version, bump `versionCode` and `versionName` in
 `android/app/build.gradle.kts` and `version` in `package.json`. `vite.config.ts`
 exposes the `package.json` version to the app as `__APP_VERSION__`.
 
-**Before the production release** the AdMob IDs, `isTesting` and
+**Before the production release** `isTesting` and
 `BILLING_ENABLED` change; all of it is in
 [production/release-checklist.md](production/release-checklist.md).
 

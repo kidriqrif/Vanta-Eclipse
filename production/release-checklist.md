@@ -12,7 +12,7 @@ done in a Google console or on a phone.
 complete for its first release. Typecheck, the unit tests, the end-to-end
 suite and the production build all pass, and CI runs them on every push
 (`.github/workflows/ci.yml`). It has never been run on a phone in this
-version, it serves Google's sample ads, and it sells nothing.
+version, it shows Google's test ads, and it sells nothing.
 
 ---
 
@@ -101,7 +101,7 @@ These are what a long-lived release would normally have. None stops a launch.
 
 ## Monetization
 
-Today the build serves Google's **sample** ads and sells nothing. Going live
+Today the build shows Google's **test** ads and sells nothing. Going live
 means changing values in two files and configuring two Google consoles.
 Every video is opt-in, never interstitial, and a bonus on top of something
 already earned.
@@ -110,9 +110,9 @@ already earned.
 
 | Switch | File | Today | Effect |
 | --- | --- | --- | --- |
-| AdMob App ID | `android/app/src/main/AndroidManifest.xml`, `com.google.android.gms.ads.APPLICATION_ID` | sample `ca-app-pub-3940256099942544~3347511713` | Identifies the app to the Ads SDK. Must be the App ID (with `~`) of the AdMob app that owns both units below. |
-| `ADMOB.bannerAdUnitId` | `src/config/monetization.ts` | sample | The adaptive bottom banner. |
-| `ADMOB.rewardedAdUnitId` | `src/config/monetization.ts` | sample | One unit shared by all three rewarded offers. |
+| AdMob App ID | `android/app/src/main/AndroidManifest.xml`, `com.google.android.gms.ads.APPLICATION_ID` | real (`ca-app-pub-1979028261942677~6320496763`) | Identifies the app to the Ads SDK. Must be the App ID (with `~`) of the AdMob app that owns both units below. |
+| `ADMOB.bannerAdUnitId` | `src/config/monetization.ts` | real | The adaptive bottom banner. |
+| `ADMOB.rewardedAdUnitId` | `src/config/monetization.ts` | real | One unit shared by all three rewarded offers. |
 | `ADMOB.isTesting` | `src/config/monetization.ts` | `true` | While true, the plugin swaps any unit ID for Google's sample, so real IDs still earn nothing. Set false for the production build only. |
 | `BILLING_ENABLED` | `src/config/monetization.ts` | `false` | While false, Play is never contacted and paid items read COMING SOON. While true, the three products load at Play's localised prices and owned ones are re-granted. |
 
@@ -138,7 +138,7 @@ also restores entitlements after a reinstall.
 
 ### AdMob console
 
-- [ ] Create the Android app, one **Banner** unit and one **Rewarded** unit
+- [x] Create the Android app, one **Banner** unit and one **Rewarded** unit
       (the game ignores the unit's reward amount).
 - [ ] Privacy & messaging: publish a **European regulations (GDPR)** message
       and a **US state regulations** message. The app shows Google's form
@@ -156,7 +156,7 @@ also restores entitlements after a reinstall.
 
 ### Ads in code
 
-- [ ] Put the real App ID in the manifest and the two unit IDs in
+- [x] Put the real App ID in the manifest and the two unit IDs in
       `src/config/monetization.ts`, all three together. Keep `isTesting: true`,
       build, and confirm you still see labelled test ads.
 - [ ] For the production build only, set `isTesting: false` and install it on

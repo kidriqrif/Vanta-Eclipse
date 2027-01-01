@@ -96,8 +96,8 @@ same; re-check the page whenever the SDK version changes.
   trails at fixed prices, crystals buy Ascendant Powers at fixed costs, and
   tokens play the minigames. **Nothing random can be bought with real money.**
 - **Ads** (`src/data/definitions.ts`, ADS): a banner and three opt-in rewarded
-  offers, capped at 3, 3 and 5 a day. The IDs are Google's sample IDs until
-  launch. Google's disclosure makes no exception for test ads, so the same
+  offers, capped at 3, 3 and 5 a day. Test mode shows Google's test ads
+  until launch. Google's disclosure makes no exception for test ads, so the same
   data types apply.
 - **Review prompt.** From lifetime level 25 the game may ask Google Play for
   its in-app review card: at most 3 times, 60 days apart, only in a calm moment
@@ -543,7 +543,7 @@ Where it comes from: `src/game/save.ts` (the v1 migration drops the
 entitlements and the minigame records, and keeps currencies and owned trails;
 a run past level 51 goes back there),
 `src/hooks/useMonetization.ts` (bonuses are instant only with Remove Ads), and
-`src/config/monetization.ts` (sample ad IDs, isTesting true).
+`src/config/monetization.ts` (isTesting true).
 
 ---
 

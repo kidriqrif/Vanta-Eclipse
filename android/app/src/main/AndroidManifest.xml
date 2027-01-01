@@ -37,12 +37,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
-        <!-- AdMob app id. This is Google's public SAMPLE id (test ads only). Replace it with your
-             own AdMob app id before the production release, together with the ad unit ids in
-             src/config/monetization.ts. -->
+        <!-- AdMob app id. It must own the ad unit ids in src/config/monetization.ts. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-1979028261942677~6320496763" />
         <!-- Set through playGamesId in android/gradle.properties; empty means Play Games is off. -->
         <meta-data
             android:name="com.google.android.gms.games.APP_ID"
