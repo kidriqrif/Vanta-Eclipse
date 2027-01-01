@@ -199,6 +199,8 @@ Answers, with sources, are in `production/play-console.md`.
 - [ ] **Privacy policy URL:** https://kidriqrif.github.io/Vanta-Eclipse/privacy-policy.html
       (published from `docs/privacy-policy.html` on `main`; bump its date when
       it changes).
+- [ ] **Terms of Service URL** (App content, needed when the account is declared a trader):
+      https://kidriqrif.github.io/Vanta-Eclipse/terms.html
 - [ ] **Ads:** Yes. **Advertising ID:** Yes (advertising, analytics, fraud prevention).
 - [ ] **Data safety:** from Google's AdMob disclosure: device or other IDs,
       app interactions, diagnostics, approximate location. Add purchase
