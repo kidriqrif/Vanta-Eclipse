@@ -52,6 +52,12 @@ jobs:
           ./gradlew bundleRelease
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q 'jar verified'
         working-directory: android
+      # The Play bundle. Take the throwaway signature off and sign it with the upload key on your own computer.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
       # The test app for phones: its own id and name, so it installs beside the Play version, and one debug
       # key kept in the cache, so a newer build installs over an older one and keeps its save.
       - uses: actions/cache@v4
